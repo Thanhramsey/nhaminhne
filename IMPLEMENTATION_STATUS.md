@@ -1,7 +1,7 @@
 # Tiến độ Nhà Mình Nè!
 14/12/2026 • Đã đọc kế hoạch 1.1. Ban đầu chỉ có PROJECT_PLAN.md, chưa có Git, chưa có DB cùng tiền tố.
 Laragon đang chạy Apache 2.4.66 và MySQL 8.4.3 cổng 3306. PHP CLI 8.3.30 (pdo_mysql, mbstring, openssl, intl, zip), Composer 2.9.4 từ bin Laragon, không có trên PATH mặc định. Node 24.14.0, npm 11.9, Git 2.53.
-M0, M1, M2, M2b, M3, M4 và M5 đạt nghiệm thu local. Chọn Laravel 13, SPA tách thư mục cùng origin qua proxy. Tạo mới nhaminh_local. Tách bảng membership ngay M0, M1 bổ sung policy, lời mời và tùy chọn.
+M0, M1, M2, M2b, M3, M4, M5 và M6 đạt nghiệm thu local. Chọn Laravel 13, SPA tách thư mục cùng origin qua proxy. Tạo mới nhaminh_local. Tách bảng membership ngay M0, M1 bổ sung policy, lời mời và tùy chọn.
 ## M0 • Đã nghiệm thu
 - File mới ở gốc gồm README, AGENTS, DESIGN_SYSTEM, DATABASE_DESIGN, DEPLOYMENT, .htaccess, .gitignore, docs/*.md. backend Laravel 13.46, migration create_spaces, DatabaseSeeder, routes/api, FoundationTest. frontend gồm src, e2e, cấu hình Vite/TS/ESLint, lock và license font.
 - MySQL migrate --seed thành công (4 migration, 3 user, 3 hộ, 1 nhóm). GET qua Vite và trực tiếp đều ok. Apache localhost/nhaminh/PROJECT_PLAN.md trả 403.
@@ -68,3 +68,10 @@ M0, M1, M2, M2b, M3, M4 và M5 đạt nghiệm thu local. Chọn Laravel 13, SPA
 
 ## Làm phong phú lịch và thu chi trước M6
 Thêm biểu tượng và kiến thức lịch, thẻ con giáp, danh mục tài chính gợi ý. Thêm Categories và endpoint bổ sung an toàn cho sổ cũ. Sửa bài thử không giả định ID danh mục khi tăng danh sách. PHPUnit 30/30, Vitest 11/11, typecheck, lint và build đạt. Không thêm luận giải dự đoán thiếu nguồn.
+
+## M6 • Nghiệm thu local ngày 14/12/2026
+- Sau commit giao diện d39d78d, thêm tool_records, family_relationships, tool_logs, tool_attachments và tool_audits qua migrations 000008–000009. MySQL đủ 12 migration. Backend thêm Registry, ToolController, routes/tools và ToolsTest, cập nhật routes/api.
+- Frontend thêm src/tools gồm ToolsView, config, Calculators, calculate và calculate.test. Sửa CalendarShell, DateField để chọn ngày sinh từ 1900. Thêm e2e/tools, cải thiện dọn máy chủ thử trong sandbox khi trang đóng. Giao diện Vuetify và font Be Vietnam Pro. Gia phả duyệt theo nút người và các liên kết, chặn chu trình. Tài sản có hóa đơn riêng tư. Xe có nhật ký xăng/sửa/bảo dưỡng, mốc km, hạn ngày. Khoản định kỳ có hồ sơ kỳ và lịch sử thanh toán. Bộ tính chỉ dùng trên máy, không lưu.
+- Kiểm tra MySQL trong transaction, tạo quan hệ, từ chối chu trình, gắn sự kiện lunar và khóa đại gia đình từ kết nối thứ hai. Rollback, xác nhận tool_records local trống. Không thêm dữ liệu thật. Cập nhật AGENTS, DATABASE_DESIGN, DESIGN_SYSTEM, DEPLOYMENT, README, docs/API, SECURITY và UAT.
+- Pint, PHPUnit 33/33 (593 assertions), ESLint, vue-tsc, Vitest 12/12 và build PWA 30 mục đều đạt. Playwright Chrome 14/14 với 4 worker, gồm sổ gia đình 360px và 1366px. Đã xem ảnh gia phả và nhật ký xe. Sửa bài thử chờ đổi không gian và lưu nhật ký, cho phép hồ sơ có details rỗng, vô hiệu trường khi lưu. Bộ tính kiểm tra lãi đơn, lãi vay, lãi suất bằng 0, phần dư và giới hạn đầu vào. Sau thêm giới hạn kết quả quá lớn, chạy lại lint, typecheck, Vitest và build đạt.
+- Giới hạn phiên bản đầu gồm gia phả dạng danh sách và liên kết tương tác, chưa có sơ đồ kéo thả nhiều thế hệ. Mỗi hồ sơ gắn một lịch nhắc được chọn, không tự tạo tất cả ngày hạn. Chu kỳ hóa đơn lưu để đối chiếu, lịch lặp chọn riêng, không tự chuyển hạn sau khi trả. Km chỉ cảnh báo trong hồ sơ khi mở, không có thông báo nền theo km. Nhật ký và hồ sơ chưa có thao tác xóa. Không nhúng dữ liệu sinh thật hoặc dự báo tử vi. Bộ tính dùng giả định kỳ tháng và làm tròn ước tính. Chưa thử thiết bị thật, hosting hay gửi Push thật. Bước sau là UAT nội bộ, chưa thực hiện M7.

@@ -34,3 +34,10 @@
 - Với người dùng giả có quyền ghi, thử chia 101 đồng cho ba người, kết quả 34, 34, 33 theo thứ tự ID tăng. Thử 25% và 75%, trọng số, số tiền cố định và từ chối tổng sai.
 - Ba chủ hộ cùng chủ động công bố tên hộ. A trả 3.000.000đ, B trả 2.100.000đ, C trả 1.200.000đ chia đều. Chỉ C cần trả A 900.000đ. C báo đã trả, B và C không được xác nhận nhận thay A. A xác nhận một lần thì cả ba cân bằng. Thử gửi lặp, từ chối hoặc rút yêu cầu, kiểm tra nhật ký và số dư.
 - Thử chủ đại gia đình ngoài nhóm chi, viewer, thành viên đã gỡ và ID của đại gia đình khác. Kiểm tra không phát sinh giao dịch hoặc số dư M4.
+
+## M6
+- Gia phả chỉ xuất hiện ở đại gia đình. Tạo hai người giả, nối cha/mẹ → con và vợ/chồng. Thử tự nối, nối ngược thành chu trình và ID khác phạm vi. Chọn tên ở đầu liên kết để đổi hồ sơ đang xem.
+- Tạo tài sản có ngày mua, hạn bảo hành, serial giả. Tải PDF hoặc ảnh dưới 2 MB, thử người ngoài hộ tải cùng ID. Bật nhắc, kiểm tra sự kiện lịch cùng phạm vi. Sửa tắt nhắc rồi kiểm tra lịch đã gỡ.
+- Xe bắt đầu 100 km, đổ đầy 10 L. Tiếp đến 200 km đổ đầy 10 L, kết quả 10 L/100km. Thử một lần đổ thiếu ở giữa, odo giảm, ngày lùi. Mốc bảo dưỡng km hiện trong hồ sơ.
+- Hóa đơn cá nhân hoặc hộ ghi chi phí dự kiến và lịch sử payment. Thử người khác sửa của mình, viewer ghi mới, người khác hộ đọc. Kiểm tra không tạo giao dịch M4.
+- Bộ tính tiết kiệm 10 triệu, 6%/năm, 12 tháng lãi đơn 600.000đ. Vay 12 triệu không lãi trong 12 tháng trả đều 1 triệu. Chia 101 đồng cho 3 người có hai phần thêm một đồng.

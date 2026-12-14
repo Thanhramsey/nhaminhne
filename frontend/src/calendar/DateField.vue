@@ -7,7 +7,9 @@ import { min, max, viDate, today } from './dates'
 const VDatePicker = defineAsyncComponent(() =>
   import('vuetify/components/VDatePicker').then((module) => module.VDatePicker),
 )
-defineProps<{ label: string }>()
+withDefaults(defineProps<{ label: string; earliest?: string }>(), {
+  earliest: min,
+})
 const day = defineModel<string>({ required: true })
 const adapter = useDate()
 const open = ref(false)
@@ -40,7 +42,7 @@ function pick(value: unknown) {
     </template>
     <v-date-picker
       :model-value="adapter.parseISO(day)"
-      :min="min"
+      :min="earliest"
       :max="max"
       :first-day-of-week="1"
       color="primary"

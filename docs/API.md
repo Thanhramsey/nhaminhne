@@ -85,3 +85,13 @@ Session Sanctum và CSRF khi ghi. Kiểm tra membership hiện hành của đạ
 401 hoặc 419 khi phiên lỗi, 403 khi thiếu quyền, 404 khi sai phạm vi hoặc ID, 409 khi trùng yêu cầu, đã chốt hoặc số dư đã thay đổi, 422 nếu sai tỷ lệ, số tiền, thành phần hoặc đầu vào, 503 khi truy vấn lỗi. Không truyền ID ví M4.
 
 POST /api/v1/finance/{scope}/{space}/category-presets bổ sung danh mục gợi ý vào sổ đang bật, chủ sổ thực hiện, trả 204. Không tạo khoản thu chi.
+
+## M6 · /api/v1/tools/{scope}/{space}/{module}
+module people chỉ nhận family_group, assets và vehicles chỉ household, bills nhận personal hoặc household. Quyền viết theo chính sách lịch, chủ không gian hoặc thành viên với bản ghi mình tạo. Viewer đọc. Xác thực session và CSRF khi ghi, no-store. Danh sách phân trang 30 dòng.
+- GET / trả items, last_page, relationships. GET /{id} trả record, logs, consumption L/100km hoặc null, reminder và metadata attachments.
+- POST / tạo name, details theo module, reminder tùy chọn. Trả 201 với id. PUT /{id} thêm version, trả 204. details cho người gồm birth, death, anniversary, note. Tài sản gồm purchased, warranty, maintenance, shop, serial, note. Xe gồm odo, next_km, insurance, inspection, maintenance, note. Hóa đơn gồm due, period, amount, note.
+- reminder có date dương lịch đối chiếu, label tối đa 30, recurrence once, monthly, yearly hoặc lunar. Bỏ hoặc null để gỡ lịch liên kết. Mặc định nhắc trước 3 ngày, tháng âm thường, ngày thiếu dùng cuối tháng.
+- POST /relationships và DELETE /relationships/{id} dành cho people. POST nhận from_person_id, to_person_id, kind parent hoặc spouse, không tự nối hoặc tạo chu trình.
+- POST /{id}/logs dành cho vehicles hoặc bills. day, kind fuel, repair, maintenance hoặc payment, amount, UUID request_id. Xe yêu cầu odo, xăng yêu cầu millilitres, full tùy chọn. Nhật ký xe không được giảm odo hoặc ghi lùi trước ngày nhật ký hiện tại.
+- POST /{id}/attachments nhận multipart file PDF, JPEG, PNG tối đa 2 MB, 5 tệp mỗi tài sản. GET /{id}/attachments/{file} tải qua quyền hiện tại.
+Lỗi chung 401, 419, 403, 404, 409, 422 và 503 tương tự M4. M6 không có endpoint xóa hồ sơ hay lịch sử trong đợt này.

@@ -16,3 +16,6 @@ Service worker chỉ lưu giao diện chung, icon và font. Không lưu API, CSR
 - Người trong đại gia đình xem được kèo. Nhóm chi là tập con riêng, kể cả chủ đại gia đình cũng cần được chọn. Thành viên đọc được toàn bộ khoản chi của nhóm mình. Người có quyền ghi có thể ghi hộ người đã ứng tiền. Đây là thông tin do nhóm tự khai. Người bị gỡ khỏi đại gia đình mất quyền truy cập. Người hạ xuống viewer chỉ được đọc nhóm đã tham gia. Các nhãn và số dư cũ được giữ để đối chiếu.
 - Chia sẻ tên hộ chỉ khi chính chủ hộ chọn, không chia sẻ số dư, danh sách thành viên hộ hay dữ liệu tài chính riêng. Ngừng đại diện không đổi nhãn trong nhóm đã tạo. Cả tạo chi, thay đổi số dư, biểu quyết và xác nhận đều kiểm tra quyền phía server. Nhật ký không chứa nội dung chi hoặc số tiền.
 - Không có QR, chuyển tiền, đối soát ngân hàng hoặc Push thật. Nếu một bên không còn tham gia thì nhóm cần đối chiếu riêng. Khi bên nhận còn quyền, họ có thể từ chối yêu cầu sai. Không ai được giả danh bên kia để xác nhận.
+
+## M6
+Dữ liệu gia phả chia sẻ toàn đại gia đình, không nhập thông tin nhạy cảm không muốn chia sẻ. Hóa đơn trong storage local ngoài public, tên ngẫu nhiên, kiểm MIME và quota, tải qua API auth. Không ghi tên tệp gốc vào metadata. File có thể còn trên bản sao lưu. Chủ hosting vẫn có thể đọc DB và storage. Không xóa dữ liệu tự động hoặc đồng bộ giao dịch khi ngoại tuyến.

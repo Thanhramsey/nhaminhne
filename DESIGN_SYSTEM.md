@@ -31,3 +31,6 @@ Hai tab Lên kèo và Chia tiền. Hiển thị tên đại gia đình, kèo ho�
 
 ## Nội dung lịch và danh mục thu chi
 Biểu tượng 12 con giáp kết hợp thẻ kiến thức Can Chi và năm âm, không tạo dự báo ngẫu nhiên. Danh mục gợi ý thêm qua thao tác chủ sổ, chỉ bổ sung tên chưa có cùng loại.
+
+## M6
+Sổ gia đình có bộ chọn phân hệ Vuetify, danh sách và chi tiết hai cột trên desktop, một cột trên mobile. Các ngày chưa biết bỏ chọn, không tự điền thành dữ liệu thật. Gia phả dùng liên kết cha/mẹ → con và nút tên để duyệt. Bộ tính có giả định ngay cạnh kết quả.

@@ -66,3 +66,11 @@ Từ M4, sao lưu rồi chạy `php artisan migrate` ở backend, giữ nguyên 
 3. **Thêm khoản chi**, chọn người đã trả và những người hưởng. Chia đều, theo phần trăm, số tiền hoặc trọng số. Nếu ghi sai, mở **Xem phần chia** để hủy rồi ghi lại. Lịch sử vẫn được giữ.
 4. Sau khi thực sự thanh toán bên ngoài, người trả chọn **Tôi đã trả** theo đề xuất. Người nhận kiểm tra rồi chọn **Đã nhận đủ** hoặc **Chưa nhận**. Người trả có thể rút yêu cầu còn chờ. Chỉ khoản được xác nhận đã nhận mới thay đổi số dư. Không thực hiện chuyển tiền, không tự động đối soát hay đọc ví riêng.
 5. Phần thử M5 dùng **hai tài khoản giả trên cùng một SQLite tạm** và máy chủ PHP chạy riêng. Chạy bộ E2E sau khi build, với PHP CLI trên PATH. Xem [API](docs/API.md) và [nghiệm thu](docs/UAT.md).
+
+## M6 · Sổ gia đình và bộ tính
+Sao lưu rồi chạy composer install, php artisan migrate trong backend, build lại frontend. Từ Trang chủ hoặc Tiện ích mở Sổ gia đình. Phạm vi Đại gia đình hiển thị Gia phả. Cá nhân hiển thị Khoản định kỳ. Thêm hồ sơ, chọn các ngày đã biết và có thể bật lời nhắc vào lịch. Không nhập dữ liệu thật, ngày sinh/mất và ghi chú hiển thị cho mọi thành viên của không gian đó.
+- Gia phả dùng nút tên và liên kết hai đầu để duyệt từng người, hỗ trợ cha/mẹ → con và vợ/chồng. Ngày giỗ nhập ngày dương đối chiếu rồi chọn nhắc lặp âm nếu cần.
+- Tài sản lưu mua, bảo hành, bảo dưỡng, cửa hàng, serial và tối đa 5 hóa đơn PDF/ảnh riêng tư.
+- Xe lưu odo, mốc bảo dưỡng theo km, hạn bảo hiểm/đăng kiểm và nhật ký. Đánh dấu đổ đầy để tính giữa hai mốc đầy. Các lần đổ thiếu ở giữa được cộng. Chỉ hiện kết quả khi số km tăng và đủ hai mốc.
+- Hóa đơn lưu kỳ dự kiến và lịch sử đã thanh toán. Không ghi vào ví M4. Kỳ hạn và lịch nhắc do người dùng lựa chọn, không tự thu tiền.
+- Bộ tính từ Tiện ích có lãi đơn, lãi nhập gốc theo tháng, vay gốc cố định, trả đều và chia chi phí chuyến đi. Kết quả là ước tính theo giả định hiển thị, không lưu đầu vào.

@@ -62,9 +62,15 @@ function toggleSidebar() {
 const ActivitiesView = defineAsyncComponent(
   () => import('../activities/ActivitiesView.vue'),
 )
+const ToolsView = defineAsyncComponent(() => import('../tools/ToolsView.vue'))
+const Calculators = defineAsyncComponent(
+  () => import('../tools/Calculators.vue'),
+)
 const BookView = defineAsyncComponent(() => import('../finance/BookView.vue'))
 const titles: Record<string, string> = {
   inbox: 'Thông báo',
+  registry: 'Sổ gia đình',
+  calculator: 'Bộ tính toán',
   finance: 'Thu chi',
   activities: 'Lên kèo & chia tiền',
   home: 'Trang chủ',
@@ -402,6 +408,13 @@ function go(key: string) {
             <MiniCalendar :now="now" @pick="pick" />
             <section class="shortcuts">
               <h2>Truy cập nhanh</h2>
+              <button @click="go('registry')">
+                {{
+                  active.type === 'family_group'
+                    ? '🌳 Gia phả'
+                    : '🏡 Sổ gia đình'
+                }}<v-icon :icon="mdiChevronRight" />
+              </button>
               <button
                 v-if="active.type === 'family_group'"
                 @click="go('activities')"
@@ -432,6 +445,8 @@ function go(key: string) {
       <ActivitiesView
         v-else-if="tab === 'activities' && active.type === 'family_group'"
       />
+      <ToolsView v-else-if="tab === 'registry'" />
+      <Calculators v-else-if="tab === 'calculator'" />
       <BookView
         v-else-if="tab === 'finance' && active.type !== 'family_group'"
         :space="label"
@@ -570,6 +585,14 @@ function go(key: string) {
           @click="go('activities')"
           >Lên kèo &amp; chia tiền</v-btn
         >
+        <div class="actions mb-4">
+          <v-btn color="primary" variant="tonal" @click="go('registry')">{{
+            active.type === 'family_group' ? '🌳 Gia phả' : '🏡 Sổ gia đình'
+          }}</v-btn
+          ><v-btn variant="tonal" @click="go('calculator')"
+            >🧮 Bộ tính toán</v-btn
+          >
+        </div>
         <h2>Đổi ngày âm dương</h2>
         <DateField v-model="selected" label="Ngày dương lịch" />
         <p>Âm lịch · {{ lunarLabel(selected) }}</p>

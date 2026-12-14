@@ -25,3 +25,6 @@ Cài OpenSpout theo composer.lock, kiểm tra PHP 8.3, dom, fileinfo, filter, li
 
 ## M5
 Giữ cấu hình M4, sao lưu và chạy php artisan migrate cho migration 000007. Build lại frontend và kiểm tra bản cập nhật PWA. Không cần Cron, dịch vụ thanh toán hoặc thông tin ngân hàng. Không rollback xóa nhóm, phiếu hoặc giao dịch đã có dữ liệu.
+
+## M6
+Chạy migrations 000008 và 000009. Giữ storage/app/private ngoài document root và có quyền ghi. Backup cả DB lẫn hóa đơn riêng tư. Không tạo public symlink cho hóa đơn. Kiểm tra quota 2 MB mỗi tệp và 5 tệp mỗi tài sản. Lời nhắc dùng cấu hình M3 hiện tại. Không cần dịch vụ trả phí.

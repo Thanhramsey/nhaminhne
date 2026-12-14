@@ -68,7 +68,7 @@ export async function withSandbox(
     })
     await run(password)
   } finally {
-    await page.unrouteAll({ behavior: 'wait' })
+    await page.unrouteAll({ behavior: 'wait' }).catch(() => {})
     const exit = once(server, 'exit')
     if (server.kill()) await exit
     unlinkSync(file)

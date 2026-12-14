@@ -1,0 +1,596 @@
+<script setup lang="ts">
+import { ref, computed, onUnmounted } from 'vue'
+import { api, useAccount } from '../account/store'
+import axios from 'axios'
+import DateField from '../calendar/DateField.vue'
+import { today, viDate } from '../calendar/dates'
+import { money } from '../finance/ledger'
+import {
+  modules,
+  fields,
+  dates,
+  logKinds,
+  type Module,
+  type RecordItem,
+  type Detail,
+  type Edge,
+} from './config'
+const account = useAccount(),
+  space = account.profile!.active,
+  user = account.profile!.user.id
+const choices = (Object.keys(modules) as Module[]).filter((m) =>
+  space.type === 'family_group'
+    ? m === 'people'
+    : space.type === 'household'
+      ? m !== 'people'
+      : m === 'bills',
+)
+const module = ref<Module>(choices[0])
+const base = computed(
+  () => '/tools/' + space.type + '/' + space.id + '/' + module.value,
+)
+const rows = ref<RecordItem[]>([]),
+  edges = ref<Edge[]>([]),
+  detail = ref<Detail>(),
+  busy = ref(false),
+  error = ref(''),
+  editing = ref(false)
+const id = ref<number>(),
+  name = ref(''),
+  values = ref<Record<string, string | number>>({})
+const remind = ref(false),
+  remindDay = ref(today()),
+  recurrence = ref('once')
+const day = ref(today()),
+  kind = ref('fuel'),
+  amount = ref('0'),
+  odo = ref('0'),
+  litres = ref(''),
+  full = ref(false),
+  note = ref('')
+const from = ref<number>(),
+  to = ref<number>(),
+  relation = ref('parent')
+if (module.value === 'bills') kind.value = 'payment'
+const controller = new AbortController(),
+  signal = controller.signal
+onUnmounted(() => controller.abort())
+const write = computed(
+  () =>
+    space.role === 'owner' ||
+    (space.role === 'member' &&
+      (!detail.value || detail.value.record.created_by === user)),
+)
+async function run(work: () => Promise<void>) {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await work()
+  } catch (e) {
+    if (signal.aborted) return
+    const code = axios.isAxiosError(e) ? e.response?.status : 0
+    if (code === 401 || code === 419) {
+      account.$reset()
+      return
+    }
+    error.value =
+      code === 422
+        ? 'Kiểm tra ngày, quan hệ, số tiền hoặc số km.'
+        : code === 409
+          ? 'Dữ liệu đã thay đổi hoặc yêu cầu bị trùng. Hãy làm mới.'
+          : 'Không cập nhật được. Kiểm tra kết nối và quyền.'
+    if (code === 403 || code === 404) {
+      detail.value = undefined
+      rows.value = []
+      editing.value = false
+    }
+  } finally {
+    busy.value = false
+  }
+}
+async function list() {
+  const all: RecordItem[] = []
+  let page = 1,
+    last = 1
+  do {
+    const { data } = await api.get(base.value, { params: { page }, signal })
+    all.push(...data.items)
+    edges.value = data.relationships
+    last = data.last_page
+    page++
+  } while (page <= last)
+  rows.value = all
+}
+function load() {
+  run(async () => {
+    await list()
+    if (id.value) await show(id.value)
+  })
+}
+async function show(key: number) {
+  detail.value = (
+    await api.get<Detail>(base.value + '/' + key, { signal })
+  ).data
+  id.value = key
+  odo.value = String(detail.value.record.details.odo ?? 0)
+}
+function switchModule(m: Module) {
+  if (busy.value) return
+  module.value = m
+  detail.value = undefined
+  id.value = undefined
+  editing.value = false
+  kind.value = m === 'bills' ? 'payment' : 'fuel'
+  load()
+}
+function edit(row?: RecordItem) {
+  if (busy.value) return
+  id.value = row?.id
+  name.value = row?.name ?? ''
+  values.value = { ...(row?.details ?? {}) }
+  remind.value = !!detail.value?.reminder && !!row
+  remindDay.value = detail.value?.reminder?.starts_on ?? today()
+  recurrence.value = detail.value?.reminder?.recurrence ?? 'once'
+  editing.value = true
+}
+function dateToggle(key: string, checked: boolean) {
+  if (checked) values.value[key] = today()
+  else delete values.value[key]
+}
+async function save() {
+  await run(async () => {
+    const body = {
+      name: name.value,
+      details: values.value,
+      version: detail.value?.record.version,
+      reminder: remind.value
+        ? {
+            date: remindDay.value,
+            label: module.value === 'people' ? 'Ngày giỗ' : 'Nhắc hạn',
+            recurrence: recurrence.value,
+          }
+        : null,
+    }
+    if (id.value) await api.put(base.value + '/' + id.value, body, { signal })
+    else id.value = (await api.post(base.value, body, { signal })).data.id
+    editing.value = false
+    await list()
+    await show(id.value!)
+  })
+}
+function link() {
+  run(async () => {
+    await api.post(
+      base.value + '/relationships',
+      {
+        from_person_id: from.value,
+        to_person_id: to.value,
+        kind: relation.value,
+      },
+      { signal },
+    )
+    await list()
+  })
+}
+function unlink(edge: Edge) {
+  if (confirm('Gỡ quan hệ này?'))
+    run(async () => {
+      await api.delete(base.value + '/relationships/' + edge.id, { signal })
+      await list()
+    })
+}
+const logId = ref(crypto.randomUUID())
+function log() {
+  run(async () => {
+    const ml = /^\d+(?:[.,]\d{1,3})?$/.test(litres.value)
+      ? Math.round(Number(litres.value.replace(',', '.')) * 1000)
+      : null
+    await api.post(
+      base.value + '/' + id.value + '/logs',
+      {
+        day: day.value,
+        kind: kind.value,
+        amount: amount.value,
+        ...(module.value === 'vehicles'
+          ? { odo: odo.value, millilitres: ml, full: full.value }
+          : {}),
+        note: note.value,
+        request_id: logId.value,
+      },
+      { signal },
+    )
+    logId.value = crypto.randomUUID()
+    await show(id.value!)
+  })
+}
+function upload(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  run(async () => {
+    const data = new FormData()
+    data.append('file', file)
+    await api.post(base.value + '/' + id.value + '/attachments', data, {
+      signal,
+    })
+    await show(id.value!)
+  })
+}
+function download(file: number) {
+  run(async () => {
+    const data = (
+      await api.get(base.value + '/' + id.value + '/attachments/' + file, {
+        signal,
+        responseType: 'blob',
+      })
+    ).data
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(data)
+    a.download = 'hoa-don'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  })
+}
+const label = (key: number) =>
+  rows.value.find((r) => r.id === key)?.name ?? 'Thành viên'
+const relatives = computed(() =>
+  id.value
+    ? edges.value.filter(
+        (e) => e.from_person_id === id.value || e.to_person_id === id.value,
+      )
+    : edges.value,
+)
+load()
+</script>
+<template>
+  <div class="tool-module">
+    <p>{{ space.name }} · {{ modules[module] }}</p>
+    <v-select
+      :model-value="module"
+      label="Phân hệ"
+      :items="choices.map((value) => ({ value, title: modules[value] }))"
+      :disabled="busy"
+      @update:model-value="switchModule"
+    />
+    <div class="actions">
+      <v-btn :disabled="busy" @click="load">Làm mới</v-btn
+      ><v-btn
+        v-if="space.role !== 'viewer'"
+        color="primary"
+        :disabled="busy"
+        @click="edit()"
+        >Thêm mới</v-btn
+      >
+    </div>
+    <v-alert v-if="error" type="error">{{ error }}</v-alert>
+    <p v-if="busy" role="status">Đang xử lý…</p>
+    <section v-if="editing" class="tools-form">
+      <h2>{{ id ? 'Chỉnh sửa' : 'Thêm mới' }} · {{ modules[module] }}</h2>
+      <form @submit.prevent="save">
+        <fieldset :disabled="busy" class="tool-fields">
+          <v-text-field
+            v-model.trim="name"
+            required
+            maxlength="100"
+            :label="module === 'people' ? 'Họ tên' : 'Tên'"
+          />
+          <template v-for="(label, key) in fields[module]" :key="key">
+            <template v-if="dates.includes(key)">
+              <label
+                ><input
+                  type="checkbox"
+                  :checked="key in values"
+                  @change="
+                    dateToggle(key, ($event.target as HTMLInputElement).checked)
+                  "
+                />
+                {{ label }}</label
+              >
+              <DateField
+                v-if="key in values"
+                v-model="values[key] as string"
+                :label="label"
+                :earliest="module === 'people' ? '1900-01-01' : '2000-01-01'"
+              />
+            </template>
+            <v-text-field
+              v-else
+              v-model="values[key]"
+              :label="label"
+              :inputmode="
+                ['odo', 'amount', 'period', 'next_km'].includes(key)
+                  ? 'numeric'
+                  : 'text'
+              "
+            />
+          </template>
+          <v-text-field
+            v-model="values.note"
+            label="Ghi chú chia sẻ trong không gian này"
+            maxlength="240"
+          />
+          <label
+            ><input type="checkbox" v-model="remind" /> Liên kết lời nhắc vào
+            lịch chung</label
+          >
+          <template v-if="remind"
+            ><DateField v-model="remindDay" label="Ngày nhắc" /><v-select
+              v-model="recurrence"
+              label="Lặp nhắc"
+              :items="[
+                { title: 'Một lần', value: 'once' },
+                { title: 'Hằng tháng', value: 'monthly' },
+                { title: 'Hằng năm dương', value: 'yearly' },
+                { title: 'Hằng năm âm (tháng thường)', value: 'lunar' },
+              ]"
+          /></template>
+          <p v-if="remind">
+            Nhắc trước 3 ngày. Ngày nhắc là ngày dương đối chiếu, chọn lặp âm để
+            giữ ngày âm tương ứng. Có thể tra bằng tiện ích đổi ngày.
+          </p>
+          <div class="actions">
+            <v-btn type="submit" color="primary" :disabled="busy || !name"
+              >Lưu hồ sơ</v-btn
+            ><v-btn @click="editing = false">Hủy</v-btn>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+    <div class="tool-grid" v-else>
+      <section>
+        <h2>{{ module === 'people' ? '🌳 Cây gia đình' : modules[module] }}</h2>
+        <p v-if="!rows.length">
+          Chưa có dữ liệu. Chỉ nhập thông tin giả khi thử nghiệm.
+        </p>
+        <button
+          v-for="row in rows"
+          :key="row.id"
+          class="tool-person"
+          :aria-pressed="id === row.id"
+          @click="run(() => show(row.id))"
+        >
+          {{
+            module === 'people'
+              ? '👤'
+              : module === 'vehicles'
+                ? '🚗'
+                : module === 'assets'
+                  ? '🏡'
+                  : '🧾'
+          }}
+          {{ row.name }}
+        </button>
+        <template v-if="module === 'people'">
+          <div v-for="edge in relatives" :key="edge.id" class="family-edge">
+            <button @click="run(() => show(edge.from_person_id))">
+              {{ label(edge.from_person_id) }}
+            </button>
+            {{ edge.kind === 'parent' ? '↓ cha/mẹ → con' : '↔ vợ/chồng' }}
+            <button @click="run(() => show(edge.to_person_id))">
+              {{ label(edge.to_person_id) }}
+            </button>
+            <v-btn
+              v-if="space.role !== 'viewer'"
+              variant="text"
+              color="error"
+              :disabled="busy"
+              @click="unlink(edge)"
+              >Gỡ</v-btn
+            >
+          </div>
+          <form
+            v-if="space.role !== 'viewer' && rows.length > 1"
+            @submit.prevent="link"
+          >
+            <h3>Liên kết hai người</h3>
+            <v-select
+              v-model="from"
+              label="Người thứ nhất"
+              :items="rows"
+              item-title="name"
+              item-value="id"
+            />
+            <v-select
+              v-model="relation"
+              label="Quan hệ"
+              :items="[
+                { title: 'Cha/mẹ → con', value: 'parent' },
+                { title: 'Vợ/chồng', value: 'spouse' },
+              ]"
+            />
+            <v-select
+              v-model="to"
+              label="Người thứ hai"
+              :items="rows.filter((r) => r.id !== from)"
+              item-title="name"
+              item-value="id"
+            />
+            <v-btn type="submit" :disabled="busy || !from || !to"
+              >Tạo quan hệ</v-btn
+            >
+          </form>
+        </template>
+      </section>
+      <section v-if="detail">
+        <h2>{{ detail.record.name }}</h2>
+        <p v-for="(value, key) in detail.record.details" :key="key">
+          {{ key === 'note' ? 'Ghi chú' : fields[module][key] }} ·
+          {{ dates.includes(key) ? viDate(String(value)) : value }}
+        </p>
+        <p v-if="detail.reminder">
+          🔔 Lịch nhắc {{ viDate(detail.reminder.starts_on) }} ·
+          {{ detail.reminder.recurrence }}
+        </p>
+        <v-btn
+          v-if="write"
+          variant="tonal"
+          color="primary"
+          :disabled="busy"
+          @click="edit(detail.record)"
+          >Sửa hồ sơ</v-btn
+        >
+        <template v-if="module === 'assets'">
+          <h3>Hóa đơn riêng tư</h3>
+          <p>PDF, PNG hoặc JPEG, tối đa 2 MB mỗi tệp và 5 tệp.</p>
+          <input
+            v-if="write"
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            aria-label="Tải hóa đơn"
+            :disabled="busy"
+            @change="upload"
+          />
+          <v-btn
+            v-for="file in detail.attachments"
+            :key="file.id"
+            variant="text"
+            @click="download(file.id)"
+            >Tải hóa đơn #{{ file.id }} ·
+            {{ Math.ceil(file.size / 1024) }} KB</v-btn
+          >
+        </template>
+        <template v-if="module === 'vehicles' || module === 'bills'">
+          <p v-if="module === 'vehicles' && detail.record.details.next_km">
+            🔧
+            {{
+              Number(detail.record.details.odo || 0) >=
+              Number(detail.record.details.next_km)
+                ? 'Đã đến mốc bảo dưỡng'
+                : 'Mốc bảo dưỡng'
+            }}
+            · {{ detail.record.details.next_km }} km
+          </p>
+          <h3>Lịch sử</h3>
+          <p v-if="module === 'vehicles'">
+            {{
+              detail.consumption === null
+                ? 'Cần hai lần đổ đầy và số km tăng để tính tiêu hao.'
+                : detail.consumption + ' L/100 km (hai mốc đầy gần nhất)'
+            }}
+          </p>
+          <article v-for="item in [...detail.logs].reverse()" :key="item.id">
+            <b
+              >{{ logKinds[item.kind as keyof typeof logKinds] }} ·
+              {{ money(item.amount) }}</b
+            >
+            <p>
+              {{ viDate(item.day) }}
+              {{ item.odo ? ' · ' + item.odo + ' km' : '' }}
+              {{
+                item.millilitres ? ' · ' + item.millilitres / 1000 + ' L' : ''
+              }}
+              {{ item.full ? ' · Đầy bình' : '' }}
+            </p>
+            <p>{{ item.note }}</p>
+          </article>
+          <form v-if="write" @submit.prevent="log">
+            <fieldset :disabled="busy" class="tool-fields">
+              <h3>
+                {{
+                  module === 'bills' ? 'Ghi nhận thanh toán' : 'Ghi nhật ký xe'
+                }}
+              </h3>
+              <DateField v-model="day" label="Ngày ghi nhận" />
+              <v-select
+                v-if="module === 'vehicles'"
+                v-model="kind"
+                label="Loại nhật ký"
+                :items="
+                  Object.entries(logKinds)
+                    .filter(([k]) => k !== 'payment')
+                    .map(([value, title]) => ({ value, title }))
+                "
+              />
+              <v-text-field
+                v-model="amount"
+                label="Chi phí (₫)"
+                inputmode="numeric"
+                required
+              />
+              <template v-if="module === 'vehicles'"
+                ><v-text-field
+                  v-model="odo"
+                  label="Số km"
+                  inputmode="numeric"
+                  required
+                /><v-text-field
+                  v-if="kind === 'fuel'"
+                  v-model="litres"
+                  label="Số lít"
+                  inputmode="decimal"
+                  required
+                /><label v-if="kind === 'fuel'"
+                  ><input type="checkbox" v-model="full" /> Đổ đầy bình</label
+                ></template
+              >
+              <v-text-field
+                v-model="note"
+                label="Ghi chú nhật ký"
+                maxlength="240"
+              />
+              <v-btn type="submit" color="primary" :disabled="busy"
+                >Lưu nhật ký</v-btn
+              >
+            </fieldset>
+          </form></template
+        >
+      </section>
+    </div>
+  </div>
+</template>
+<style>
+.tool-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tools-form {
+  max-width: 760px;
+}
+.tool-module form {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+.tool-person {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.tool-person[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.family-edge {
+  padding: 12px;
+  border-left: 3px solid var(--accent);
+  margin: 14px 0;
+  background: var(--shade);
+}
+.family-edge button {
+  text-decoration: underline;
+}
+.tool-module h3 {
+  margin: 20px 0 12px;
+}
+.tool-module p {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 960px) {
+  .tool-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+}
+</style>
+
+<style>
+.tool-fields {
+  border: 0;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+</style>
