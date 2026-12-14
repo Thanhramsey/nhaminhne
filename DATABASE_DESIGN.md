@@ -34,3 +34,6 @@ erDiagram
 ```
 events có CHECK MySQL đúng một trong owner_user_id, household_id, family_group_id khác null. Mỗi khóa có index ghép starts_on. created_by xác định người tạo, không thay thế quyền thành viên hiện tại. starts_on là DATE dương làm mốc. lead_days null tắt nhắc. Chỉ tính lần lặp khi đọc.
 reminder_states có khóa chính (event_id, user_id, occurrence) và FK cascade khi xóa sự kiện. done và snooze_until chỉ tác động người thao tác. Kiểm tra quyền trên event trước khi đọc hoặc cập nhật trạng thái. Xem [quy tắc](docs/CALENDAR.md).
+
+## M2b • Quy ước xem ngày
+Migration 000004 thêm users.calendar_basis với hai giá trị solar-term (mặc định) và lunar-month. Chỉ chủ tài khoản được đọc hoặc lưu qua /me. Không thêm quan hệ tenant, không lưu dữ liệu sinh hay lịch sử tra cứu. ERD M2 giữ nguyên.

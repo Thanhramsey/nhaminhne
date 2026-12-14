@@ -8,3 +8,8 @@
 ## M2
 - Dùng Tiện ích đổi 1/6 nhuận 2025 thành 25/07/2025, thử 30/6 nhuận phải báo không hợp lệ. Kiểm tra giao thừa và Tết 16–17/02/2026, chuyển năm và chi tiết ngày trên hai kích thước.
 - Tạo việc ở cá nhân A. B không được thấy hoặc sửa kể cả biết ID. Trong Nhà Mây thử đổi quyền B và kiểm tra sau tải trang. Đặt nhắc trước ba ngày, hoãn và hoàn thành riêng từng người. Xóa chuỗi thử bằng tài khoản có quyền.
+
+## M2b
+1. Xem ngày 17/02/2026, kiểm tra 12 giờ, Can Chi và Tư Mệnh. Ngày 04/02/2026 đổi cách tính tháng, xem sự khác nhau. Lưu bằng A, tải lại, kiểm tra B không bị đổi.
+2. Đổi mục đích, cuối tuần và giờ, kiểm tra khoảng rỗng và giới hạn năm 2099. Mở kết quả vào lịch và thử Thêm nhanh.
+3. Xem tử vi bằng con giáp và năm giả lập. Kiểm tra trạng thái thiếu dữ liệu, không có request chứa năm sinh và ô trống khi mở lại. Không nhập thông tin thật.

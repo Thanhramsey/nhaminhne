@@ -32,3 +32,6 @@ File local này không được tạo tự động khi clone. Không dùng cho d
 
 ## M2 • Lịch âm dương
 Từ M1 giữ nguyên .env và DB, chạy php artisan migrate trong backend và npm.cmd ci ở frontend khi Vite đã dừng, sau đó mở lại hai server. Bảng tháng âm đã có sẵn trong Git. Xem [cách dùng, dữ liệu và quy tắc lặp](docs/CALENDAR.md). E2E chỉ dùng dữ liệu demo, tạo và xóa sự kiện thử trong lịch cá nhân A và B.
+
+## M2b • Xem ngày và xem tử vi
+Từ M2 chạy php artisan migrate trong backend, giữ .env và dữ liệu cũ. Không thêm dependency mới. Mở Lịch và chọn Xem ngày hoặc Xem tử vi. Đọc [nguồn, giới hạn và cách tra cứu](docs/ALMANAC.md).

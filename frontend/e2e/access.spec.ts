@@ -59,6 +59,56 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   ).toBeTruthy()
   await expect(page.getByText('Đang tải lịch…')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('month.png'), fullPage: true })
+  await button('Xem ngày').click()
+  await expect(page.getByText(/Quý Mùi \(nhuận\)/)).toBeVisible()
+  await page.getByLabel('Ngày cần xem').fill('2026-02-17')
+  await expect(page.getByText('Ngày hoàng đạo · Tư Mệnh')).toBeVisible()
+  await expect(page.locator('.hour-grid span')).toHaveCount(12)
+  await page.getByLabel('Mục đích').selectOption({ label: 'Khai trương' })
+  await expect(page.locator('.results button').first()).toBeVisible()
+  await expect(page.locator('.reading')).toHaveCSS(
+    'font-family',
+    /Be Vietnam Pro/,
+  )
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy()
+  await page.screenshot({ path: info.outputPath('day.png'), fullPage: true })
+  await button('Thêm nhanh').click()
+  await expect(page.getByLabel('Ngày bắt đầu')).toHaveValue('2026-02-17')
+  await button('Hủy').click()
+  await button('Xem tử vi').click()
+  await expect(page.locator('.animal-grid button')).toHaveCount(12)
+  const sent: string[] = []
+  page.on('request', (req) => {
+    if (req.resourceType() === 'xhr' || req.resourceType() === 'fetch')
+      sent.push(req.method())
+  })
+  await page.getByLabel('Tra cứu theo').selectOption('year')
+  const birth = page.getByLabel('Năm sinh âm lịch', { exact: true })
+  await birth.fill('1984')
+  await page.getByLabel('Năm muốn xem').fill('2026')
+  await expect(page.getByText('Tuổi Giáp Tý · Chuột')).toBeVisible()
+  await expect(page.getByText(/Chưa có dữ liệu có nguồn/)).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy()
+  await page.screenshot({ path: info.outputPath('zodiac.png'), fullPage: true })
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify([localStorage, sessionStorage, location.href]),
+    ),
+  ).not.toContain('1984')
+  await button('Xem ngày').click()
+  await button('Xem tử vi').click()
+  await page.getByLabel('Tra cứu theo').selectOption('year')
+  await expect(birth).toHaveValue('')
+  expect(sent).toEqual([])
+  await button('Lịch âm dương').click()
   await button('Hôm nay').click()
   await button('+ Thêm sự kiện').click()
   const name = 'M2 demo ' + crypto.randomUUID().slice(0, 8)

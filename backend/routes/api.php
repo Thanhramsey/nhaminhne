@@ -20,6 +20,7 @@ Route::prefix('v1')->middleware('web')->group(function () {
         Route::get('me', [AccountController::class, 'me']);
         Route::post('logout', [AccountController::class, 'logout']);
         Route::put('me/password', [AccountController::class, 'password'])->middleware('throttle:6,1');
+        Route::put('me/calendar-basis', [AccountController::class, 'calendarBasis']);
         Route::put('me/space', [AccountController::class, 'select']);
         Route::prefix('spaces/{type}')->where(['id' => '[1-9][0-9]*', 'user' => '[1-9][0-9]*', 'invite' => '[1-9][0-9]*'])->group(function () {
             Route::post('/', [SpaceController::class, 'create']);

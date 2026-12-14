@@ -1,0 +1,112 @@
+.calendar-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 18px;
+  background: #e1efe6;
+  margin-bottom: 16px;
+}
+.calendar-tabs button {
+  flex: 1;
+  min-height: 46px;
+  font-weight: 600;
+  border-radius: 14px;
+  padding: 5px 3px;
+}
+.calendar-tabs button[aria-pressed='true'],
+.animal-grid button[aria-pressed='true'] {
+  color: white;
+  background: #167c68;
+}
+.almanac .editor {
+  max-width: none;
+}
+.almanac .toolbar {
+  margin: 0 0 12px;
+}
+.almanac h3 {
+  font-size: 17px;
+  margin: 20px 0 12px;
+}
+.almanac .note,
+.almanac details p {
+  font-size: 14px;
+  color: #415e56;
+  margin: 8px 0 16px;
+}
+.almanac details {
+  margin-top: 16px;
+  border-top: 1px solid #dfeae3;
+}
+.almanac .reading {
+  background: linear-gradient(130deg, #164e43, #167c68);
+  padding: 20px;
+  border-radius: 20px;
+  color: white;
+  margin: 0 0 16px;
+}
+.reading h2 {
+  font-size: 20px;
+  color: #ffdf9e;
+  margin: 6px 0;
+}
+.hour-set {
+  margin-top: 15px;
+}
+.hour-grid,
+.animal-grid,
+.time-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.time-filter {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hour-grid span,
+.animal-grid button {
+  border-radius: 12px;
+  background: #eaf5ee;
+  display: grid;
+  text-align: center;
+  padding: 9px 2px;
+  gap: 4px;
+}
+.hour-set + .hour-set span {
+  background: #f5f2ed;
+  color: #564d44;
+}
+.almanac small {
+  font-size: 13px;
+}
+.almanac .results {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.results button {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  border-top: 1px solid #dfeae3;
+  width: 100%;
+  padding: 12px 5px;
+}
+.results button:hover,
+.results button:focus-visible {
+  background: #fff8ed;
+}
+@media (max-width: 540px) {
+  .calendar-tabs button {
+    font-size: 13px;
+  }
+  .calendar-tabs button:first-child {
+    flex: 1.26;
+  }
+  .almanac .reading {
+    padding: 16px;
+  }
+  .almanac .reading h2 {
+    font-size: 18px;
+  }
+}

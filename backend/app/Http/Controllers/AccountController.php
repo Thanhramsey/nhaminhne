@@ -54,7 +54,18 @@ class AccountController
             }
         }
 
-        return ['user' => $user->only('id', 'name', 'email'), 'spaces' => $spaces, 'active' => $active];
+        return ['user' => $user->only('id', 'name', 'email', 'calendar_basis'), 'spaces' => $spaces, 'active' => $active];
+    }
+
+    public function calendarBasis(Request $request)
+    {
+        abort_if(count($request->except('calendar_basis')) > 0, 422);
+        $data = $request->validate(['calendar_basis' => 'required|string|in:solar-term,lunar-month']);
+        $user = $request->user();
+        $user->calendar_basis = $data['calendar_basis'];
+        $user->save();
+
+        return response()->noContent();
     }
 
     public function select(Request $r)

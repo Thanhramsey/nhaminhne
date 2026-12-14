@@ -30,3 +30,6 @@ Tiền tố /api/v1/calendar/{scope}/{space}/events. scope là personal, househo
 
 - starts_on từ 2000-01-01 đến 2099-12-31. recurrence nhận once, daily, weekly, monthly, yearly, lunar. missing_policy nhận skip hoặc last. leap_policy nhận regular, leap hoặc both. lead_days nhận null hoặc số nguyên 0–30.
 - PUT /{event}/reminder với {"date":"2025-07-24","action":"done"} trả 204. Mọi người có quyền đọc chỉ đổi trạng thái của mình. action nhận done, reset hoặc snooze tới ngày mai giờ Việt Nam. Ngày không thuộc chuỗi hoặc hoãn ngoài giới hạn trả 422.
+
+## M2b • Tùy chọn cá nhân
+GET /api/v1/me và POST /api/v1/login trả thêm user.calendar_basis. PUT /api/v1/me/calendar-basis yêu cầu Sanctum và CSRF, chỉ chấp nhận {"calendar_basis":"solar-term"} hoặc {"calendar_basis":"lunar-month"}. Trả 204 khi cập nhật, 401 nếu chưa đăng nhập, 422 nếu có trường khác hay giá trị sai. Không nhận user_id, ngày sinh hoặc năm sinh. Không có API luận giải.

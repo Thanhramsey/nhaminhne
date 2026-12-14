@@ -28,6 +28,11 @@ import {
 } from './dates'
 import { useEvents, repeats, type Item } from './events'
 import Editor from './Editor.vue'
+import DayView from './almanac/DayView.vue'
+import ZodiacView from './almanac/ZodiacView.vue'
+import './almanac/almanac.css'
+const views = { month: 'Lịch âm dương', day: 'Xem ngày', zodiac: 'Xem tử vi' }
+const view = ref<keyof typeof views>('month')
 import './calendar.css'
 const account = useAccount()
 const active = computed(() => account.profile!.active)
@@ -38,6 +43,8 @@ const writable = computed(() => active.value.role !== 'viewer')
 const now = ref(today()),
   selected = ref(now.value),
   tab = ref('home')
+const lookupDate = ref(selected.value)
+watch(selected, (day) => (lookupDate.value = day))
 const timer = setInterval(() => {
   now.value = today()
 }, 60000)
@@ -80,6 +87,7 @@ function switchSpace(type: string, id: number) {
 }
 function pick(day: string) {
   selected.value = day
+  view.value = 'month'
   tab.value = 'month'
   showDay.value = true
   if (window.innerWidth < 960) window.scrollTo(0, 0)
@@ -116,13 +124,18 @@ const result = computed(() =>
     convert.value.isLeap,
   ),
 )
+function changeView(key: keyof typeof views) {
+  view.value = key
+  showDay.value = false
+}
 function go(key: string) {
   if (key === 'add') {
-    if (!viewing.value) selected.value = now.value
+    if (!viewing.value || view.value === 'zodiac') selected.value = now.value
     open()
     return
   }
   showDay.value = false
+  view.value = 'month'
   tab.value = key
   if (key === 'home' && !loading.value) load()
   window.scrollTo(0, 0)
@@ -135,7 +148,11 @@ function go(key: string) {
         v-for="[key, name, icon] in nav"
         :key="key"
         :aria-current="key === tab ? 'page' : undefined"
-        :disabled="key === 'add' && !writable"
+        :disabled="
+          key === 'add' &&
+          (!writable ||
+            (view === 'day' && (lookupDate < min || lookupDate > max)))
+        "
         @click="go(key)"
       >
         <v-icon :icon="icon" :size="key === 'add' ? 32 : 24" />{{ name }}
@@ -159,8 +176,23 @@ function go(key: string) {
           >
         </div>
       </details>
-      <p v-if="loading" role="status">Đang tải lịch…</p>
-      <v-alert v-if="error" type="error"
+      <div
+        v-if="viewing"
+        class="calendar-tabs"
+        role="group"
+        aria-label="Phân hệ lịch"
+      >
+        <button
+          v-for="(name, key) in views"
+          :key="key"
+          :aria-pressed="key === view"
+          @click="changeView(key)"
+        >
+          {{ name }}
+        </button>
+      </div>
+      <p v-if="loading && view === 'month'" role="status">Đang tải lịch…</p>
+      <v-alert v-if="error && view === 'month'" type="error"
         >{{ error }} <v-btn @click="load">Thử lại</v-btn></v-alert
       >
       <template v-if="tab === 'home'">
@@ -225,6 +257,12 @@ function go(key: string) {
           </section>
         </div>
       </template>
+      <DayView
+        v-else-if="viewing && view === 'day'"
+        v-model:date="lookupDate"
+        @pick="pick"
+      />
+      <ZodiacView v-else-if="viewing && view === 'zodiac'" />
       <div
         v-else-if="viewing"
         class="panels calendar-grid"
@@ -391,7 +429,7 @@ function go(key: string) {
       <dialog ref="dialog" aria-label="Sự kiện" @cancel.prevent="close">
         <Editor
           v-if="editor"
-          :day="selected"
+          :day="view === 'day' ? lookupDate : selected"
           :event="editing"
           :path="path"
           :space="label"

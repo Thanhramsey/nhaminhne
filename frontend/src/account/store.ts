@@ -18,7 +18,11 @@ export const roles = {
 type Role = keyof typeof roles
 type Space = { type: keyof typeof scopes; id: number; name: string; role: Role }
 type Profile = {
-  user: { email: string; name: string }
+  user: {
+    email: string
+    name: string
+    calendar_basis: 'solar-term' | 'lunar-month'
+  }
   spaces: Space[]
   active: Space
 }
