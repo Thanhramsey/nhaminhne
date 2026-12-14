@@ -38,6 +38,8 @@ final class Book
                 }
             }
 
+            Categories::add($book);
+
             return $book;
         }
 

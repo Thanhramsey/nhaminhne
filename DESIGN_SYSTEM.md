@@ -28,3 +28,6 @@ Không đặt số tiền trên trang chủ. Hiển thị rõ không gian và kh
 
 ## M5 · Hoạt động đại gia đình
 Hai tab Lên kèo và Chia tiền. Hiển thị tên đại gia đình, kèo hoặc nhóm hiện hành. Dùng DateField, VSelect và nút chọn có aria-pressed. Tách đề xuất khỏi lịch sử thanh toán. Luôn ghi rõ bên trả, bên nhận, trạng thái và số VND, tránh chỉ dùng màu. Trên mobile giữ 5 nút dưới và mở module qua Trang chủ hoặc Tiện ích.
+
+## Nội dung lịch và danh mục thu chi
+Biểu tượng 12 con giáp kết hợp thẻ kiến thức Can Chi và năm âm, không tạo dự báo ngẫu nhiên. Danh mục gợi ý thêm qua thao tác chủ sổ, chỉ bổ sung tên chưa có cùng loại.

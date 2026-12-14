@@ -83,3 +83,5 @@ Session Sanctum và CSRF khi ghi. Kiểm tra membership hiện hành của đạ
 | PUT expense-groups/{group}/settlements/{item} | status received hoặc rejected do người nhận, cancelled do người trả, chỉ áp dụng lúc pending |
 
 401 hoặc 419 khi phiên lỗi, 403 khi thiếu quyền, 404 khi sai phạm vi hoặc ID, 409 khi trùng yêu cầu, đã chốt hoặc số dư đã thay đổi, 422 nếu sai tỷ lệ, số tiền, thành phần hoặc đầu vào, 503 khi truy vấn lỗi. Không truyền ID ví M4.
+
+POST /api/v1/finance/{scope}/{space}/category-presets bổ sung danh mục gợi ý vào sổ đang bật, chủ sổ thực hiện, trả 204. Không tạo khoản thu chi.

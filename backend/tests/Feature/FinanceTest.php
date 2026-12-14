@@ -68,9 +68,9 @@ class FinanceTest extends TestCase
     {
         $this->putJson(self::OWN.'/settings', ['enabled' => true])->assertNoContent();
         $this->postJson(self::OWN.'/wallets', ['name' => 'Personal', 'opening' => 100, 'kind' => 'account'])->assertNoContent();
-        $this->postJson(self::OWN.'/transactions', $this->draft(['wallet_id' => 3, 'category_id' => 9, 'note' => 'PRIVATE']))->assertNoContent();
+        $this->postJson(self::OWN.'/transactions', $this->draft(['wallet_id' => 3, 'category_id' => 26, 'note' => 'PRIVATE']))->assertNoContent();
         $url = self::HOME.'/transactions';
-        foreach ([['wallet_id' => 3], ['category_id' => 9], ['kind' => 'transfer', 'to_wallet_id' => 3]] as $bad) {
+        foreach ([['wallet_id' => 3], ['category_id' => 26], ['kind' => 'transfer', 'to_wallet_id' => 3]] as $bad) {
             $this->postJson($url, $this->draft($bad))->assertNotFound();
         }
         $this->deleteJson($url.'/1', ['version' => 1])->assertNotFound();

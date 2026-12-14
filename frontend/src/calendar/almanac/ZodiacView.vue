@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { lunar, today } from '../dates'
 import { yearInfo } from './calculate'
 import { symbols, topics } from './culture'
+const animals=['🐭','🐃','🐅','🐈','🐉','🐍','🐎','🐐','🐒','🐓','🐕','🐖']
 const current = lunar(today()).year
 const mode = ref<'animal' | 'year'>('animal')
 const choice = ref((current - 4) % 12)
@@ -45,7 +46,7 @@ const next = computed(() =>
           :aria-pressed="choice === index"
           @click="choice = index"
         >
-          <strong>{{ name }}</strong><small>{{ pet }}</small>
+          <span class="animal-symbol" aria-hidden="true">{{animals[index]}}</span><strong>{{ name }}</strong><small>{{ pet }}</small>
         </button>
       </div>
       <template v-else>
@@ -80,7 +81,7 @@ const next = computed(() =>
             Tuổi {{ mode === 'year' ? origin?.canChi : animal[0] }} ·
             {{ animal[1] }}
           </h2>
-          <p>{{ animal[2] }}</p>
+          <span class="zodiac-seal" aria-hidden="true">{{animals[branch!]}}</span><p>{{ animal[2] }}</p>
         </div>
         <p v-if="next === Number(target)">
           Năm bạn chọn cũng là năm {{ animal[0] }}.
@@ -93,6 +94,11 @@ const next = computed(() =>
           <strong>Biểu tượng năm {{ target }}</strong> ·
           {{ symbols[viewing.branch][2] }}
         </p>
+        <div class="culture-cards">
+<article><h3>🌿 Chu kỳ con giáp</h3><p>Mỗi con giáp trở lại sau 12 năm. Can Chi kết hợp 10 thiên can và 12 địa chi, trở lại cùng tên sau 60 năm.</p></article>
+<article><h3>🧧 Năm âm lịch</h3><p>Năm âm bắt đầu từ Tết, không phải ngày 1 tháng 1 dương lịch. Khi tra theo năm sinh, hãy đối chiếu ngày Tết của năm đó.</p></article>
+<article><h3>📖 Đọc biểu tượng</h3><p>Hình tượng {{animal[1].toLowerCase()}} ở trên là một nét văn hóa. Bạn có thể dùng làm chủ đề tìm hiểu truyền thống cùng gia đình.</p></article>
+</div>
         <h3>Luận giải năm {{ target }}</h3>
         <p>
           Chưa có dữ liệu có nguồn phù hợp cho

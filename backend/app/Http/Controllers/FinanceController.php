@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Finance\Book;
+use App\Finance\Categories;
 use App\Finance\Entries;
 use App\Finance\Report;
 use Illuminate\Database\QueryException;
@@ -38,6 +39,11 @@ class FinanceController
                         $book->manage();
                         $data = $request->validate(['name' => 'required|string|max:60', 'kind' => 'required|in:cash,account', 'opening' => ['required', 'integer', 'regex:/\A-?[0-9]{1,12}\z/']]);
                         $this->add($book, 'wallets', $data);
+                        break;
+                    case 'finance.presets':
+                        $book->manage();
+                        Categories::add($book);
+                        $book->audit('categories.presets');
                         break;
                     case 'finance.category':
                         $book->manage();

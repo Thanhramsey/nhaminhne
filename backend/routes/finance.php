@@ -8,6 +8,7 @@ Route::prefix('finance/{scope}/{space}')->name('finance.')->where(['scope' => 'p
     Route::put('settings', FinanceController::class)->name('toggle');
     Route::post('sync', FinanceController::class)->name('sync');
     Route::post('wallets', FinanceController::class)->name('wallet');
+    Route::post('category-presets', FinanceController::class)->name('presets');
     Route::post('categories', FinanceController::class)->name('category');
     Route::put('budgets', FinanceController::class)->name('budget');
     Route::delete('recurring/{id}', FinanceController::class)->name('stop');

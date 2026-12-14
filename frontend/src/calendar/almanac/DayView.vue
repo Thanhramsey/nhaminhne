@@ -48,14 +48,14 @@ function choose(d: string) {
   <div class="panels almanac">
     <section class="editor">
       <div class="toolbar">
-        <h2>Xem ngày</h2>
+        <h2>☀️ Xem ngày</h2>
         <v-btn variant="tonal" @click="choose(today())">Hôm nay</v-btn>
       </div>
       <DateField v-model="date" label="Ngày cần xem" />
       <template v-if="info">
         <div class="reading">
           <p>{{ weekday(date) }} · {{ viDate(date) }}</p>
-          <h2>{{ lunarLabel(date) }} âm lịch</h2>
+          <h2>🌙 {{ lunarLabel(date) }} âm lịch</h2>
           <p>
             Ngày {{ info.canChi.day.text }} · Tháng
             {{ info.canChi.month.text }} · Năm {{ info.canChi.year.text }}
@@ -68,6 +68,7 @@ function choose(d: string) {
             info.solarTerm.next.startLocal.month
           }}
         </p>
+<p class="note">🧭 Tiết khí theo chuyển động Mặt Trời. Tháng âm lịch theo chu kỳ Mặt Trăng. Hai cách chia tháng có thể cho cách gọi ngày khác nhau, hãy xem phương pháp bên dưới.</p>
         <h3>
           {{
             info.dayStar.category === 'hoang-dao'

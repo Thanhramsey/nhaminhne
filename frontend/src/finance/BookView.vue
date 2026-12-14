@@ -156,6 +156,7 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
           >
         </div>
       </div>
+      <v-btn v-if="owner" class="mb-4" variant="text" :disabled="busy" @click="change('post','/category-presets',{})">Bổ sung danh mục gợi ý</v-btn>
       <section v-if="!book.wallets.length" class="book-intro">
         <h2>Chưa có ví</h2>
         <p>
