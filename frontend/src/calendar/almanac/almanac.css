@@ -2,15 +2,15 @@
   display: flex;
   gap: 3px;
   padding: 4px;
-  border-radius: 18px;
-  background: #e1efe6;
+  border-radius: 8px;
+  background: var(--soft);
   margin-bottom: 16px;
 }
 .calendar-tabs button {
   flex: 1;
   min-height: 46px;
   font-weight: 600;
-  border-radius: 14px;
+  border-radius: 8px;
   padding: 5px 3px;
 }
 .calendar-tabs button[aria-pressed='true'],
@@ -31,17 +31,17 @@
 .almanac .note,
 .almanac details p {
   font-size: 14px;
-  color: #415e56;
+  color: var(--muted);
   margin: 8px 0 16px;
 }
 .almanac details {
   margin-top: 16px;
-  border-top: 1px solid #dfeae3;
+  border-top: 1px solid var(--line);
 }
 .almanac .reading {
   background: linear-gradient(130deg, #164e43, #167c68);
   padding: 20px;
-  border-radius: 20px;
+  border-radius: 8px;
   color: white;
   margin: 0 0 16px;
 }
@@ -66,16 +66,16 @@
 }
 .hour-grid span,
 .animal-grid button {
-  border-radius: 12px;
-  background: #eaf5ee;
+  border-radius: 8px;
+  background: var(--soft);
   display: grid;
   text-align: center;
   padding: 9px 2px;
   gap: 4px;
 }
 .hour-set + .hour-set span {
-  background: #f5f2ed;
-  color: #564d44;
+  background: var(--shade);
+  color: var(--muted);
 }
 .almanac small {
   font-size: 13px;
@@ -88,13 +88,13 @@
   display: grid;
   gap: 4px;
   text-align: left;
-  border-top: 1px solid #dfeae3;
+  border-top: 1px solid var(--line);
   width: 100%;
   padding: 12px 5px;
 }
 .results button:hover,
 .results button:focus-visible {
-  background: #fff8ed;
+  background: var(--soft);
 }
 @media (max-width: 540px) {
   .calendar-tabs button {

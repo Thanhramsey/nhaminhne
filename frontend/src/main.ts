@@ -29,14 +29,29 @@ const vuetify = createVuetify({
   locale: { locale: 'vi', messages: { vi } },
   icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
   theme: {
-    defaultTheme: 'home',
+    defaultTheme:
+      localStorage.getItem('nhaminh.theme') === 'night' ? 'night' : 'home',
     themes: {
+      night: {
+        dark: true,
+        colors: {
+          background: '#101c24',
+          surface: '#192a35',
+          primary: '#7adcc5',
+          'on-background': '#e2eee9',
+          'on-surface': '#e2eee9',
+          'on-primary': '#082d24',
+          error: '#ff9999',
+        },
+      },
       home: {
         dark: false,
         colors: {
-          background: '#FFF8ED',
+          background: '#f3f6f8',
+          surface: '#ffffff',
+          'on-surface': '#183648',
           primary: '#167C68',
-          'on-background': '#164E43',
+          'on-background': '#183648',
         },
       },
     },

@@ -19,7 +19,7 @@ Seed chỉ chạy khi bảng người dùng và không gian trống, in mật kh
 - Xem [triển khai](DEPLOYMENT.md), [thiết kế](DESIGN_SYSTEM.md), [API](docs/API.md), [dữ liệu](DATABASE_DESIGN.md), [UAT](docs/UAT.md).
 
 ## M1 • Dùng thử
-Đăng nhập bằng tài khoản giả a@example.test, b@example.test hoặc c@example.test. Đổi không gian bằng nút trên thẻ xanh. Mở “Tạo không gian mới” để tạo hộ hoặc đại gia đình. Chọn hộ mình quản lý để tạo mã mời. Người đã có tài khoản đăng nhập trước rồi chọn “Tôi có mã mời”. Khách mới dùng cùng nút ở trang đăng nhập. Chỉ dùng địa chỉ giả, không có email thật.
+Đăng nhập bằng tài khoản giả a@example.test, b@example.test hoặc c@example.test. Đổi không gian bằng nút trên thanh đầu trang. Mở “Tạo không gian mới” để tạo hộ hoặc đại gia đình. Chọn hộ mình quản lý để tạo mã mời. Người đã có tài khoản đăng nhập trước rồi mở Cá nhân → Nhận lời mời. Khách mới chọn “Tôi có mã mời” ở trang đăng nhập. Chỉ dùng địa chỉ giả, không có email thật.
 
 Bộ E2E cần seed mới với thứ tự ID mặc định, sử dụng A ở 360px và B ở 1366px, đưa lựa chọn của hai tài khoản về cá nhân. Trong PowerShell đặt E2E_PASSWORD_A và E2E_PASSWORD_B của phiên hiện tại bằng mật khẩu seed. Nếu đã lưu riêng tại .local/demo.txt theo định dạng mỗi dòng email và mật khẩu cách nhau bằng khoảng trắng, chạy trong frontend
 ```powershell
@@ -35,3 +35,6 @@ Từ M1 giữ nguyên .env và DB, chạy php artisan migrate trong backend và 
 
 ## M2b • Xem ngày và xem tử vi
 Từ M2 chạy php artisan migrate trong backend, giữ .env và dữ liệu cũ. Không thêm dependency mới. Mở Lịch và chọn Xem ngày hoặc Xem tử vi. Đọc [nguồn, giới hạn và cách tra cứu](docs/ALMANAC.md).
+
+## Bố cục web và hồ sơ
+Sau đăng nhập, chọn không gian ở thanh trên. Mở Cá nhân để tạo nhóm, quản lý thành viên hoặc nhập mã mời. Menu góc phải có hồ sơ, giao diện tối, mật khẩu và đăng xuất. Nút ba gạch và nút cuối menu trái thay đổi chiều rộng. Chế độ màu và trạng thái sidebar được lưu theo trình duyệt. Dùng lại bảng users và sessions, không cần migration bổ sung cho lần chỉnh giao diện này.

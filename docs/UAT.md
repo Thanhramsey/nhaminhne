@@ -13,3 +13,8 @@
 1. Xem ngày 17/02/2026, kiểm tra 12 giờ, Can Chi và Tư Mệnh. Ngày 04/02/2026 đổi cách tính tháng, xem sự khác nhau. Lưu bằng A, tải lại, kiểm tra B không bị đổi.
 2. Đổi mục đích, cuối tuần và giờ, kiểm tra khoảng rỗng và giới hạn năm 2099. Mở kết quả vào lịch và thử Thêm nhanh.
 3. Xem tử vi bằng con giáp và năm giả lập. Kiểm tra trạng thái thiếu dữ liệu, không có request chứa năm sinh và ô trống khi mở lại. Không nhập thông tin thật.
+
+## Giao diện rộng và menu tài khoản
+- Kiểm tra ở 360, 1366 và 1920 px. Bấm nút ba gạch hoặc nút cuối sidebar, tải lại và kiểm tra trạng thái. Trên điện thoại dùng thanh dưới.
+- Bấm ảnh chữ cái góc phải, thử đóng bằng Escape và bấm ra ngoài. Chuyển giao diện tối, tải lại, xem lịch và mở hộp thoại. Kiểm tra lại giao diện sáng.
+- Thử lưu tên hiển thị trên tài khoản giả, kiểm tra tên ở góc phải và bộ chọn không gian. Đổi email cần mật khẩu hiện tại. Kiểm tra email trùng, đăng nhập lại, đổi mật khẩu và đăng xuất. Chỉ dùng dữ liệu thử nghiệm.

@@ -19,6 +19,7 @@ Route::prefix('v1')->middleware('web')->group(function () {
         require __DIR__.'/calendar.php';
         Route::get('me', [AccountController::class, 'me']);
         Route::post('logout', [AccountController::class, 'logout']);
+        Route::put('me/profile', [AccountController::class, 'profile'])->middleware('throttle:6,1');
         Route::put('me/password', [AccountController::class, 'password'])->middleware('throttle:6,1');
         Route::put('me/calendar-basis', [AccountController::class, 'calendarBasis']);
         Route::put('me/space', [AccountController::class, 'select']);

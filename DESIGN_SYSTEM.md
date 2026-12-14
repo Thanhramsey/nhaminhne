@@ -1,8 +1,13 @@
 # Nhà Mình Nè! • Giao diện
-Nền kem #FFF8ED, tiêu đề #164E43, nút chính #167C68 chữ trắng, vàng #E5B65B chỉ nhấn trang trí. Be Vietnam Pro 400/600/700 qua Fontsource tự host WOFF2, swap, sans-serif dự phòng, giấy phép frontend/BeVietnamPro-LICENSE.txt. CSS chung áp dụng overlay và form. Dùng cùng bundle cho PWA, đặt textStyle.fontFamily cho ECharts khi bổ sung.
+Nền sáng #F3F6F8, tiêu đề #183648, nút chính #167C68 chữ trắng, vàng #E5B65B chỉ nhấn trang trí. Be Vietnam Pro 400/600/700 qua Fontsource tự host WOFF2, swap, sans-serif dự phòng, giấy phép frontend/BeVietnamPro-LICENSE.txt. CSS chung áp dụng overlay và form. Dùng cùng bundle cho PWA, đặt textStyle.fontFamily cho ECharts khi bổ sung.
 
-Lưới 4px, khoảng cách 8/12/16/24/32. Nội dung 16px, tiêu đề 21–34px. VBtn cao ≥46px, bo tròn. VTextField có nhãn, VAlert cho lỗi, xác nhận thao tác phá hủy. Một cột 360px, không cuộn ngang. M2 thêm điều hướng dưới trên mobile, sidebar từ 960px, panel lịch chuyển thành chi tiết riêng khi hẹp. Luôn hiện tên và phạm vi, không hiện số tiền riêng ở trang chung.
+Lưới 4px, khoảng cách 8/12/16/24/32. Nội dung 16px, tiêu đề 21–34px. VBtn cao ≥44px. Nút và trường nhập bo 7px, khối 8–10px. VTextField có nhãn, VAlert cho lỗi, xác nhận thao tác phá hủy. Một cột 360px, không cuộn ngang. M2 thêm điều hướng dưới trên mobile, sidebar từ 960px, panel lịch chuyển thành chi tiết riêng khi hẹp. Luôn hiện tên và phạm vi, không hiện số tiền riêng ở trang chung.
 
 M2 dùng điều hướng dưới 5 mục khi hẹp, sidebar từ 960px. Chi tiết ngày thay lịch tháng trên mobile, có nút quay lại. Số âm nhỏ đi cùng số dương lớn, ký hiệu N cho tháng nhuận, hình thoi vàng đánh dấu lễ và chấm tròn báo sự kiện. Màu nền đánh dấu ngày chọn, viền xanh cho hôm nay.
 
 M2b hiển thị ba nút chuyển tab trong Lịch, trạng thái chọn dùng aria-pressed. Nhãn tiếng Việt và chữ mô tả phân biệt nhóm giờ. Lưới 12 con giáp có tên chi và con vật. Bảng giờ, trang tra cứu và ghi chú đều kế thừa Be Vietnam Pro. Chi tiết phương pháp mở bằng bàn phím qua Nguồn và giới hạn.
+
+## Giao diện web sau M2b
+Vùng làm việc sử dụng chiều rộng còn lại bên cạnh menu trái. Khoảng đệm co giãn 20–40px. Từ 960px dùng menu dọc cố định rộng 214–248px, thu gọn còn 76px. Dưới 960px giữ điều hướng dưới và nút tài khoản góc phải. Form đăng nhập, hồ sơ và mật khẩu giữ giới hạn chiều rộng để dễ đọc. Khối ngày và lịch nhỏ dùng hai cột trên desktop.
+
+Thanh trên cao 68px (62px khi hẹp) chứa lựa chọn không gian và menu tài khoản. Nút thu gọn phải có nhãn cho trình đọc màn hình. Avatar lấy chữ cái tên, không tải ảnh. Giao diện tối dùng nền #101C24, khối #192A35, chữ #E2EEE9, điểm nhấn #7ADCC5. Dùng biến CSS chung theo màu Vuetify, giữ Be Vietnam Pro. localStorage chỉ lưu tùy chọn nhaminh.theme và nhaminh.sidebar cho thiết bị, không chứa thông tin người dùng.

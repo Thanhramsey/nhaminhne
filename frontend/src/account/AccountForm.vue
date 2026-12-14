@@ -2,13 +2,14 @@
 import { ref } from 'vue'
 import axios from 'axios'
 import { api, useAccount } from './store'
+const props = defineProps<{ inviteOnly?: boolean }>()
 const account = useAccount()
 const email = ref(''),
   password = ref(''),
   confirm = ref(''),
   token = ref(''),
   name = ref(''),
-  invite = ref(false),
+  invite = ref(!!props.inviteOnly),
   current = ref('')
 function toggleInvite() {
   invite.value = !invite.value
@@ -46,7 +47,7 @@ function submit() {
         current.value =
         name.value =
           ''
-      invite.value = false
+      invite.value = !!props.inviteOnly
       await account.load()
     },
     invite.value
@@ -135,6 +136,7 @@ function submit() {
       >
       <v-btn
         block
+        v-if="!account.profile"
         variant="text"
         class="mt-2"
         @click="toggleInvite"

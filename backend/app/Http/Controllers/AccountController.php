@@ -29,6 +29,34 @@ class AccountController
         return response()->noContent();
     }
 
+    public function profile(Request $request)
+    {
+        $user = $request->user();
+        abort_if(count($request->except(['name', 'email', 'current_password'])) > 0, 422);
+        $data = $request->validate(['name' => 'required|string|max:80', 'email' => 'required|string|email|max:255']);
+        $data['email'] = strtolower($data['email']);
+        $changed = $data['email'] !== strtolower($user->email);
+        if ($changed) {
+            $request->validate(['current_password' => 'required|string|current_password:web']);
+            $request->merge(['email' => $data['email']]);
+            $request->validate(['email' => [Rule::unique('users', 'email')]]);
+            $user->email_verified_at = null;
+        } else {
+            $data['email'] = $user->email;
+        }
+        DB::transaction(function () use ($user, $data, $changed) {
+            $user->update($data);
+            if ($changed) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+        });
+        if ($changed) {
+            $request->session()->regenerate(true);
+        }
+
+        return $this->me($request);
+    }
+
     public function password(Request $r)
     {
         $data = $r->validate(['current_password' => 'required|current_password:web', 'password' => 'required|string|min:12|max:72|confirmed|different:current_password']);

@@ -15,7 +15,48 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
     .fill(mobile ? 'a@example.test' : 'b@example.test')
   await page.getByLabel('Mật khẩu').fill(secret)
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
-  await expect(page.getByText('Đăng xuất')).toBeVisible({ timeout: 12000 })
+  const profile = page.getByRole('button', { name: 'Menu tài khoản' })
+  await expect(profile).toBeVisible({ timeout: 12000 })
+  await expect(page.getByText('Đang tải lịch…')).toHaveCount(0)
+  if (!mobile) {
+    await page.setViewportSize({ width: 1920, height: 920 })
+    expect(
+      await page.locator('.home-grid').evaluate((el) => el.clientWidth),
+    ).toBeGreaterThan(1500)
+    await page.screenshot({ path: info.outputPath('wide.png') })
+    await page.setViewportSize({ width: 1366, height: 800 })
+    const nav = page.getByRole('navigation')
+    const before = await nav.evaluate((el) => el.clientWidth)
+    await page.getByLabel('Thu gọn menu').click()
+    expect(await nav.evaluate((el) => el.clientWidth)).toBeLessThan(before)
+    await page.getByLabel('Mở rộng menu').click()
+  }
+  await profile.click()
+  await page.screenshot({ path: info.outputPath('home.png'), fullPage: true })
+  await page.getByRole('switch').click()
+  await expect(page.locator('.v-application')).toHaveClass(/v-theme--night/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.user-dropdown')).toHaveCount(0)
+  if (!mobile) await page.getByLabel('Thu gọn menu').click()
+  await page.reload()
+  await expect(page.locator('.v-application')).toHaveClass(/v-theme--night/)
+  await expect(profile).toBeVisible()
+  await expect(page.getByText('Đang tải lịch…')).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('night.png') })
+  if (!mobile) await page.getByLabel('Mở rộng menu').click()
+  await profile.click()
+  await page.getByText('Thông tin tài khoản', { exact: true }).click()
+  await expect(page.getByLabel('Email đăng nhập')).toHaveValue(
+    mobile ? 'a@example.test' : 'b@example.test',
+  )
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click()
+  await expect(page.getByText('Đã cập nhật thông tin tài khoản.')).toBeVisible()
+  await profile.click()
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click()
+  await expect(page.getByLabel('Mật khẩu hiện tại')).toBeVisible()
+  await profile.click()
+  await page.getByRole('switch').click()
+  await page.keyboard.press('Escape')
   const denied = await page.request.get(
     '/api/v1/spaces/household/' + (mobile ? 2 : 3),
   )
@@ -24,7 +65,9 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   await page.getByRole('button', { name: /Hộ gia đình · Nhà Mây/ }).click()
   await expect(page.locator('.switcher summary')).toContainText('Nhà Mây')
   await page.getByRole('button', { name: 'Cá nhân', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Thành viên' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Thành viên', exact: true }),
+  ).toBeVisible()
   await expect(page.getByText('Tạo mã mời')).toHaveCount(mobile ? 1 : 0)
   await page.reload()
   await expect(page.locator('.switcher summary')).toContainText('Nhà Mây')
@@ -127,6 +170,7 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   await button('Xóa').click()
   await expect(page.locator('dialog')).not.toBeVisible()
   await expect(page.getByText(name)).toHaveCount(0)
+  await profile.click()
   await page.getByText('Đăng xuất').click()
   await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible()
   expect((await page.request.get('/api/v1/me')).status()).toBe(401)

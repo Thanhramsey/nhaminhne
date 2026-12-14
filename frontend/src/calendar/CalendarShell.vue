@@ -1,16 +1,29 @@
 <script setup lang="ts">
 import { computed, ref, onUnmounted, watch, nextTick } from 'vue'
 import {
+  mdiHomeHeart,
+  mdiMenu,
+  mdiChevronDoubleLeft,
+  mdiChevronDoubleRight,
+  mdiChevronDown,
+  mdiAccountGroupOutline,
+  mdiCalendarCheckOutline,
+  mdiCalendarSearch,
+  mdiStarFourPointsOutline,
+  mdiCalendarPlus,
   mdiHomeOutline,
   mdiCalendarMonthOutline,
   mdiPlusCircle,
   mdiSwapHorizontal,
-  mdiAccountOutline,
   mdiChevronLeft,
   mdiChevronRight,
   mdiBellOutline,
 } from '@mdi/js'
 import { useAccount, scopes, roles } from '../account/store'
+import UserMenu from '../account/UserMenu.vue'
+import ProfileForm from '../account/ProfileForm.vue'
+import MiniCalendar from './MiniCalendar.vue'
+import Landscape from './Landscape.vue'
 import Spaces from '../account/Spaces.vue'
 import AccountForm from '../account/AccountForm.vue'
 import {
@@ -34,6 +47,39 @@ import './almanac/almanac.css'
 const views = { month: 'Lịch âm dương', day: 'Xem ngày', zodiac: 'Xem tử vi' }
 const view = ref<keyof typeof views>('month')
 import './calendar.css'
+import './shell.css'
+const collapsed = ref(localStorage.getItem('nhaminh.sidebar') === 'compact')
+function toggleSidebar() {
+  collapsed.value = !collapsed.value
+  localStorage.setItem('nhaminh.sidebar', collapsed.value ? 'compact' : 'full')
+}
+const titles: Record<string, string> = {
+  home: 'Trang chủ',
+  month: 'Lịch gia đình',
+  tools: 'Tiện ích',
+  account: 'Không gian & thành viên',
+  profile: 'Hồ sơ cá nhân',
+  password: 'Bảo mật tài khoản',
+}
+const shortcuts = [
+  ['day', 'Xem ngày', mdiCalendarSearch],
+  ['zodiac', 'Xem tử vi', mdiStarFourPointsOutline],
+  ['tools', 'Đổi ngày âm dương', mdiSwapHorizontal],
+]
+function shortcut(key: string) {
+  if (key === 'tools') {
+    go('tools')
+    return
+  }
+  selected.value = now.value
+  lookupDate.value = now.value
+  go('month')
+  changeView(key === 'day' ? 'day' : 'zodiac')
+}
+function closeScope() {
+  if (scopeMenu.value) scopeMenu.value.open = false
+}
+
 const account = useAccount()
 const active = computed(() => account.profile!.active)
 const label = computed(
@@ -54,7 +100,7 @@ const nav = [
   ['month', 'Lịch', mdiCalendarMonthOutline],
   ['add', 'Thêm nhanh', mdiPlusCircle],
   ['tools', 'Tiện ích', mdiSwapHorizontal],
-  ['account', 'Cá nhân', mdiAccountOutline],
+  ['account', 'Cá nhân', mdiAccountGroupOutline],
 ]
 const month = computed(() => monthDays(selected.value))
 const viewing = computed(() => tab.value === 'month')
@@ -129,6 +175,7 @@ function changeView(key: keyof typeof views) {
   showDay.value = false
 }
 function go(key: string) {
+  account.notice = account.error = ''
   if (key === 'add') {
     if (!viewing.value || view.value === 'zodiac') selected.value = now.value
     open()
@@ -142,11 +189,17 @@ function go(key: string) {
 }
 </script>
 <template>
-  <div class="calendar-shell">
-    <nav aria-label="Điều hướng chính">
+  <div class="calendar-shell" :class="{ collapsed }">
+    <nav aria-label="Điều hướng chính" id="side-navigation">
+      <div class="brand">
+        <v-icon :icon="mdiHomeHeart" size="32" /><strong>Nhà Mình Nè!</strong>
+      </div>
+      <span class="nav-caption">Không gian nhà mình</span>
       <button
         v-for="[key, name, icon] in nav"
         :key="key"
+        :title="name"
+        :aria-label="name"
         :aria-current="key === tab ? 'page' : undefined"
         :disabled="
           key === 'add' &&
@@ -155,17 +208,46 @@ function go(key: string) {
         "
         @click="go(key)"
       >
-        <v-icon :icon="icon" :size="key === 'add' ? 32 : 24" />{{ name }}
+        <v-icon :icon="icon" size="23" /><span>{{ name }}</span>
+      </button>
+
+      <button
+        class="collapse-bottom"
+        @click="toggleSidebar"
+        :aria-expanded="!collapsed"
+        :title="collapsed ? 'Mở rộng' : 'Thu gọn'"
+      >
+        <v-icon
+          :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft"
+        /><span>Thu gọn</span>
       </button>
     </nav>
-    <div class="workspace">
-      <details ref="scopeMenu" class="switcher">
+    <header class="topbar">
+      <button
+        class="menu-toggle"
+        aria-controls="side-navigation"
+        :aria-label="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"
+        :aria-expanded="!collapsed"
+        @click="toggleSidebar"
+      >
+        <v-icon :icon="mdiMenu" />
+      </button>
+      <v-icon class="mobile-logo" :icon="mdiHomeHeart" size="29" />
+      <details
+        ref="scopeMenu"
+        class="switcher"
+        v-click-outside="closeScope"
+        @keydown.esc="closeScope"
+      >
         <summary>
-          <strong>{{ label }}</strong> ·
-          {{ active.type === 'personal' ? 'Riêng tư' : roles[active.role] }}
-          <span>Đổi ▾</span>
+          <div>
+            <strong>{{ label }}</strong><small>{{
+              active.type === 'personal' ? 'Riêng tư' : roles[active.role]
+            }}</small>
+          </div>
+          <v-icon :icon="mdiChevronDown" size="18" />
         </summary>
-        <div class="actions">
+        <div class="popup scope-options">
           <v-btn
             v-for="s in account.profile!.spaces"
             :key="s.type + s.id"
@@ -176,6 +258,24 @@ function go(key: string) {
           >
         </div>
       </details>
+      <UserMenu @navigate="go" />
+    </header>
+    <div class="workspace">
+      <div class="page-heading">
+        <div>
+          <h1>{{ titles[tab] }}</h1>
+          <p v-if="tab === 'home'">
+            Xin chào, <strong>{{ account.profile!.user.name }}</strong>!
+          </p>
+        </div>
+        <v-btn
+          v-if="writable && tab === 'home'"
+          color="primary"
+          :prepend-icon="mdiCalendarPlus"
+          @click="go('add')"
+          >Thêm sự kiện</v-btn
+        >
+      </div>
       <div
         v-if="viewing"
         class="calendar-tabs"
@@ -191,70 +291,95 @@ function go(key: string) {
           {{ name }}
         </button>
       </div>
-      <p v-if="loading && view === 'month'" role="status">Đang tải lịch…</p>
-      <v-alert v-if="error && view === 'month'" type="error"
+      <p
+        v-if="loading && (tab === 'home' || (viewing && view === 'month'))"
+        role="status"
+      >
+        Đang tải lịch…
+      </p>
+      <v-alert
+        v-if="error && (tab === 'home' || (viewing && view === 'month'))"
+        type="error"
         >{{ error }} <v-btn @click="load">Thử lại</v-btn></v-alert
       >
       <template v-if="tab === 'home'">
-        <section class="sunrise">
-          <p>HÔM NAY · {{ weekday(now) }}</p>
-          <h2>
-            {{ Number(now.slice(8)) }} tháng {{ Number(now.slice(5, 7)) }},
-            {{ now.slice(0, 4) }}
-          </h2>
-          <p>Âm lịch · {{ lunarLabel(now) }}</p>
-          <strong v-if="holiday(now)">{{ holiday(now) }}</strong>
-          <div class="actions">
-            <v-btn rounded="xl" @click="go('month')">Xem lịch tháng</v-btn
-            ><v-btn
-              v-if="writable"
-              rounded="xl"
-              variant="outlined"
-              @click="go('add')"
-              >+ Thêm việc</v-btn
-            >
-          </div>
-        </section>
-        <div class="panels">
-          <section>
-            <h2><v-icon :icon="mdiBellOutline" /> Cần nhớ</h2>
-            <p v-if="!loading && !error && !reminders.length">
-              Chưa có lời nhắc đến hạn.
-            </p>
-            <article v-for="o in reminders" :key="o.event.id + o.date">
-              <strong>{{ o.event.title }}</strong>
-              <p>{{ viDate(o.date) }}</p>
+        <div class="home-grid">
+          <div class="home-main">
+            <section class="sunrise">
+              <Landscape />
+              <p>HÔM NAY · {{ weekday(now) }}</p>
+              <h2>
+                {{ Number(now.slice(8)) }} tháng {{ Number(now.slice(5, 7)) }},
+                {{ now.slice(0, 4) }}
+              </h2>
+              <p>Âm lịch · {{ lunarLabel(now) }}</p>
+              <strong v-if="holiday(now)">{{ holiday(now) }}</strong>
               <div class="actions">
-                <v-btn
-                  size="small"
-                  color="primary"
-                  @click="mark(o.event.id, o.date, 'done')"
-                  >Hoàn thành</v-btn
-                >
-                <v-btn
-                  v-if="plus(o.date, 30) > now"
-                  size="small"
-                  variant="tonal"
-                  @click="mark(o.event.id, o.date, 'snooze')"
-                  >Để mai</v-btn
-                >
+                <v-btn rounded="xl" @click="go('month')">Xem lịch tháng</v-btn>
               </div>
-            </article>
-          </section>
-          <section>
-            <h2>30 ngày tới</h2>
-            <p v-if="!loading && !error && !upcoming.length">
-              Lịch đang trống. Thêm một ngày đáng nhớ nhé!
-            </p>
-            <button
-              v-for="o in upcoming"
-              :key="o.event.id + o.date"
-              class="agenda"
-              @click="pick(o.date)"
-            >
-              <b>{{ viDate(o.date).slice(0, 5) }}</b>{{ o.event.title }}
-            </button>
-          </section>
+            </section>
+            <div class="panels agenda-panels">
+              <section>
+                <h2>
+                  <v-icon :icon="mdiBellOutline" /> Cần nhớ
+                  <span class="count">{{ reminders.length }}</span>
+                </h2>
+                <p v-if="!loading && !error && !reminders.length">
+                  Chưa có lời nhắc đến hạn.
+                </p>
+                <article v-for="o in reminders" :key="o.event.id + o.date">
+                  <strong>{{ o.event.title }}</strong>
+                  <p>{{ viDate(o.date) }}</p>
+                  <div class="actions">
+                    <v-btn
+                      size="small"
+                      color="primary"
+                      @click="mark(o.event.id, o.date, 'done')"
+                      >Hoàn thành</v-btn
+                    >
+                    <v-btn
+                      v-if="plus(o.date, 30) > now"
+                      size="small"
+                      variant="tonal"
+                      @click="mark(o.event.id, o.date, 'snooze')"
+                      >Để mai</v-btn
+                    >
+                  </div>
+                </article>
+              </section>
+              <section>
+                <h2>
+                  <v-icon :icon="mdiCalendarCheckOutline" /> 30 ngày tới
+                  <span class="count">{{ upcoming.length }}</span>
+                </h2>
+                <p v-if="!loading && !error && !upcoming.length">
+                  Lịch đang trống. Thêm một ngày đáng nhớ nhé!
+                </p>
+                <button
+                  v-for="o in upcoming"
+                  :key="o.event.id + o.date"
+                  class="agenda"
+                  @click="pick(o.date)"
+                >
+                  <b>{{ viDate(o.date).slice(0, 5) }}</b>{{ o.event.title }}
+                </button>
+              </section>
+            </div>
+          </div>
+          <div class="home-aside">
+            <MiniCalendar :now="now" @pick="pick" />
+            <section class="shortcuts">
+              <h2>Truy cập nhanh</h2>
+              <button
+                v-for="[key, name, icon] in shortcuts"
+                :key="key"
+                @click="shortcut(key)"
+              >
+                <v-icon :icon="icon" />{{ name
+                }}<v-icon :icon="mdiChevronRight" />
+              </button>
+            </section>
+          </div>
         </div>
       </template>
       <DayView
@@ -425,7 +550,12 @@ function go(key: string) {
           >Mở ngày âm</v-btn
         >
       </section>
-      <template v-else><Spaces /><AccountForm /></template>
+      <div v-else-if="tab === 'profile'" class="settings"><ProfileForm /></div>
+      <div v-else-if="tab === 'password'" class="settings"><AccountForm /></div>
+      <div v-else class="panels">
+        <div><Spaces /></div>
+        <AccountForm invite-only />
+      </div>
       <dialog ref="dialog" aria-label="Sự kiện" @cancel.prevent="close">
         <Editor
           v-if="editor"

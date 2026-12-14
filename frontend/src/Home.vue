@@ -15,7 +15,7 @@ account.run(start, '', true)
 <template>
   <v-app
     ><main :class="{ compact: !account.profile }">
-      <header>
+      <header v-if="!account.profile" class="login-head">
         <div class="mark"><v-icon :icon="mdiHomeHeart" size="34" /></div>
         <div>
           <h1>Nhà Mình Nè!</h1>
@@ -30,20 +30,18 @@ account.run(start, '', true)
         @click:close="account.error = account.notice = ''"
         >{{ account.error || account.notice }}</v-alert
       >
-      <div v-if="account.profile" class="row mb-4">
-        {{ account.profile.user.email
-        }}<v-btn variant="text" @click="account.run(() => account.logout())"
-          >Đăng xuất</v-btn
-        >
-      </div>
+
       <CalendarShell
         v-if="account.profile"
-        :key="account.profile.user.email + account.path"
+        :key="account.profile.user.id + account.path"
       />
       <AccountForm v-else />
-      <v-btn variant="text" @click="account.run(start, '', true)">{{
-        health.status
-      }}</v-btn>
+      <v-btn
+        v-if="!account.profile"
+        variant="text"
+        @click="account.run(start, '', true)"
+        >{{ health.status }}</v-btn
+      >
     </main></v-app
   >
 </template>

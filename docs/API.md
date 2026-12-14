@@ -33,3 +33,6 @@ Tiền tố /api/v1/calendar/{scope}/{space}/events. scope là personal, househo
 
 ## M2b • Tùy chọn cá nhân
 GET /api/v1/me và POST /api/v1/login trả thêm user.calendar_basis. PUT /api/v1/me/calendar-basis yêu cầu Sanctum và CSRF, chỉ chấp nhận {"calendar_basis":"solar-term"} hoặc {"calendar_basis":"lunar-month"}. Trả 204 khi cập nhật, 401 nếu chưa đăng nhập, 422 nếu có trường khác hay giá trị sai. Không nhận user_id, ngày sinh hoặc năm sinh. Không có API luận giải.
+
+## Hồ sơ cá nhân
+PUT /api/v1/me/profile dùng cùng phiên Sanctum và CSRF. Gửi name (1–80 ký tự), email và current_password nếu thay đổi địa chỉ. Chỉ áp dụng với chính tài khoản đang đăng nhập. Trả 200 như GET /me, 401 khi thiếu phiên, 422 khi sai mật khẩu, email trùng hoặc có trường ngoài danh sách, 429 khi vượt hạn mức 6 lần/phút. Đổi email xóa trạng thái xác minh, kết thúc các phiên database cũ. Chưa có dịch vụ xác minh hộp thư qua email.

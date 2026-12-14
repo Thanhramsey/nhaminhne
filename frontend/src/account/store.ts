@@ -19,6 +19,7 @@ type Role = keyof typeof roles
 type Space = { type: keyof typeof scopes; id: number; name: string; role: Role }
 type Profile = {
   user: {
+    id: number
     email: string
     name: string
     calendar_basis: 'solar-term' | 'lunar-month'
