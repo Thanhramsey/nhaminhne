@@ -141,15 +141,19 @@ article,
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1.4fr;
 }
 .calendar-shell dialog {
-  width: min(94%, 520px);
+  width: min(800px, 100% - 24px);
+  max-width: none;
   margin: auto;
   border: none;
   border-radius: 10px;
   color: var(--ink);
-  max-height: 90dvh;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   background: var(--card);
 }
 dialog .editor {
+  max-width: none;
+  padding: clamp(16px, 3vw, 32px);
   margin: 0;
 }
 dialog::backdrop {

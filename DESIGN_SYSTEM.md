@@ -14,3 +14,6 @@ Thanh trên cao 68px (62px khi hẹp) chứa lựa chọn không gian và menu t
 
 ## M3
 Chuông 44px cạnh tài khoản, số chưa đọc theo không gian. Hộp thông báo xếp dọc trên điện thoại, tách cột thiết bị trên màn hình lớn. Dấu chấm và nút đánh dấu đã đọc giúp nhận biết ngoài màu sắc. Icon ứng dụng dùng mdiHomeHeart, sinh bằng node scripts/icons.mjs trong frontend. PWA dùng cùng font Be Vietnam Pro tự host và theme web.
+
+## Hộp sự kiện
+Hộp thêm và sửa sự kiện rộng tối đa 800px. Giữ lề tối thiểu 12px mỗi bên trên màn hình hẹp. Biểu mẫu dùng toàn bộ chiều rộng hộp và cuộn dọc khi không đủ chiều cao.

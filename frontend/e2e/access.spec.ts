@@ -154,6 +154,13 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   await button('Lịch âm dương').click()
   await button('Hôm nay').click()
   await button('+ Thêm sự kiện').click()
+  const dialog = page.getByRole('dialog', { name: 'Sự kiện' })
+  await expect(dialog).toHaveCSS('width', mobile ? '336px' : '800px')
+  await expect(dialog.locator('.editor')).toHaveCSS(
+    'width',
+    mobile ? '336px' : '800px',
+  )
+  await page.screenshot({ path: info.outputPath('dialog.png') })
   const name = 'M2 demo ' + crypto.randomUUID().slice(0, 8)
   await page.getByLabel('Tên sự kiện').fill(name)
   await button('Lưu sự kiện').click()
@@ -177,6 +184,7 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   await page.locator('.agenda').filter({ hasText: name }).click()
   await expect(card.getByText('Đã hoàn thành')).toBeVisible()
   await card.getByText('Sửa').click()
+  await expect(dialog).toHaveCSS('width', mobile ? '336px' : '800px')
   page.once('dialog', (dialog) => dialog.accept())
   await button('Xóa').click()
   await expect(page.locator('dialog')).not.toBeVisible()
