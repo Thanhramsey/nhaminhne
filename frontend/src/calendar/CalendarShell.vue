@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, onUnmounted, watch, nextTick } from 'vue'
+import { VDialog } from 'vuetify/components'
+import DateField from './DateField.vue'
+import { computed, ref, onUnmounted, watch } from 'vue'
 import {
   mdiHomeHeart,
   mdiMenu,
@@ -134,8 +136,7 @@ const reminders = computed(() =>
 )
 const showDay = ref(false)
 const editing = ref<Item>(),
-  editor = ref(false),
-  dialog = ref<HTMLDialogElement>()
+  editor = ref(false)
 const scopeMenu = ref<HTMLDetailsElement>()
 function switchSpace(type: string, id: number) {
   if (scopeMenu.value) scopeMenu.value.open = false
@@ -157,10 +158,8 @@ function move(delta: number) {
 function open(item?: Item) {
   editing.value = item
   editor.value = true
-  nextTick(() => dialog.value?.showModal())
 }
 function close() {
-  dialog.value?.close()
   editor.value = false
 }
 function saved(date: string) {
@@ -520,17 +519,7 @@ function go(key: string) {
       </div>
       <section v-else-if="tab === 'tools'" class="editor">
         <h2>Đổi ngày âm dương</h2>
-        <label
-          >Ngày dương lịch<input
-            type="date"
-            :value="selected"
-            :min="min"
-            :max="max"
-            @change="
-              ($event.target as HTMLInputElement).validity.valid &&
-              (selected = ($event.target as HTMLInputElement).value || selected)
-            "
-        /></label>
+        <DateField v-model="selected" label="Ngày dương lịch" />
         <p>Âm lịch · {{ lunarLabel(selected) }}</p>
         <v-btn class="my-3" variant="tonal" @click="pick(selected)"
           >Mở ngày dương</v-btn
@@ -578,7 +567,12 @@ function go(key: string) {
         <div><Spaces /></div>
         <AccountForm invite-only />
       </div>
-      <dialog ref="dialog" aria-label="Sự kiện" @cancel.prevent="close">
+      <v-dialog
+        v-model="editor"
+        class="event-dialog"
+        attach=".v-application"
+        aria-label="Sự kiện"
+      >
         <Editor
           v-if="editor"
           :day="view === 'day' ? lookupDate : selected"
@@ -588,7 +582,7 @@ function go(key: string) {
           @close="close"
           @saved="saved"
         />
-      </dialog>
+      </v-dialog>
     </div>
   </div>
 </template>

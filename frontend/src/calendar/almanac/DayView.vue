@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import DateField from '../DateField.vue'
 import { computed, ref, watch } from 'vue'
 import type { MonthBasis } from 'vietnamese-lunar'
 import { api, useAccount } from '../../account/store'
-import { min, max, lunarLabel, viDate, weekday, today } from '../dates'
+import { lunarLabel, viDate, weekday, today } from '../dates'
 import { readDay, hourRange, matches } from './calculate'
 import { purposes } from './culture'
 const date = defineModel<string>('date', { required: true })
@@ -27,7 +28,10 @@ const choices = computed(() =>
     filter.value.until,
   ),
 )
-const times = Array.from({ length: 12 }, (_, i) => 2 * i + 1)
+const times = Array.from({ length: 12 }, (_, i) => 2 * i + 1).map((value) => ({
+  value,
+  title: value + 'h',
+}))
 async function save() {
   const value = basis.value
   await account.run(async () => {
@@ -47,14 +51,7 @@ function choose(d: string) {
         <h2>Xem ngày</h2>
         <v-btn variant="tonal" @click="choose(today())">Hôm nay</v-btn>
       </div>
-      <label
-        >Ngày cần xem<input
-          v-model="date"
-          type="date"
-          :min="min"
-          :max="max"
-          required
-      /></label>
+      <DateField v-model="date" label="Ngày cần xem" />
       <template v-if="info">
         <div class="reading">
           <p>{{ weekday(date) }} · {{ viDate(date) }}</p>
@@ -107,28 +104,22 @@ function choose(d: string) {
         Mỗi mục đích gợi ý một khung giờ tiện sắp xếp. Bạn có thể đổi bộ lọc.
         Chưa có dữ liệu luận riêng cho từng việc.
       </p>
-      <label
-        >Mục đích<select v-model="purpose">
-          <option v-for="(p, i) in purposes" :key="p.name" :value="i">
-            {{ p.name }}
-          </option>
-        </select></label
-      >
+      <v-select
+        v-model="purpose"
+        label="Mục đích"
+        :items="purposes.map((p, value) => ({ value, title: p.name }))"
+      />
       <div class="time-filter">
-        <label
-          >Từ giờ<select v-model="filter.from">
-            <option v-for="n in times.slice(0, -1)" :key="n" :value="n">
-              {{ n }}h
-            </option>
-          </select></label
-        >
-        <label
-          >Đến giờ<select v-model="filter.until">
-            <option v-for="n in times.slice(1)" :key="n" :value="n">
-              {{ n }}h
-            </option>
-          </select></label
-        >
+        <v-select
+          label="Từ giờ"
+          v-model="filter.from"
+          :items="times.slice(0, -1)"
+        />
+        <v-select
+          label="Đến giờ"
+          v-model="filter.until"
+          :items="times.slice(1)"
+        />
       </div>
       <label
         ><input v-model="filter.weekend" type="checkbox" /> Chỉ thứ Bảy và Chủ
@@ -154,12 +145,14 @@ function choose(d: string) {
         </p>
       </template>
       <h3>Phương pháp</h3>
-      <label
-        >Tính ngày theo<select v-model="basis">
-          <option value="solar-term">Tháng tiết khí</option>
-          <option value="lunar-month">Tháng âm lịch</option>
-        </select></label
-      >
+      <v-select
+        v-model="basis"
+        label="Tính ngày theo"
+        :items="[
+          { title: 'Tháng tiết khí', value: 'solar-term' },
+          { title: 'Tháng âm lịch', value: 'lunar-month' },
+        ]"
+      />
       <v-btn
         v-if="basis !== account.profile?.user.calendar_basis"
         variant="tonal"

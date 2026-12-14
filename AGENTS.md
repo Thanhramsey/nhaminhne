@@ -5,3 +5,5 @@
 - Chỉ dữ liệu giả. Không commit secret, backup, env, vendor hoặc dependencies tải về. Không reset DB hiện có. Chỉ test RefreshDatabase trên SQLite memory. Không mở đăng ký.
 - Kiểm tra quyền phía server theo DATABASE_DESIGN.md cho từng truy vấn, kể cả export/file. Test chéo tenant và viewer. Không log token hay dữ liệu nhạy cảm, không cache API trong PWA.
 - Lịch tuân thủ mục 8.1, UTC+7, kiểm nguồn và license, test tháng nhuận và ngày thiếu. Không bịa luận giải.
+
+- Bắt buộc cho toàn bộ web và PWA, kể cả module mới. Dùng Vuetify 3 VSelect cho danh sách chọn và dùng lại frontend/src/calendar/DateField.vue (VDatePicker) cho ô chọn ngày. Không dùng thẻ select hay input type="date" nguyên bản. Giữ đúng kiểu giá trị, kiểm thử mở và chọn trong dialog trên điện thoại và máy tính. Tuân thủ DESIGN_SYSTEM.md và chạy npm.cmd run lint trong frontend.

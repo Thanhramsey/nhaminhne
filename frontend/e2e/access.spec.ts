@@ -81,7 +81,15 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   await expect(page.locator('.switcher summary')).toContainText('Riêng tư')
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true })
+  async function select(label: string, option: string) {
+    await page.locator('.v-select').filter({ hasText: label }).click()
+    await page.getByRole('option', { name: option, exact: true }).click()
+  }
   await button('Tiện ích').click()
+  await page.getByLabel('Ngày dương lịch', { exact: true }).press('Enter')
+  await expect(page.locator('.v-date-picker')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.v-date-picker')).not.toBeVisible()
   await page.getByLabel('Ngày âm', { exact: true }).fill('1')
   await page.getByLabel('Tháng', { exact: true }).fill('6')
   await page.getByLabel('Năm', { exact: true }).fill('2025')
@@ -104,10 +112,12 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   await page.screenshot({ path: info.outputPath('month.png'), fullPage: true })
   await button('Xem ngày').click()
   await expect(page.getByText(/Quý Mùi \(nhuận\)/)).toBeVisible()
-  await page.getByLabel('Ngày cần xem').fill('2026-02-17')
+  await page.getByLabel('Ngày cần xem', { exact: true }).click()
+  for (let i = 0; i < 7; i++) await page.getByTestId('next-month').click()
+  await page.locator('[data-v-date="2026-02-17"] button').click()
   await expect(page.getByText('Ngày hoàng đạo · Tư Mệnh')).toBeVisible()
   await expect(page.locator('.hour-grid span')).toHaveCount(12)
-  await page.getByLabel('Mục đích').selectOption({ label: 'Khai trương' })
+  await select('Mục đích', 'Khai trương')
   await expect(page.locator('.results button').first()).toBeVisible()
   await expect(page.locator('.reading')).toHaveCSS(
     'font-family',
@@ -120,7 +130,27 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   ).toBeTruthy()
   await page.screenshot({ path: info.outputPath('day.png'), fullPage: true })
   await button('Thêm nhanh').click()
-  await expect(page.getByLabel('Ngày bắt đầu')).toHaveValue('2026-02-17')
+  const start = page.getByLabel('Ngày bắt đầu', { exact: true })
+  await expect(start).toHaveValue('17/02/2026')
+  await start.click()
+  await expect(page.locator('.v-date-picker')).toBeVisible()
+  await expect(page.locator('.date-dialog > .v-overlay__content')).toHaveCSS(
+    'transform',
+    'none',
+  )
+  await expect(page.locator('.v-date-picker')).toBeInViewport({ ratio: 0.99 })
+  await page.screenshot({ path: info.outputPath('picker.png') })
+  await page.locator('[data-v-date="2026-02-18"] button').click()
+  await expect(start).toHaveValue('18/02/2026')
+  await page.locator('.v-select').filter({ hasText: 'Lặp lại' }).click()
+  await page.getByRole('option', { name: 'Hằng năm âm lịch' }).waitFor()
+  await page.screenshot({
+    path: info.outputPath('select.png'),
+    animations: 'disabled',
+  })
+  await page.getByRole('option', { name: 'Hằng năm âm lịch' }).click()
+  await select('Tháng âm lịch', 'Cả tháng thường và tháng nhuận')
+  await select('Nếu không có ngày này', 'Bỏ qua lần này')
   await button('Hủy').click()
   await button('Xem tử vi').click()
   await expect(page.locator('.animal-grid button')).toHaveCount(12)
@@ -129,7 +159,7 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
     if (req.resourceType() === 'xhr' || req.resourceType() === 'fetch')
       sent.push(req.method())
   })
-  await page.getByLabel('Tra cứu theo').selectOption('year')
+  await select('Tra cứu theo', 'Năm sinh âm lịch')
   const birth = page.getByLabel('Năm sinh âm lịch', { exact: true })
   await birth.fill('1984')
   await page.getByLabel('Năm muốn xem').fill('2026')
@@ -148,14 +178,14 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   ).not.toContain('1984')
   await button('Xem ngày').click()
   await button('Xem tử vi').click()
-  await page.getByLabel('Tra cứu theo').selectOption('year')
+  await select('Tra cứu theo', 'Năm sinh âm lịch')
   await expect(birth).toHaveValue('')
   expect(sent).toEqual([])
   await button('Lịch âm dương').click()
   await button('Hôm nay').click()
   await button('+ Thêm sự kiện').click()
   const dialog = page.getByRole('dialog', { name: 'Sự kiện' })
-  await expect(dialog).toHaveCSS('width', mobile ? '336px' : '800px')
+  await expect(dialog).toBeVisible()
   await expect(dialog.locator('.editor')).toHaveCSS(
     'width',
     mobile ? '336px' : '800px',
@@ -184,10 +214,13 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   await page.locator('.agenda').filter({ hasText: name }).click()
   await expect(card.getByText('Đã hoàn thành')).toBeVisible()
   await card.getByText('Sửa').click()
-  await expect(dialog).toHaveCSS('width', mobile ? '336px' : '800px')
+  await expect(dialog.locator('.editor')).toHaveCSS(
+    'width',
+    mobile ? '336px' : '800px',
+  )
   page.once('dialog', (dialog) => dialog.accept())
   await button('Xóa').click()
-  await expect(page.locator('dialog')).not.toBeVisible()
+  await expect(dialog).not.toBeVisible()
   await expect(page.getByText(name)).toHaveCount(0)
   await profile.click()
   await page.getByText('Đăng xuất').click()

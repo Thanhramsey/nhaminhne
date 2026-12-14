@@ -46,3 +46,8 @@ M0, M1, M2, M2b và M3 đạt nghiệm thu local. Chọn Laravel 13, SPA tách t
 ## Mở rộng hộp sự kiện sau M3
 - Sửa frontend/src/calendar/calendar.css, frontend/e2e/access.spec.ts và DESIGN_SYSTEM.md. Tăng chiều rộng tối đa từ 520 lên 800px, cho phép cuộn dọc. Không đổi API hay DB.
 - Đạt Pint, PHPUnit 19/19, ESLint, vue-tsc, Vitest 9/9, build PWA và Playwright Chrome 8/8. Hộp thêm và sửa rộng 800px trên màn hình 1366px, 336px trên màn hình 360px giả lập. Chưa kiểm tra điện thoại thật.
+
+## Chuẩn hóa chọn ngày và danh sách Vuetify 3
+- Thêm frontend/src/calendar/DateField.vue dùng VDatePicker và VDialog, sửa CalendarShell, Editor, DayView, ZodiacView, calendar.css và main.ts. Chuyển các danh sách sang VSelect. Giữ dialog sự kiện 800px và ngày API YYYY-MM-DD. Không đổi DB hay API.
+- Ghi quy định cho các module sau trong AGENTS.md và DESIGN_SYSTEM.md. Cập nhật frontend/eslint.config.js và e2e/access.spec.ts. Thử mẫu sai qua stdin, ESLint bắt đủ hai lỗi. Sửa nhãn dialog trùng với ô ngày và tách VDatePicker thành gói riêng 23,64 kB, JS chính còn 488,69 kB.
+- Pint, PHPUnit 19/19, ESLint, vue-tsc, Vitest 9/9, build PWA và Playwright Chrome 8/8 đạt. Kiểm tra chọn tháng, ngày, lặp âm lịch, tháng nhuận, ngày thiếu, Enter và Escape, xem ảnh giao diện 360px. Chưa thử điện thoại thật. Bước tiếp theo là kiểm tra khi UAT trên thiết bị.

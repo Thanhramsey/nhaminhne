@@ -116,9 +116,7 @@ article,
   line-height: 1.5;
   margin-bottom: 12px;
 }
-.editor input[type='date'],
-.editor input[type='number'],
-.editor select {
+.editor input[type='number'] {
   display: block;
   border: 1px solid #93afa6;
   border-radius: 7px;
@@ -140,25 +138,22 @@ article,
   gap: 10px;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1.4fr;
 }
-.calendar-shell dialog {
+.event-dialog.v-dialog > .v-overlay__content {
   width: min(800px, 100% - 24px);
   max-width: none;
-  margin: auto;
-  border: none;
-  border-radius: 10px;
-  color: var(--ink);
+  margin: 12px;
   max-height: calc(100dvh - 24px);
-  overflow-y: auto;
-  background: var(--card);
 }
-dialog .editor {
+.event-dialog .editor {
+  overflow-y: auto;
   max-width: none;
   padding: clamp(16px, 3vw, 32px);
   margin: 0;
 }
-dialog::backdrop {
-  background: #092f2988;
+.editor .v-select {
+  margin-bottom: 16px;
 }
+
 @media (max-width: 540px) {
   .calendar-shell .v-btn {
     font-size: 13px;

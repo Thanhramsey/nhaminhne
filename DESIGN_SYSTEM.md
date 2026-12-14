@@ -17,3 +17,8 @@ Chuông 44px cạnh tài khoản, số chưa đọc theo không gian. Hộp thô
 
 ## Hộp sự kiện
 Hộp thêm và sửa sự kiện rộng tối đa 800px. Giữ lề tối thiểu 12px mỗi bên trên màn hình hẹp. Biểu mẫu dùng toàn bộ chiều rộng hộp và cuộn dọc khi không đủ chiều cao.
+
+## Ô chọn ngày và danh sách trên web và PWA
+- Dùng DateField.vue với v-model là chuỗi ngày YYYY-MM-DD và label tiếng Việt. Hiển thị DD/MM/YYYY, thứ Hai đầu tuần, Hôm nay theo giờ Việt Nam. Dùng bộ chuyển ngày của Vuetify với parseISO và toISO để tránh lệch ngày. Khoảng hỗ trợ của lịch là 2000–2099. Bộ chuyển đổi âm lịch giữ riêng các ô ngày, tháng, năm và lựa chọn tháng nhuận.
+- Dùng VSelect của Vuetify 3. Mỗi lựa chọn có title tiếng Việt và value đúng kiểu dữ liệu API. Mặc định viền outlined, màu primary, font Be Vietnam Pro. Dùng VDialog cho biểu mẫu có lớp chọn nổi. Kiểm tra chọn bằng bàn phím, đóng lớp con, cuộn và chế độ tối.
+- Không dùng select hoặc input type="date" của trình duyệt trong template Vue. ESLint kiểm tra hai trường hợp này khi chạy npm.cmd run lint.

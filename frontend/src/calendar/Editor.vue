@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DateField from './DateField.vue'
 import { reactive, ref, watch } from 'vue'
 import { api } from '../account/store'
 import { min, max, lunar, lunarLabel } from './dates'
@@ -75,24 +76,17 @@ async function save(remove = false) {
         label="Tên sự kiện"
         placeholder="Ví dụ: Giỗ ông, sinh nhật, lịch hẹn"
       />
-      <label
-        >Ngày bắt đầu<input
-          v-model="data.starts_on"
-          type="date"
-          required
-          :min="min"
-          :max="max"
-      /></label>
+      <DateField v-model="data.starts_on" label="Ngày bắt đầu" />
       <p v-if="data.starts_on >= min && data.starts_on <= max" class="mb-3">
         Âm lịch · {{ lunarLabel(data.starts_on) }}
       </p>
-      <label
-        >Lặp lại<select v-model="data.recurrence">
-          <option v-for="(label, key) in repeats" :key="key" :value="key">
-            {{ label }}
-          </option>
-        </select></label
-      >
+      <v-select
+        v-model="data.recurrence"
+        label="Lặp lại"
+        :items="
+          Object.entries(repeats).map(([value, title]) => ({ value, title }))
+        "
+      />
       <p
         v-if="
           data.recurrence === 'lunar' &&
@@ -105,19 +99,25 @@ async function save(remove = false) {
       >
         Quy tắc này bỏ qua ngày bắt đầu. Lịch sẽ hiện từ lần khớp tiếp theo.
       </p>
-      <label v-if="data.recurrence === 'lunar'"
-        >Tháng âm lịch<select v-model="data.leap_policy">
-          <option value="regular">Chỉ tháng thường</option>
-          <option value="leap">Chỉ tháng nhuận (có thể cách nhiều năm)</option>
-          <option value="both">Cả tháng thường và tháng nhuận</option>
-        </select></label
-      >
-      <label v-if="['lunar', 'yearly', 'monthly'].includes(data.recurrence)"
-        >Nếu không có ngày này<select v-model="data.missing_policy">
-          <option value="last">Dùng ngày cuối tháng</option>
-          <option value="skip">Bỏ qua lần này</option>
-        </select></label
-      >
+      <v-select
+        v-if="data.recurrence === 'lunar'"
+        label="Tháng âm lịch"
+        v-model="data.leap_policy"
+        :items="[
+          { title: 'Chỉ tháng thường', value: 'regular' },
+          { title: 'Chỉ tháng nhuận (có thể cách nhiều năm)', value: 'leap' },
+          { title: 'Cả tháng thường và tháng nhuận', value: 'both' },
+        ]"
+      />
+      <v-select
+        v-if="['lunar', 'yearly', 'monthly'].includes(data.recurrence)"
+        label="Nếu không có ngày này"
+        v-model="data.missing_policy"
+        :items="[
+          { title: 'Dùng ngày cuối tháng', value: 'last' },
+          { title: 'Bỏ qua lần này', value: 'skip' },
+        ]"
+      />
       <label
         ><input
           type="checkbox"

@@ -24,6 +24,9 @@ const router = createRouter({
   routes: [{ path: '/', component: Home }],
 })
 const vuetify = createVuetify({
+  defaults: {
+    VSelect: { variant: 'outlined', hideDetails: 'auto', color: 'primary' },
+  },
   components: { VApp, VIcon, VBtn, VTextField, VSelect, VAlert },
   directives,
   locale: { locale: 'vi', messages: { vi } },

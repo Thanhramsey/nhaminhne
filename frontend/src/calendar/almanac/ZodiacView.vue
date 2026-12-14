@@ -29,12 +29,15 @@ const next = computed(() =>
       <p class="note">
         Tham khảo văn hóa dân gian. Không dùng để quyết định việc quan trọng.
       </p>
-      <label
-        >Tra cứu theo<select v-model="mode" @change="birth = ''">
-          <option value="animal">Con giáp</option>
-          <option value="year">Năm sinh âm lịch</option>
-        </select></label
-      >
+      <v-select
+        v-model="mode"
+        label="Tra cứu theo"
+        @update:model-value="birth = ''"
+        :items="[
+          { title: 'Con giáp', value: 'animal' },
+          { title: 'Năm sinh âm lịch', value: 'year' },
+        ]"
+      />
       <div v-if="mode === 'animal'" class="animal-grid">
         <button
           v-for="([name, pet], index) in symbols"
@@ -42,8 +45,7 @@ const next = computed(() =>
           :aria-pressed="choice === index"
           @click="choice = index"
         >
-          <strong>{{ name }}</strong
-          ><small>{{ pet }}</small>
+          <strong>{{ name }}</strong><small>{{ pet }}</small>
         </button>
       </div>
       <template v-else>
