@@ -472,6 +472,7 @@
   .calendar-shell nav button[aria-current] .v-icon {
     color: inherit;
   }
+  .calendar-shell nav .bookLink,
   .calendar-shell nav .collapse-bottom,
   .brand,
   .nav-caption,

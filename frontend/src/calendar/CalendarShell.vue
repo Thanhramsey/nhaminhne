@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { VDialog } from 'vuetify/components'
 import DateField from './DateField.vue'
-import { computed, ref, onUnmounted, watch } from 'vue'
+import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
 import {
+  mdiWalletOutline,
   mdiHomeHeart,
   mdiMenu,
   mdiChevronDoubleLeft,
@@ -57,8 +58,10 @@ function toggleSidebar() {
   collapsed.value = !collapsed.value
   localStorage.setItem('nhaminh.sidebar', collapsed.value ? 'compact' : 'full')
 }
+const BookView = defineAsyncComponent(() => import('../finance/BookView.vue'))
 const titles: Record<string, string> = {
   inbox: 'Thông báo',
+  finance: 'Thu chi',
   home: 'Trang chủ',
   month: 'Lịch gia đình',
   tools: 'Tiện ích',
@@ -103,13 +106,16 @@ const timer = setInterval(() => {
   now.value = today()
 }, 60000)
 onUnmounted(() => clearInterval(timer))
-const nav = [
+const nav = computed(() => [
   ['home', 'Trang chủ', mdiHomeOutline],
   ['month', 'Lịch', mdiCalendarMonthOutline],
   ['add', 'Thêm nhanh', mdiPlusCircle],
+  ...(active.value.type === 'family_group'
+    ? []
+    : [['finance', 'Thu chi', mdiWalletOutline]]),
   ['tools', 'Tiện ích', mdiSwapHorizontal],
   ['account', 'Cá nhân', mdiAccountGroupOutline],
-]
+])
 const month = computed(() => monthDays(selected.value))
 const viewing = computed(() => tab.value === 'month')
 const { rows, loading, error, load, path, mark } = useEvents(
@@ -208,6 +214,7 @@ function go(key: string) {
       <button
         v-for="[key, name, icon] in nav"
         :key="key"
+        :class="{ bookLink: key === 'finance' }"
         :title="name"
         :aria-label="name"
         :aria-current="key === tab ? 'page' : undefined"
@@ -391,6 +398,14 @@ function go(key: string) {
             <section class="shortcuts">
               <h2>Truy cập nhanh</h2>
               <button
+                v-if="active.type !== 'family_group'"
+                @click="go('finance')"
+              >
+                <v-icon :icon="mdiWalletOutline" />Sổ thu chi<v-icon
+                  :icon="mdiChevronRight"
+                />
+              </button>
+              <button
                 v-for="[key, name, icon] in shortcuts"
                 :key="key"
                 @click="shortcut(key)"
@@ -402,6 +417,10 @@ function go(key: string) {
           </div>
         </div>
       </template>
+      <BookView
+        v-else-if="tab === 'finance' && active.type !== 'family_group'"
+        :space="label"
+      />
       <NoticePanel v-else-if="tab === 'inbox'" :inbox="inbox" @pick="pick" />
       <DayView
         v-else-if="viewing && view === 'day'"
@@ -518,6 +537,15 @@ function go(key: string) {
         </section>
       </div>
       <section v-else-if="tab === 'tools'" class="editor">
+        <v-btn
+          class="mb-4"
+          v-if="active.type !== 'family_group'"
+          :prepend-icon="mdiWalletOutline"
+          color="primary"
+          variant="tonal"
+          @click="go('finance')"
+          >Sổ thu chi</v-btn
+        >
         <h2>Đổi ngày âm dương</h2>
         <DateField v-model="selected" label="Ngày dương lịch" />
         <p>Âm lịch · {{ lunarLabel(selected) }}</p>

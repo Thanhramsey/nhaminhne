@@ -41,3 +41,22 @@ PUT /api/v1/me/profile dùng cùng phiên Sanctum và CSRF. Gửi name (1–80 k
 - POST /calendar/{scope}/{space}/notifications nhận page từ 1 và after từ 0, đều tùy chọn. Đồng bộ tối đa 50 sự kiện, trả next làm after tiếp theo đến khi null. items gồm id, event_id, occurrence, due_on, title, read_at. Có unread, last_page, 15 dòng/trang. Chỉ người nhận trong phạm vi còn quyền, kể cả viewer. Cửa sổ hiển thị 30 ngày.
 - PUT /calendar/{scope}/{space}/notifications/{item} không cần body, đánh dấu đã đọc, 204. Ngoài phạm vi hoặc khác người trả 404.
 - GET /push-subscriptions trả publicKey hoặc null khi tắt, devices là các fingerprint của mình. POST cùng URL nhận endpoint, keys.p256dh và keys.auth theo PushSubscription JSON. Trả 204, 409 khi thiết bị đã thuộc tài khoản khác, 503 nếu tắt, 429 khi giới hạn. DELETE cùng URL nhận fingerprint, chỉ gỡ của mình, trả 204. POST /logout nhận thêm fingerprint tùy chọn để thu hồi thiết bị, dự phòng dùng giá trị trong session. Chung cho các route có 401, 419 hoặc 422 khi phiên, CSRF hoặc đầu vào không hợp lệ.
+
+## M4 · /api/v1/finance/{scope}/{space}
+Sanctum session, CSRF khi ghi. scope chỉ nhận personal hoặc household. space là ID chính người đăng nhập hoặc ID hộ có membership hiện hành. Trả Cache-Control private, no-store. Chủ sổ có toàn quyền. Thành viên được ghi và quản lý khoản hoặc lịch lặp do mình tạo. Viewer đọc báo cáo. Chỉ chủ sổ quản lý cấu hình, ví, danh mục, ngân sách và tải tệp.
+
+| Method và đường dẫn tương đối | Request | Response |
+|---|---|---|
+| GET / | from, to dạng YYYY-MM-DD bao gồm hai đầu, page từ 1 | Khi tắt chỉ trả enabled false. Khi bật trả enabled, wallets, categories, income, expense, breakdown, month, budget, spent, rules, items, count và last_page. 20 khoản mỗi trang. Tổng và số dư là chuỗi VND nguyên |
+| PUT settings | enabled boolean | 204. Lần bật đầu tạo danh mục gợi ý. Tắt dừng lịch lặp |
+| POST wallets | name tối đa 60, kind cash hoặc account, opening nguyên có dấu | 204 |
+| POST categories | name tối đa 60, kind expense hoặc income | 204 |
+| PUT budgets | month YYYY-MM-01, amount nguyên dương | 204, đặt hoặc thay hạn mức cả sổ |
+| POST transactions | request_id UUID mới, kind income, expense hoặc transfer, wallet_id, amount, occurred_on, note tùy chọn tối đa 240, category_id cho thu chi hoặc to_wallet_id cho chuyển. monthly boolean tùy chọn cho thu chi | 204 |
+| PUT transactions/{id} | Dữ liệu như khi tạo, thêm version hiện tại, bỏ request_id và monthly | 204, chỉ sửa lần này |
+| DELETE transactions/{id} | version hiện tại | 204, xóa cả hai dòng nếu chuyển |
+| POST sync | Không cần body, người có quyền ghi gọi khi mở sổ có kỳ đến hạn | more boolean, gọi tiếp khi true |
+| DELETE recurring/{id} | Không cần body | 204, dừng kỳ sau |
+| GET export/csv hoặc export/xlsx | from và to như GET, giới hạn 10 yêu cầu/phút | Tệp toàn kỳ, không giới hạn ở trang đang xem |
+
+Số tiền tối đa 999999999999 đồng. Ngày giao dịch từ 01/01/2000 đến hôm nay UTC+7. 401 hoặc 419 khi phiên không hợp lệ, 403 khi thiếu quyền, 404 khi ngoài phạm vi hoặc sổ tắt, 409 khi trùng tên cùng loại, UUID hoặc version cũ, 422 khi dữ liệu sai, 429 khi quá giới hạn, 503 khi lỗi truy vấn. Khi mất phản hồi hãy kiểm tra lại sổ trước khi gửi khoản mới.

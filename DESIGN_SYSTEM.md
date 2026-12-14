@@ -22,3 +22,6 @@ Hộp thêm và sửa sự kiện rộng tối đa 800px. Giữ lề tối thi�
 - Dùng DateField.vue với v-model là chuỗi ngày YYYY-MM-DD và label tiếng Việt. Hiển thị DD/MM/YYYY, thứ Hai đầu tuần, Hôm nay theo giờ Việt Nam. Dùng bộ chuyển ngày của Vuetify với parseISO và toISO để tránh lệch ngày. Khoảng hỗ trợ của lịch là 2000–2099. Bộ chuyển đổi âm lịch giữ riêng các ô ngày, tháng, năm và lựa chọn tháng nhuận.
 - Dùng VSelect của Vuetify 3. Mỗi lựa chọn có title tiếng Việt và value đúng kiểu dữ liệu API. Mặc định viền outlined, màu primary, font Be Vietnam Pro. Dùng VDialog cho biểu mẫu có lớp chọn nổi. Kiểm tra chọn bằng bàn phím, đóng lớp con, cuộn và chế độ tối.
 - Không dùng select hoặc input type="date" của trình duyệt trong template Vue. ESLint kiểm tra hai trường hợp này khi chạy npm.cmd run lint.
+
+## M4 · Sổ thu chi
+Không đặt số tiền trên trang chủ. Hiển thị rõ không gian và khoảng thời gian trong sổ. Màn hình hẹp ưu tiên ví và ngân sách, thao tác ghi nhanh ở đầu. Phân biệt thu, chi và chuyển bằng tên, biểu tượng, dấu và màu. Ngày dùng DateField, danh sách dùng VSelect, nhập VND có gợi ý định dạng. Biểu đồ ECharts SVG dùng Be Vietnam Pro và kèm danh sách số tiền chính xác.

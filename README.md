@@ -48,3 +48,12 @@ php artisan test
 ```
 
 Trong frontend dừng Vite trước khi chạy `npm.cmd ci`, chạy lại dev và `npm.cmd run build` trước E2E. Playwright tự dùng preview cổng 4173. Để xem bản cài thủ công chạy `npm.cmd run preview` rồi mở http://127.0.0.1:4173/ khi API 8000 đang chạy. Cổng 5173 dành cho dev, không đăng ký service worker. Bấm chuông bên cạnh tài khoản, chọn không gian để xem nhắc việc. Xem [cách vận hành](DEPLOYMENT.md) và [các tình huống cần thử](docs/UAT.md).
+
+## M4 · Thu chi tùy chọn
+Khi nâng cấp từ M3, sao lưu trước, giữ nguyên .env và APP_KEY. Chạy `composer install` và `php artisan migrate` trong backend. Tắt dev server trước khi chạy `npm.cmd ci` trong frontend, sau đó build và mở lại như trên. Kiểm tra PHP CLI có trong PATH khi chạy Playwright. Bài thử M4 dùng bản build ở 4173 với API PHP loopback và SQLite tạm cho mỗi trình duyệt.
+
+1. Chọn Cá nhân hoặc Hộ gia đình. Vào **Thu chi** ở thanh bên hoặc **Sổ thu chi** từ Trang chủ hay Tiện ích. Chủ sổ bấm **Bật thu chi**. Sổ hộ dùng chung cho mọi thành viên hộ, kể cả người chỉ xem. Không hiện số tiền ở trang chủ hay trong Đại gia đình.
+2. Thêm ví tiền mặt hoặc tài khoản với số dư ban đầu cố định. Thêm danh mục nếu cần. Chọn **Ghi nhanh**, nhập VND liền chữ số, chọn Chi, Thu hoặc Chuyển ví. Mặc định là hôm nay theo giờ Việt Nam. Chuyển cần hai ví khác nhau. Đây là ghi sổ thủ công, không gửi tiền.
+3. Chọn lặp hằng tháng cho khoản thu hoặc chi. Mở sổ với quyền ghi để tạo bù kỳ đã đến. Ngày 31 rơi vào tháng ngắn sẽ chuyển sang ngày cuối tháng rồi quay lại ngày 31 khi có. Sửa hoặc xóa một giao dịch chỉ tác động lần đó. Chọn **Dừng lặp** để dừng kỳ sau.
+4. Chọn khoảng ngày và bấm **Áp dụng**. Số dư ví tính toàn bộ lịch sử. Ngân sách áp dụng cho cả tháng của ngày kết thúc. Chủ sổ xuất CSV UTF-8 hoặc XLSX cho toàn bộ kỳ đang áp dụng. Giữ tệp tải về ở nơi riêng tư.
+5. **Tắt thu chi** giữ dữ liệu và dừng các lịch lặp. Bật lại không tự khởi động các lịch cũ. Không đồng bộ giao dịch khi ngoại tuyến. [Quyền và giới hạn](docs/SECURITY.md) · [API](docs/API.md).

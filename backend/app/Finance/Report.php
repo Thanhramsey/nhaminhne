@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Finance;
+
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Request;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\CSV;
+use OpenSpout\Writer\XLSX;
+
+final class Report
+{
+    private Builder $range;
+
+    private string $month;
+
+    public function __construct(private Book $book, Request $request)
+    {
+        $input = $request->validate(['from' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01', 'to' => 'required|date_format:Y-m-d|after_or_equal:from|before_or_equal:2099-12-31', 'page' => 'sometimes|integer|min:1|max:1000000']);
+        $this->range = $book->rows('transactions')->whereBetween('transactions.occurred_on', [$input['from'], $input['to']])->where('transactions.kind', '!=', 'received');
+        $this->month = substr($input['to'], 0, 7).'-01';
+    }
+
+    private function entries(): Builder
+    {
+        return (clone $this->range)
+            ->leftJoin('transactions as target', function ($join) {
+                $join->on('target.book_id', '=', 'transactions.book_id')->on('target.transfer_group_id', '=', 'transactions.transfer_group_id')->where('target.kind', 'received');
+            })->join('wallets as w', 'w.id', '=', 'transactions.wallet_id')
+            ->leftJoin('wallets as dest', 'dest.id', '=', 'target.wallet_id')
+            ->leftJoin('expense_categories as c', 'c.id', '=', 'transactions.category_id')
+            ->select('transactions.id', 'transactions.wallet_id', 'transactions.category_id', 'transactions.amount', 'transactions.kind', 'transactions.note', 'transactions.occurred_on', 'transactions.created_by', 'transactions.version', 'transactions.rule_id', 'w.name as wallet', 'c.name as category', 'target.wallet_id as to_wallet_id', 'dest.name as destination')
+            ->orderByDesc('transactions.occurred_on')->orderByDesc('transactions.id');
+    }
+
+    public function data(): array
+    {
+        $book = $this->book;
+        $balances = $book->rows('transactions')->groupBy('wallet_id')->selectRaw("wallet_id, sum(case when kind in ('income','received') then cast(amount as signed) else -cast(amount as signed) end) as delta");
+        $wallets = $book->rows('wallets')->leftJoinSub($balances, 'b', 'b.wallet_id', '=', 'wallets.id')->selectRaw('wallets.*, opening + coalesce(b.delta,0) as balance')->orderBy('wallets.id')->get();
+        foreach ($wallets as $w) {
+            $w->balance = (string) $w->balance;
+        }
+        $month = $this->month;
+        $monthEnd = date('Y-m-t', strtotime($month));
+        $budget = $book->rows('budgets')->where('month', $month)->value('amount');
+        $spent = $book->rows('transactions')->whereBetween('occurred_on', [$month, $monthEnd])->where('kind', 'expense')->sum('amount');
+        $breakdown = (clone $this->range)->where('kind', 'expense')->groupBy('category_id')->selectRaw('category_id,sum(amount) as total')->get();
+        foreach ($breakdown as $row) {
+            $row->total = (string) $row->total;
+        }
+        $page = $this->entries()->paginate(20);
+
+        return ['wallets' => $wallets, 'categories' => $book->rows('expense_categories')->orderBy('id')->get(),
+            'income' => (string) (clone $this->range)->where('kind', 'income')->sum('amount'),
+            'expense' => (string) (clone $this->range)->where('kind', 'expense')->sum('amount'),
+            'breakdown' => $breakdown, 'month' => $month, 'budget' => $budget, 'spent' => (string) $spent,
+            'items' => $page->items(), 'last_page' => $page->lastPage(), 'count' => $page->total(),
+            'rules' => $book->rows('recurring_transactions')->whereNotNull('next_on')->orderBy('next_on')->get()];
+    }
+
+    private static function safe(?string $text): string
+    {
+        $text = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $text ?? '');
+
+        return preg_match('/^[\s\p{Z}\p{Cf}]*[=+@\-]/u', $text) ? "'".$text : $text;
+    }
+
+    public function download(string $format)
+    {
+        $this->book->manage();
+        $writer = $format === 'xlsx' ? new XLSX\Writer : new CSV\Writer;
+        $path = tempnam(sys_get_temp_dir(), 'nm-export-');
+        abort_if(! $path, 500);
+        try {
+            $writer->openToFile($path);
+            $writer->addRow(Row::fromValues(['Ngày', 'Loại', 'Ví', 'Ví nhận', 'Danh mục', 'Số tiền (VND)', 'Ghi chú']));
+            $types = ['income' => 'Thu', 'expense' => 'Chi', 'transfer' => 'Chuyển ví'];
+            foreach ($this->entries()->lazy(1000) as $row) {
+                $writer->addRow(Row::fromValues([$row->occurred_on, $types[$row->kind], self::safe($row->wallet), self::safe($row->destination), self::safe($row->category), (int) $row->amount, self::safe($row->note)]));
+            }
+            $writer->close();
+            $this->book->audit('export.'.$format);
+            $mime = $format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=UTF-8';
+
+            return response()->download($path, 'thu-chi.'.$format, ['Content-Type' => $mime])->deleteFileAfterSend();
+        } catch (\Throwable) {
+            if (is_file($path)) {
+                unlink($path);
+            }
+            abort(500, 'Không xuất được tệp.');
+        }
+    }
+}

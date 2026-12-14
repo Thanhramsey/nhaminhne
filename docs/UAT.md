@@ -23,3 +23,8 @@
 - Kiểm tra Chrome bản build ở 4173, manifest, cài và gỡ trong hồ sơ tạm, mở lại khi mất mạng, kiểm tra Cache Storage không có API. Khi có bản mới, nhập dở, chọn Để sau rồi kiểm tra nội dung còn nguyên. Chỉ cập nhật sau khi lưu.
 - Tạo sự kiện giả nhắc hôm nay. Kiểm tra chuông, chuyển không gian, đọc, hoàn thành, hoãn và đăng xuất. Tắt Cron vẫn thấy hộp. Thử chạy lặp, mất quyền trước retry, 404 và 410 bằng HTTP giả.
 - Chưa thử Android và iOS thật. Trước khi công bố cần kiểm tra cài trên Chrome Android và [iOS 16.4 trở lên từ màn hình chính](https://webkit.org/blog/13878/), từ chối, bật, tắt, thiết bị thứ hai, nhận khi đóng ứng dụng và không lộ nội dung. Chỉ thử gửi khi có môi trường và sự đồng ý riêng.
+
+## M4
+- Dùng sổ thử riêng, thử mặc định tắt và bật theo từng hộ hoặc cá nhân. Xác nhận Đại gia đình không có sổ và trang chủ không hiện số dư. Kiểm tra member, viewer và thu hồi quyền.
+- Tạo hai ví 100.000đ mỗi ví. Chi 35.000đ từ A, chuyển 5.000đ sang B. Kỳ báo cáo chỉ có 35.000đ chi, số dư lần lượt 60.000đ và 105.000đ. Ngân sách 50.000đ còn 15.000đ. Thử chỉnh và xóa, từ chối sửa với version cũ.
+- Thử ngày 31 qua tháng 2, đồng bộ hai lần, dừng lịch. Lọc một kỳ, tải CSV và XLSX, đối chiếu đúng một dòng cho chuyển ví, không có sổ khác. Kiểm tra chuỗi giống công thức. Tắt sổ, kiểm tra quyền truy cập bị chặn và không mất giao dịch đã ghi.

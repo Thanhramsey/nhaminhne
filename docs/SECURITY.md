@@ -6,3 +6,8 @@ Dùng middleware web cho session và chống giả mạo request trên nhóm API
 
 ## M3
 Service worker chỉ lưu giao diện chung, icon và font. Không lưu API, CSRF hay dữ liệu người dùng trong Cache Storage. Push cần thao tác đồng ý trên từng thiết bị. Máy chủ chỉ chấp nhận HTTPS ở fcm.googleapis.com, updates.push.services.mozilla.com và web.push.apple.com, tắt chuyển hướng. Kiểm tra lại chủ thiết bị, quyền sự kiện, hạn và trạng thái đọc trước khi gửi. Màn hình khóa chỉ báo có lời nhắc. Mở thông báo dẫn đến hộp của không gian đang chọn. Đăng xuất gỡ thiết bị, hết phiên tự nhiên không đồng nghĩa hủy đăng ký. Trên máy dùng chung cần tắt thông báo và đăng xuất.
+
+## M4 · Thu chi
+- Mặc định tắt. Chủ sổ cá nhân là chính tài khoản đó. Chủ hộ chỉ quản lý sổ chung trong hộ. Thành viên và viewer của hộ đọc được nội dung sổ hộ. Không có quyền kế thừa từ đại gia đình. Kiểm tra quyền tại mỗi lần đọc, ghi và xuất. Nếu người tạo lịch mất quyền ghi, lần đồng bộ đến hạn sẽ dừng lịch của họ.
+- Dữ liệu được giữ trong MySQL khi tắt. Xóa giao dịch là xóa hẳn khỏi sổ, bản sao lưu cũ có thể còn. Lịch đã dừng vẫn giữ mẫu, bao gồm ghi chú, để các kỳ cũ còn tham chiếu. Không ghi nội dung vào audit, console hoặc web storage. Chưa có E2EE. Người có quyền truy cập trực tiếp MySQL hoặc bản sao lưu vẫn đọc được.
+- Chủ sổ tải tệp qua API có xác thực. Xuất theo lô 1.000 dòng vào tệp tạm ngoài webroot, xóa sau khi gửi. Bảo vệ ô văn bản có tiền tố công thức bảng tính. Người dùng chịu trách nhiệm lưu giữ và xóa bản tải về. Chưa hỗ trợ nhập sao kê, kết nối tài khoản ngân hàng hoặc khoản tiền thật.
