@@ -11,6 +11,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('manage-space', fn ($user, string $role) => $role === 'owner');
+        Gate::define('write-event', fn ($user, string $role, ?int $creator = null) => $role === 'owner' || ($role === 'member' && (! $creator || $creator === $user->id)));
         Sanctum::getAccessTokenFromRequestUsing(fn () => null);
     }
 }

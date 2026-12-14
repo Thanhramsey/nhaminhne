@@ -1,7 +1,7 @@
 # Tiến độ Nhà Mình Nè!
 14/12/2026 • Đã đọc kế hoạch 1.1. Ban đầu chỉ có PROJECT_PLAN.md, chưa có Git, chưa có DB cùng tiền tố.
 Laragon đang chạy Apache 2.4.66 và MySQL 8.4.3 cổng 3306. PHP CLI 8.3.30 (pdo_mysql, mbstring, openssl, intl, zip), Composer 2.9.4 từ bin Laragon, không có trên PATH mặc định. Node 24.14.0, npm 11.9, Git 2.53.
-M0 và M1 đạt nghiệm thu local. Chọn Laravel 13, SPA tách thư mục cùng origin qua proxy. Tạo mới nhaminh_local. Tách bảng membership ngay M0, M1 bổ sung policy, lời mời và tùy chọn.
+M0, M1 và M2 đạt nghiệm thu local. Chọn Laravel 13, SPA tách thư mục cùng origin qua proxy. Tạo mới nhaminh_local. Tách bảng membership ngay M0, M1 bổ sung policy, lời mời và tùy chọn.
 ## M0 • Đã nghiệm thu
 - File mới ở gốc gồm README, AGENTS, DESIGN_SYSTEM, DATABASE_DESIGN, DEPLOYMENT, .htaccess, .gitignore, docs/*.md. backend Laravel 13.46, migration create_spaces, DatabaseSeeder, routes/api, FoundationTest. frontend gồm src, e2e, cấu hình Vite/TS/ESLint, lock và license font.
 - MySQL migrate --seed thành công (4 migration, 3 user, 3 hộ, 1 nhóm). GET qua Vite và trực tiếp đều ok. Apache localhost/nhaminh/PROJECT_PLAN.md trả 403.
@@ -16,3 +16,10 @@ M0 và M1 đạt nghiệm thu local. Chọn Laravel 13, SPA tách thư mục cù
 - Đã sửa lỗi guard giữ trạng thái giữa các request test, lỗi 500 khi khách gọi /me thiếu Accept và lỗi biên dịch handler Vue sau format. Không còn test thất bại. Cảnh báo màu terminal không ảnh hưởng kết quả.
 - Local dùng artisan serve và Vite proxy, chưa thử vhost riêng, InfinityFree, AZDIGI, Android/iOS hoặc UAT gia đình. Kiểm thử lời mời ở API, chưa E2E trọn luồng mời. Chưa có file, export hoặc tài chính để test quyền các module đó. Mật khẩu seed lần đầu ở .local/demo.txt chỉ trên máy, Git bỏ qua. Không triển khai production.
 - Tiếp theo M2 kiểm chứng thư viện âm lịch Việt UTC+7, làm shell, lịch, sự kiện và nhắc việc. M2b xem ngày và tử vi theo 8.1 sau khi M2 đạt. M3 PWA, inbox, scheduler và push chưa thực hiện.
+
+## M2 • Đã nghiệm thu local ngày 14/12/2026
+- Backend thêm migration create_calendar, app/Calendar, CalendarController, Gate write-event, routes/calendar.php, bảng tháng và giấy phép trong resources, CalendarTest. Frontend thêm src/calendar, scripts/lunar.mjs, sửa Home và Spaces, lockfile và e2e/access. Cập nhật README, DESIGN_SYSTEM, DATABASE_DESIGN, docs/API, UAT và [CALENDAR](docs/CALENDAR.md).
+- Chọn vietnamese-lunar 2.3.0 MIT và bảng tháng tạo trước cho Laravel. UI tiếng Việt dùng Be Vietnam Pro, menu dưới điện thoại và sidebar desktop, chi tiết riêng khi hẹp. Trang chủ, tháng, ngày lễ tiêu biểu, đổi ngày, tạo/sửa/xóa chuỗi, nhắc khi mở, hoãn và hoàn thành theo cá nhân. Owner quản lý cả lịch không gian, member quản lý việc mình tạo, viewer chỉ cập nhật trạng thái nhắc riêng. Ngày cả ngày UTC+7, lịch 2000–2099.
+- php artisan migrate và migrate:status trên MySQL 8.4.3 đạt 6/6 migration. php artisan test 12/12, 157 assertions trên SQLite memory, gồm 5 test M2. Kiểm tra phân quyền chéo, mất quyền sau gỡ thành viên, ngày 31, 29/2, chuyển năm, tháng 6 nhuận 2025, 29/30 âm, Tết 2026 và hoãn qua nửa đêm. Pint --test đạt.
+- npm run lint, typecheck, test (5/5, gồm round-trip 36.525 ngày), build (JS 436,94 kB, gzip 154,13 kB) đạt. npm run e2e 4/4 Chrome 360×800 và 1366×800 qua Vite + MySQL. Đã kiểm tra ảnh chụp và chỉnh chi tiết mobile thành trang riêng, chạy lại đạt. Luồng thử gồm đăng nhập, chuyển phạm vi, đổi âm sang dương, thêm việc, hoàn thành, xóa, đăng xuất. DB sau thử có 0 events và 0 reminder_states.
+- Không còn lỗi kiểm thử đã biết. Chỉ đối chiếu nguồn độc lập một số mốc, chưa UAT thiết bị thật hoặc hosting. Một mốc nhắc 0–30 ngày, sự kiện cả ngày, chỉnh cả chuỗi, chưa có giờ hẹn, push hoặc chạy nền. Chưa triển khai M2b, M3. Tiếp theo M2b cần chốt nguồn, giấy phép, phương pháp và test mục 8.1.

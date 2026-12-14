@@ -17,3 +17,16 @@ Gửi Accept application/json. GET /health công khai kiểm tra SQL trả 200 {
 | POST /invitations/accept | email, token. Khách mới thêm name, password, password_confirmation | 204, dùng mã một lần, tài khoản đã có phải đăng nhập trước |
 
 type trên URL là household hoặc family_group. role được gán là viewer hoặc member. Mật khẩu mới 12–72 ký tự. Mã 64 ký tự hex, hết hạn sau 48 giờ UTC. Trừ health, login và accept đều yêu cầu phiên. Lỗi JSON có message, 422 thêm errors theo trường. 401 chưa đăng nhập, 403 thiếu quyền, 404 ngoài phạm vi hoặc mã không dùng được, 409 trùng tài khoản/thành viên, 419 CSRF, 429 quá giới hạn.
+
+## M2 • Lịch
+Tiền tố /api/v1/calendar/{scope}/{space}/events. scope là personal, household hoặc family_group. space là ID tài khoản hiện tại, hộ hoặc nhóm tương ứng. Sanctum và CSRF như M1. Ngoài phạm vi trả 404. Viewer không sửa lịch. Member sửa sự kiện mình tạo, owner quản lý cả không gian.
+
+- GET ?from=2025-07-01&to=2025-07-31&page=1 trả events và last_page. Tối đa 62 ngày gồm hai đầu. Phân trang 50 chuỗi trước khi tính lần lặp, có thể có trang rỗng. Mỗi chuỗi trả trường đã lưu, editable và occurrences gồm date, remind (DATE hoặc null), done của người gọi. Bao gồm ngày diễn ra hoặc ngày nhắc trong cửa sổ.
+- POST gửi ví dụ bên dưới, trả 201 với id. PUT /{event} thay toàn bộ trường sau và trả 204. DELETE /{event} xóa chuỗi và trạng thái, trả 204.
+
+```json
+{"title":"Ngày giỗ","starts_on":"2025-07-24","recurrence":"lunar","missing_policy":"last","leap_policy":"both","lead_days":3}
+```
+
+- starts_on từ 2000-01-01 đến 2099-12-31. recurrence nhận once, daily, weekly, monthly, yearly, lunar. missing_policy nhận skip hoặc last. leap_policy nhận regular, leap hoặc both. lead_days nhận null hoặc số nguyên 0–30.
+- PUT /{event}/reminder với {"date":"2025-07-24","action":"done"} trả 204. Mọi người có quyền đọc chỉ đổi trạng thái của mình. action nhận done, reset hoặc snooze tới ngày mai giờ Việt Nam. Ngày không thuộc chuỗi hoặc hoãn ngoài giới hạn trả 422.

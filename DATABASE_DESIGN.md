@@ -21,3 +21,16 @@ MySQL InnoDB utf8mb4. Khóa chính ghép user_id và household_id hoặc family_
 
 ## M1 • Quản lý truy cập
 Hai FK active_household_id và active_family_group_id trên users lưu tùy chọn chung cho các thiết bị. CHECK cho phép tối đa một giá trị. Cả hai null là cá nhân. Luôn đối chiếu membership, tự về cá nhân nếu không còn quyền. Mỗi invitation và audit_log phải có đúng một FK không gian (CHECK trên MySQL). Audit chỉ ghi người thao tác, hành động, ID liên quan, phạm vi và thời điểm. Token ngẫu nhiên 32 byte chỉ lưu SHA-256 có unique index. Nhận lời mời trong transaction có khóa dòng và đánh dấu used_at. Không tự cấp quyền hộ qua nhóm, không có quyền đọc tổng hợp cho quản trị kỹ thuật.
+
+## M2 • Lịch
+```mermaid
+erDiagram
+ users o|--o{ events : personal_owner
+ households o|--o{ events : household_scope
+ family_groups o|--o{ events : group_scope
+ users ||--o{ events : creates
+ events ||--o{ reminder_states : occurrence
+ users ||--o{ reminder_states : reacts
+```
+events có CHECK MySQL đúng một trong owner_user_id, household_id, family_group_id khác null. Mỗi khóa có index ghép starts_on. created_by xác định người tạo, không thay thế quyền thành viên hiện tại. starts_on là DATE dương làm mốc. lead_days null tắt nhắc. Chỉ tính lần lặp khi đọc.
+reminder_states có khóa chính (event_id, user_id, occurrence) và FK cascade khi xóa sự kiện. done và snooze_until chỉ tác động người thao tác. Kiểm tra quyền trên event trước khi đọc hoặc cập nhật trạng thái. Xem [quy tắc](docs/CALENDAR.md).

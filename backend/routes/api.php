@@ -16,6 +16,7 @@ Route::prefix('v1')->middleware('web')->group(function () {
     Route::post('login', [AccountController::class, 'login'])->middleware('throttle:8,1');
     Route::post('invitations/accept', [InvitationController::class, 'accept'])->middleware('throttle:12,1');
     Route::middleware('auth:sanctum')->group(function () {
+        require __DIR__.'/calendar.php';
         Route::get('me', [AccountController::class, 'me']);
         Route::post('logout', [AccountController::class, 'logout']);
         Route::put('me/password', [AccountController::class, 'password'])->middleware('throttle:6,1');

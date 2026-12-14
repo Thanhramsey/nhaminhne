@@ -29,3 +29,6 @@ $env:E2E_PASSWORD_B = ($demo[1] -split '\s+')[1]
 npm.cmd run e2e
 ```
 File local này không được tạo tự động khi clone. Không dùng cho dữ liệu thật. Xóa bản lưu mật khẩu sau khi không cần dùng thử nữa.
+
+## M2 • Lịch âm dương
+Từ M1 giữ nguyên .env và DB, chạy php artisan migrate trong backend và npm.cmd ci ở frontend khi Vite đã dừng, sau đó mở lại hai server. Bảng tháng âm đã có sẵn trong Git. Xem [cách dùng, dữ liệu và quy tắc lặp](docs/CALENDAR.md). E2E chỉ dùng dữ liệu demo, tạo và xóa sự kiện thử trong lịch cá nhân A và B.

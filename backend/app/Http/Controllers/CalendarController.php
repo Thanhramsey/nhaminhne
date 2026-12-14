@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Calendar\CalendarScope;
+use App\Calendar\Recurrence;
+use Carbon\CarbonImmutable as Day;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+final class CalendarController
+{
+    private const DATE = 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:2099-12-31';
+
+    public function __construct(private Recurrence $calendar) {}
+
+    public function index(Request $r, string $scope, int $space)
+    {
+        $tenant = new CalendarScope($scope, $space);
+        $data = $r->validate(['from' => self::DATE, 'to' => self::DATE.'|after_or_equal:from']);
+        $from = Day::parse($data['from']);
+        $to = Day::parse($data['to']);
+        abort_if($from->diffInDays($to) > 61, 422);
+        $end = $to->addDays(30);
+        $events = $tenant->events()->where('starts_on', '<=', $end)->where(function ($q) use ($from) {
+            $q->where('recurrence', '!=', 'once')->orWhere('starts_on', '>=', $from->subDays(30)->toDateString());
+        })->orderBy('id')->paginate(50);
+        $states = DB::table('reminder_states')->where('user_id', auth()->id())->whereIn('event_id', $events->pluck('id'))->whereBetween('occurrence', [$from->subDays(30)->toDateString(), $end->toDateString()])->get()->keyBy(fn ($s) => $s->event_id.':'.$s->occurrence);
+        $items = [];
+        foreach ($events as $event) {
+            $occurrences = [];
+            foreach ($this->calendar->dates($event, $from->subDays(30), $end) as $day) {
+                $date = $day->toDateString();
+                $state = $states->get($event->id.':'.$date);
+                $remind = $event->lead_days === null ? null : ($state?->snooze_until ?? $day->subDays($event->lead_days)->toDateString());
+                if (! $day->betweenIncluded($from, $to) && ! ($remind && $remind >= $data['from'] && $remind <= $data['to'])) {
+                    continue;
+                }
+                $occurrences[] = ['date' => $date, 'remind' => $remind, 'done' => (bool) $state?->done];
+            }
+            if ($occurrences) {
+                $event->editable = Gate::allows('write-event', [$tenant->role, $event->created_by]);
+                $event->occurrences = $occurrences;
+                $items[] = $event;
+            }
+        }
+
+        return response()->json(['events' => $items, 'last_page' => $events->lastPage()])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function save(Request $r, string $scope, int $space, ?int $event = null)
+    {
+        return DB::transaction(function () use ($r, $scope, $space, $event) {
+            $tenant = new CalendarScope($scope, $space, true);
+            $row = $event ? $tenant->events()->where('id', $event)->lockForUpdate()->first() : null;
+            abort_if($event && ! $row, 404);
+            $tenant->authorize($row);
+            if ($r->isMethod('delete')) {
+                $tenant->events()->where('id', $event)->delete();
+
+                return response()->noContent();
+            }
+            $fields = $r->validate([
+                'title' => 'required|string|max:120', 'starts_on' => self::DATE,
+                'recurrence' => 'required|in:once,daily,weekly,monthly,yearly,lunar',
+                'leap_policy' => 'required|in:regular,leap,both', 'missing_policy' => 'required|in:last,skip',
+                'lead_days' => 'present|nullable|integer|min:0|max:30',
+            ]);
+            if ($fields['lead_days'] !== null) {
+                $fields['lead_days'] = (int) $fields['lead_days'];
+            }
+            $fields['updated_at'] = now();
+            if (! $row) {
+                $id = DB::table('events')->insertGetId($fields + [$tenant->key => $space, 'created_by' => auth()->id(), 'created_at' => now()]);
+
+                return response()->json(['id' => $id], 201);
+            }
+            $tenant->events()->where('id', $event)->update($fields);
+            foreach (['starts_on', 'recurrence', 'leap_policy', 'missing_policy', 'lead_days'] as $key) {
+                if ($fields[$key] !== $row->$key) {
+                    DB::table('reminder_states')->where('event_id', $event)->delete();
+                    break;
+                }
+            }
+
+            return response()->noContent();
+        });
+    }
+
+    public function reminder(Request $r, string $scope, int $space, int $event)
+    {
+        return DB::transaction(function () use ($r, $scope, $space, $event) {
+            $tenant = new CalendarScope($scope, $space, true);
+            $row = $tenant->events()->where('id', $event)->lockForUpdate()->first();
+            abort_unless($row && $row->lead_days !== null, 404);
+            $input = $r->validate(['date' => self::DATE, 'action' => 'required|in:done,snooze,reset']);
+            $day = Day::parse($input['date']);
+            abort_unless($this->calendar->dates($row, $day, $day)->valid(), 422);
+            $until = null;
+            if ($input['action'] === 'snooze') {
+                $until = Day::today('Asia/Ho_Chi_Minh')->addDay()->toDateString();
+                abort_if($until <= $day->subDays($row->lead_days)->toDateString() || $until > $day->addDays(30)->toDateString(), 422);
+            }
+            DB::table('reminder_states')->upsert([['event_id' => $event, 'user_id' => auth()->id(), 'occurrence' => $input['date'], 'done' => $input['action'] === 'done', 'snooze_until' => $until, 'created_at' => now(), 'updated_at' => now()]], ['event_id', 'user_id', 'occurrence'], ['done', 'snooze_until', 'updated_at']);
+
+            return response()->noContent();
+        });
+    }
+}

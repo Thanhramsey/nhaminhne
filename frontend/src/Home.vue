@@ -3,7 +3,7 @@ import { mdiHomeHeart } from '@mdi/js'
 import { useHealth } from './health'
 import { useAccount } from './account/store'
 import AccountForm from './account/AccountForm.vue'
-import Spaces from './account/Spaces.vue'
+import CalendarShell from './calendar/CalendarShell.vue'
 const health = useHealth()
 const account = useAccount()
 async function start() {
@@ -36,8 +36,11 @@ account.run(start, '', true)
           >Đăng xuất</v-btn
         >
       </div>
-      <Spaces v-if="account.profile" />
-      <AccountForm :key="account.profile?.user.email" />
+      <CalendarShell
+        v-if="account.profile"
+        :key="account.profile.user.email + account.path"
+      />
+      <AccountForm v-else />
       <v-btn variant="text" @click="account.run(start, '', true)">{{
         health.status
       }}</v-btn>

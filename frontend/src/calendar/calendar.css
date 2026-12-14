@@ -1,0 +1,338 @@
+main:not(.compact) {
+  width: min(100% - 24px, 1180px);
+  margin: 22px auto 110px;
+}
+.calendar-shell {
+  overflow-wrap: anywhere;
+}
+.calendar-shell button:disabled {
+  opacity: 0.42;
+}
+.calendar-shell nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  display: flex;
+  padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
+  box-shadow: 0 -5px 30px #164e4312;
+  z-index: 4;
+}
+.calendar-shell nav button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  min-height: 58px;
+  border-radius: 14px;
+}
+.calendar-shell nav button[aria-current] {
+  background: #def3e8;
+  font-weight: 700;
+}
+.calendar-shell nav button:nth-child(3) {
+  color: #167c68;
+}
+.workspace,
+.panels > * {
+  min-width: 0;
+}
+.switcher {
+  margin-bottom: 18px;
+  background: #fff9;
+  border-radius: 18px;
+  padding: 10px 16px;
+}
+.switcher summary {
+  line-height: 1.6;
+  padding: 10px 0;
+  list-style: none;
+}
+.switcher span {
+  color: #167c68;
+  margin-left: 10px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.actions .v-btn {
+  max-width: 100%;
+  height: auto !important;
+  padding: 8px 12px;
+  border-radius: 14px;
+}
+.actions .v-btn__content {
+  white-space: normal;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.sunrise {
+  color: white;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(120deg, #124b40, #167c68);
+  padding: clamp(22px, 4vw, 44px);
+}
+.sunrise:before,
+.sunrise:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.sunrise:before {
+  right: 6%;
+  width: clamp(54px, 12vw, 145px);
+  aspect-ratio: 1;
+  top: 12%;
+  background: #ffdc8c;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 18px #fff1,
+    0 0 0 38px #fff1;
+}
+.sunrise:after {
+  width: 65%;
+  height: 90%;
+  right: -22%;
+  bottom: -46%;
+  background: #408e74;
+  border-radius: 50%;
+  box-shadow: -82px 36px #236853;
+}
+.sunrise h2 {
+  font-size: clamp(23px, 4vw, 42px);
+  letter-spacing: -1px;
+  margin: 8px 0;
+}
+.sunrise p:first-child {
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.sunrise .v-btn--elevated {
+  color: #164e43;
+  background: #fff8ed;
+}
+article,
+.agenda {
+  border-top: 1px solid #164e431c;
+  padding: 14px 0;
+}
+.agenda {
+  display: flex;
+  gap: 16px;
+  text-align: left;
+  width: 100%;
+  align-items: center;
+}
+.agenda b {
+  color: #167c68;
+  background: #edf7ee;
+  border-radius: 12px;
+  padding: 10px;
+}
+.month {
+  padding: 14px 6px;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 6px 12px;
+}
+.toolbar button {
+  width: 44px;
+  height: 44px;
+}
+.toolbar h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 4px;
+  text-align: center;
+}
+.days span,
+.legend {
+  font-size: 13px;
+  color: #54665c;
+}
+.days button {
+  border-radius: 14px;
+  position: relative;
+  min-height: 58px;
+}
+.days small {
+  display: block;
+  font-size: 11px;
+}
+.days .today {
+  box-shadow: inset 0 0 0 2px #167c68;
+}
+.days button:hover {
+  background: #eff7ee;
+}
+.days button[aria-pressed='true'] {
+  background: #167c68;
+  color: white;
+}
+.days .festival:before,
+.days .hasEvent:after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+}
+.days .festival:before {
+  background: #e5b65b;
+  top: 5px;
+  right: 5px;
+  transform: rotate(45deg);
+}
+.days .hasEvent:after {
+  background: currentColor;
+  bottom: 3px;
+  left: calc(50% - 3px);
+  border-radius: 50%;
+}
+.legend,
+.month .actions {
+  margin: 14px 8px 0;
+}
+.festival-label {
+  color: #94540c;
+  display: block;
+}
+.detail {
+  scroll-margin-top: 14px;
+}
+.editor label:not(.v-label) {
+  display: block;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.editor input[type='date'],
+.editor input[type='number'],
+.editor select {
+  display: block;
+  border: 1px solid #93afa6;
+  border-radius: 12px;
+  width: 100%;
+  height: 48px;
+  padding: 0 10px;
+  background: white;
+  appearance: auto;
+  color: #164e43;
+}
+.editor input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: #167c68;
+}
+.trio {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr 1.4fr;
+}
+.calendar-shell dialog {
+  width: min(94%, 520px);
+  margin: auto;
+  border: none;
+  border-radius: 24px;
+  color: #164e43;
+  max-height: 90dvh;
+}
+dialog .editor {
+  margin: 0;
+}
+dialog::backdrop {
+  background: #092f2988;
+}
+@media (max-width: 540px) {
+  .sunrise:before {
+    opacity: 0.3;
+    top: -18px;
+    right: -6px;
+  }
+  .sunrise:after {
+    opacity: 0.32;
+  }
+  header {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  header p {
+    font-size: 13px;
+  }
+  .calendar-shell .v-btn {
+    font-size: 13px;
+  }
+}
+@media (min-width: 960px) {
+  .calendar-shell {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 22px;
+  }
+  .calendar-shell nav {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    flex-direction: column;
+    gap: 6px;
+    border-radius: 22px;
+    padding: 10px;
+    box-shadow: none;
+  }
+  .calendar-shell nav button {
+    flex-direction: row;
+    justify-content: start;
+    gap: 10px;
+    padding: 12px;
+    font-size: 15px;
+  }
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .calendar-grid {
+    grid-template-columns: 1.55fr 1fr;
+  }
+  .month {
+    padding: 18px;
+  }
+  .days button {
+    min-height: 68px;
+  }
+  .days small {
+    font-size: 13px;
+  }
+  .editor {
+    max-width: 600px;
+  }
+}
+
+@media (max-width: 959px) {
+  .calendar-grid.focused .month,
+  .calendar-grid:not(.focused) .detail {
+    display: none;
+  }
+}
+@media (min-width: 960px) {
+  .detail .back-month {
+    display: none;
+  }
+}

@@ -41,32 +41,6 @@ function change(path: string, next?: string) {
 </script>
 <template>
   <template v-if="account.profile">
-    <section class="welcome">
-      <p>{{ scopes[account.profile.active.type] }}</p>
-      <h2>{{ account.profile.active.name }}</h2>
-      <p>
-        {{
-          account.profile.active.type === 'personal'
-            ? 'Chỉ bạn có thể xem không gian này.'
-            : roles[account.profile.active.role]
-        }}
-      </p>
-      <div class="choices">
-        <v-btn
-          v-for="s in account.profile.spaces"
-          :key="s.type + s.id"
-          :disabled="account.busy"
-          rounded="xl"
-          :variant="
-            account.path === '/spaces/' + s.type + '/' + s.id
-              ? 'flat'
-              : 'outlined'
-          "
-          @click="account.run(() => account.select(s.type, s.id))"
-          >{{ scopes[s.type] }} · {{ s.name }}</v-btn
-        >
-      </div>
-    </section>
     <section v-if="account.details">
       <h2>Thành viên</h2>
       <div v-for="m in account.details.members" :key="m.user_id" class="row">
