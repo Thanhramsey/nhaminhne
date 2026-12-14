@@ -108,8 +108,30 @@
 .topbar .mobile-logo {
   display: none;
 }
-.user-control {
+.notice-bell {
   margin-left: auto;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+.notice-bell:hover {
+  background: var(--shade);
+}
+.notice-bell span {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: #b53f32;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 10px;
+  min-width: 17px;
+  padding: 1px 4px;
+}
+.user-control {
   position: relative;
   flex-shrink: 0;
 }

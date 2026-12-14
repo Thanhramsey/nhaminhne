@@ -18,3 +18,8 @@
 - Kiểm tra ở 360, 1366 và 1920 px. Bấm nút ba gạch hoặc nút cuối sidebar, tải lại và kiểm tra trạng thái. Trên điện thoại dùng thanh dưới.
 - Bấm ảnh chữ cái góc phải, thử đóng bằng Escape và bấm ra ngoài. Chuyển giao diện tối, tải lại, xem lịch và mở hộp thoại. Kiểm tra lại giao diện sáng.
 - Thử lưu tên hiển thị trên tài khoản giả, kiểm tra tên ở góc phải và bộ chọn không gian. Đổi email cần mật khẩu hiện tại. Kiểm tra email trùng, đăng nhập lại, đổi mật khẩu và đăng xuất. Chỉ dùng dữ liệu thử nghiệm.
+
+## M3
+- Kiểm tra Chrome bản build ở 4173, manifest, cài và gỡ trong hồ sơ tạm, mở lại khi mất mạng, kiểm tra Cache Storage không có API. Khi có bản mới, nhập dở, chọn Để sau rồi kiểm tra nội dung còn nguyên. Chỉ cập nhật sau khi lưu.
+- Tạo sự kiện giả nhắc hôm nay. Kiểm tra chuông, chuyển không gian, đọc, hoàn thành, hoãn và đăng xuất. Tắt Cron vẫn thấy hộp. Thử chạy lặp, mất quyền trước retry, 404 và 410 bằng HTTP giả.
+- Chưa thử Android và iOS thật. Trước khi công bố cần kiểm tra cài trên Chrome Android và [iOS 16.4 trở lên từ màn hình chính](https://webkit.org/blog/13878/), từ chối, bật, tắt, thiết bị thứ hai, nhận khi đóng ứng dụng và không lộ nội dung. Chỉ thử gửi khi có môi trường và sự đồng ý riêng.

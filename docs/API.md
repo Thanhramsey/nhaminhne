@@ -36,3 +36,8 @@ GET /api/v1/me và POST /api/v1/login trả thêm user.calendar_basis. PUT /api/
 
 ## Hồ sơ cá nhân
 PUT /api/v1/me/profile dùng cùng phiên Sanctum và CSRF. Gửi name (1–80 ký tự), email và current_password nếu thay đổi địa chỉ. Chỉ áp dụng với chính tài khoản đang đăng nhập. Trả 200 như GET /me, 401 khi thiếu phiên, 422 khi sai mật khẩu, email trùng hoặc có trường ngoài danh sách, 429 khi vượt hạn mức 6 lần/phút. Đổi email xóa trạng thái xác minh, kết thúc các phiên database cũ. Chưa có dịch vụ xác minh hộp thư qua email.
+
+## M3 · Session Sanctum, CSRF khi ghi, tiền tố /api/v1
+- POST /calendar/{scope}/{space}/notifications nhận page từ 1 và after từ 0, đều tùy chọn. Đồng bộ tối đa 50 sự kiện, trả next làm after tiếp theo đến khi null. items gồm id, event_id, occurrence, due_on, title, read_at. Có unread, last_page, 15 dòng/trang. Chỉ người nhận trong phạm vi còn quyền, kể cả viewer. Cửa sổ hiển thị 30 ngày.
+- PUT /calendar/{scope}/{space}/notifications/{item} không cần body, đánh dấu đã đọc, 204. Ngoài phạm vi hoặc khác người trả 404.
+- GET /push-subscriptions trả publicKey hoặc null khi tắt, devices là các fingerprint của mình. POST cùng URL nhận endpoint, keys.p256dh và keys.auth theo PushSubscription JSON. Trả 204, 409 khi thiết bị đã thuộc tài khoản khác, 503 nếu tắt, 429 khi giới hạn. DELETE cùng URL nhận fingerprint, chỉ gỡ của mình, trả 204. POST /logout nhận thêm fingerprint tùy chọn để thu hồi thiết bị, dự phòng dùng giá trị trong session. Chung cho các route có 401, 419 hoặc 422 khi phiên, CSRF hoặc đầu vào không hợp lệ.

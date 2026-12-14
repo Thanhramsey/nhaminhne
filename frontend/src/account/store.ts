@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { currentDevice, fingerprint } from '../reminders/device'
 import axios from 'axios'
 export const api = axios.create({
   baseURL: '/api/v1',
@@ -91,7 +92,12 @@ export const useAccount = defineStore('account', {
       await this.load()
     },
     async logout() {
-      await api.post('/logout')
+      const sub = await currentDevice().catch(() => null)
+      await api.post(
+        '/logout',
+        sub ? { fingerprint: await fingerprint(sub) } : {},
+      )
+      if (sub) await sub.unsubscribe().catch(() => false)
       this.$reset()
     },
   },

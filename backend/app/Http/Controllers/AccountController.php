@@ -22,6 +22,13 @@ class AccountController
 
     public function logout(Request $r)
     {
+        $key = $r->input('fingerprint');
+        if (! is_string($key) || strlen($key) !== 64) {
+            $key = $r->session()->get('push_device');
+        }
+        if ($key) {
+            DB::table('push_subscriptions')->where('user_id', $r->user()->id)->where('fingerprint', $key)->delete();
+        }
         Auth::guard('web')->logout();
         $r->session()->invalidate();
         $r->session()->regenerateToken();

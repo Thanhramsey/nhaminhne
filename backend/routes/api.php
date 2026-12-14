@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\PushController;
 use App\Http\Controllers\SpaceController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +19,11 @@ Route::prefix('v1')->middleware('web')->group(function () {
     Route::post('invitations/accept', [InvitationController::class, 'accept'])->middleware('throttle:12,1');
     Route::middleware('auth:sanctum')->group(function () {
         require __DIR__.'/calendar.php';
+        Route::post('calendar/{scope}/{space}/notifications', [InboxController::class, 'sync'])->whereNumber('space');
+        Route::put('calendar/{scope}/{space}/notifications/{item}', [InboxController::class, 'read'])->whereNumber(['space', 'item']);
+        Route::get('push-subscriptions', [PushController::class, 'index']);
+        Route::post('push-subscriptions', [PushController::class, 'store'])->middleware('throttle:10,1');
+        Route::delete('push-subscriptions', [PushController::class, 'destroy']);
         Route::get('me', [AccountController::class, 'me']);
         Route::post('logout', [AccountController::class, 'logout']);
         Route::put('me/profile', [AccountController::class, 'profile'])->middleware('throttle:6,1');

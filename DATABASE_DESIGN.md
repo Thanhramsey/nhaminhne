@@ -37,3 +37,15 @@ reminder_states có khóa chính (event_id, user_id, occurrence) và FK cascade 
 
 ## M2b • Quy ước xem ngày
 Migration 000004 thêm users.calendar_basis với hai giá trị solar-term (mặc định) và lunar-month. Chỉ chủ tài khoản được đọc hoặc lưu qua /me. Không thêm quan hệ tenant, không lưu dữ liệu sinh hay lịch sử tra cứu. ERD M2 giữ nguyên.
+
+## M3 · Migration 000005
+```mermaid
+erDiagram
+ users ||--o{ inbox_items : receives
+ events ||--o{ inbox_items : generates
+ users ||--o{ push_subscriptions : owns
+ inbox_items ||--o{ notification_deliveries : queues
+ push_subscriptions ||--o{ notification_deliveries : targets
+```
+- inbox_items duy nhất theo event_id, user_id, occurrence và due_on. read_at theo người. Truy vấn kiểm tra cả người nhận và quyền hiện tại với sự kiện. Không sao chép tiêu đề. Hoãn tạo hạn mới, hoàn thành hoặc hoãn đánh dấu đã đọc. Đổi quy tắc lịch xóa thông báo cũ cùng trạng thái nhắc.
+- push_subscriptions lưu fingerprint SHA-256 duy nhất theo endpoint và JSON mã hóa bằng Laravel Crypt. notification_deliveries có khóa duy nhất theo cặp thông báo và thiết bị, chỉ mục status và available_at. FK cascade khi xóa bản ghi cha. Không lưu nội dung gửi hoặc log endpoint.

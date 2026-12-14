@@ -11,3 +11,6 @@ M2b hiển thị ba nút chuyển tab trong Lịch, trạng thái chọn dùng a
 Vùng làm việc sử dụng chiều rộng còn lại bên cạnh menu trái. Khoảng đệm co giãn 20–40px. Từ 960px dùng menu dọc cố định rộng 214–248px, thu gọn còn 76px. Dưới 960px giữ điều hướng dưới và nút tài khoản góc phải. Form đăng nhập, hồ sơ và mật khẩu giữ giới hạn chiều rộng để dễ đọc. Khối ngày và lịch nhỏ dùng hai cột trên desktop.
 
 Thanh trên cao 68px (62px khi hẹp) chứa lựa chọn không gian và menu tài khoản. Nút thu gọn phải có nhãn cho trình đọc màn hình. Avatar lấy chữ cái tên, không tải ảnh. Giao diện tối dùng nền #101C24, khối #192A35, chữ #E2EEE9, điểm nhấn #7ADCC5. Dùng biến CSS chung theo màu Vuetify, giữ Be Vietnam Pro. localStorage chỉ lưu tùy chọn nhaminh.theme và nhaminh.sidebar cho thiết bị, không chứa thông tin người dùng.
+
+## M3
+Chuông 44px cạnh tài khoản, số chưa đọc theo không gian. Hộp thông báo xếp dọc trên điện thoại, tách cột thiết bị trên màn hình lớn. Dấu chấm và nút đánh dấu đã đọc giúp nhận biết ngoài màu sắc. Icon ứng dụng dùng mdiHomeHeart, sinh bằng node scripts/icons.mjs trong frontend. PWA dùng cùng font Be Vietnam Pro tự host và theme web.

@@ -80,6 +80,7 @@ final class CalendarController
             foreach (['starts_on', 'recurrence', 'leap_policy', 'missing_policy', 'lead_days'] as $key) {
                 if ($fields[$key] !== $row->$key) {
                     DB::table('reminder_states')->where('event_id', $event)->delete();
+                    DB::table('inbox_items')->where('event_id', $event)->delete();
                     break;
                 }
             }
@@ -103,6 +104,7 @@ final class CalendarController
                 abort_if($until <= $day->subDays($row->lead_days)->toDateString() || $until > $day->addDays(30)->toDateString(), 422);
             }
             DB::table('reminder_states')->upsert([['event_id' => $event, 'user_id' => auth()->id(), 'occurrence' => $input['date'], 'done' => $input['action'] === 'done', 'snooze_until' => $until, 'created_at' => now(), 'updated_at' => now()]], ['event_id', 'user_id', 'occurrence'], ['done', 'snooze_until', 'updated_at']);
+            DB::table('inbox_items')->where('event_id', $event)->where('user_id', auth()->id())->where('occurrence', $input['date'])->whereNull('read_at')->update(['read_at' => now()]);
 
             return response()->noContent();
         });

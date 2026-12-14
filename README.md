@@ -38,3 +38,13 @@ Từ M2 chạy php artisan migrate trong backend, giữ .env và dữ liệu cũ
 
 ## Bố cục web và hồ sơ
 Sau đăng nhập, chọn không gian ở thanh trên. Mở Cá nhân để tạo nhóm, quản lý thành viên hoặc nhập mã mời. Menu góc phải có hồ sơ, giao diện tối, mật khẩu và đăng xuất. Nút ba gạch và nút cuối menu trái thay đổi chiều rộng. Chế độ màu và trạng thái sidebar được lưu theo trình duyệt. Dùng lại bảng users và sessions, không cần migration bổ sung cho lần chỉnh giao diện này.
+
+## M3 · Thông báo và bản cài
+Từ M2b, trong backend chạy `composer install` và `php artisan migrate` sau khi sao lưu. Giữ nguyên .env, APP_KEY và DB cũ. Trước khi chạy `php artisan test` trên Windows Laragon, đặt cấu hình OpenSSL trong chính cửa sổ PowerShell đó. PHP đọc đường dẫn khi khởi động.
+
+```powershell
+$env:OPENSSL_CONF = Join-Path (Split-Path (Get-Command php).Source) 'extras\ssl\openssl.cnf'
+php artisan test
+```
+
+Trong frontend dừng Vite trước khi chạy `npm.cmd ci`, chạy lại dev và `npm.cmd run build` trước E2E. Playwright tự dùng preview cổng 4173. Để xem bản cài thủ công chạy `npm.cmd run preview` rồi mở http://127.0.0.1:4173/ khi API 8000 đang chạy. Cổng 5173 dành cho dev, không đăng ký service worker. Bấm chuông bên cạnh tài khoản, chọn không gian để xem nhắc việc. Xem [cách vận hành](DEPLOYMENT.md) và [các tình huống cần thử](docs/UAT.md).

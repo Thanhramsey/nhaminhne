@@ -20,6 +20,8 @@ import {
   mdiBellOutline,
 } from '@mdi/js'
 import { useAccount, scopes, roles } from '../account/store'
+import { useInbox } from '../reminders/inbox'
+import NoticePanel from '../reminders/NoticePanel.vue'
 import UserMenu from '../account/UserMenu.vue'
 import ProfileForm from '../account/ProfileForm.vue'
 import MiniCalendar from './MiniCalendar.vue'
@@ -54,6 +56,7 @@ function toggleSidebar() {
   localStorage.setItem('nhaminh.sidebar', collapsed.value ? 'compact' : 'full')
 }
 const titles: Record<string, string> = {
+  inbox: 'Thông báo',
   home: 'Trang chủ',
   month: 'Lịch gia đình',
   tools: 'Tiện ích',
@@ -88,7 +91,10 @@ const label = computed(
 const writable = computed(() => active.value.role !== 'viewer')
 const now = ref(today()),
   selected = ref(now.value),
-  tab = ref('home')
+  tab = ref(
+    new URLSearchParams(location.search).has('inbox') ? 'inbox' : 'home',
+  )
+if (tab.value === 'inbox') history.replaceState(history.state, '', '/')
 const lookupDate = ref(selected.value)
 watch(selected, (day) => (lookupDate.value = day))
 const timer = setInterval(() => {
@@ -108,6 +114,10 @@ const { rows, loading, error, load, path, mark } = useEvents(
   () => (viewing.value ? month.value[0].day : plus(now.value, -7)),
   () => (viewing.value ? month.value.at(-1)!.day : plus(now.value, 30)),
 )
+const inbox = useInbox(path.value.replace('/events', '/notifications'))
+watch([loading, now], () => {
+  if (!loading.value) inbox.sync()
+})
 const upcoming = computed(() =>
   rows.value.filter(
     (o) => o.date >= now.value && o.date <= plus(now.value, 30),
@@ -184,6 +194,7 @@ function go(key: string) {
   showDay.value = false
   view.value = 'month'
   tab.value = key
+  if (key === 'inbox' && !inbox.busy.value) inbox.sync()
   if (key === 'home' && !loading.value) load()
   window.scrollTo(0, 0)
 }
@@ -258,6 +269,16 @@ function go(key: string) {
           >
         </div>
       </details>
+      <button
+        class="notice-bell"
+        aria-label="Thông báo"
+        title="Thông báo"
+        @click="go('inbox')"
+      >
+        <v-icon :icon="mdiBellOutline" /><span v-if="inbox.unread.value">{{
+          Math.min(99, inbox.unread.value)
+        }}</span>
+      </button>
       <UserMenu @navigate="go" />
     </header>
     <div class="workspace">
@@ -382,6 +403,7 @@ function go(key: string) {
           </div>
         </div>
       </template>
+      <NoticePanel v-else-if="tab === 'inbox'" :inbox="inbox" @pick="pick" />
       <DayView
         v-else-if="viewing && view === 'day'"
         v-model:date="lookupDate"

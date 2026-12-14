@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PwaStatus from './reminders/PwaStatus.vue'
 import { mdiHomeHeart } from '@mdi/js'
 import { useHealth } from './health'
 import { useAccount } from './account/store'
@@ -8,13 +9,15 @@ const health = useHealth()
 const account = useAccount()
 async function start() {
   await health.check()
+  if (health.unavailable) return
   await account.load()
 }
 account.run(start, '', true)
 </script>
 <template>
   <v-app
-    ><main :class="{ compact: !account.profile }">
+    ><PwaStatus />
+    <main :class="{ compact: !account.profile }">
       <header v-if="!account.profile" class="login-head">
         <div class="mark"><v-icon :icon="mdiHomeHeart" size="34" /></div>
         <div>

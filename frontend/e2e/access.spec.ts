@@ -158,6 +158,17 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   await page.getByLabel('Tên sự kiện').fill(name)
   await button('Lưu sự kiện').click()
   await expect(page.locator('.detail').getByText(name)).toBeVisible()
+  await button('Thông báo').click()
+  const notice = page.locator('.notices article').filter({ hasText: name })
+  await notice.getByText('Đánh dấu đã đọc').click()
+  await expect(notice).toBeVisible()
+  await expect(notice.getByText('Đánh dấu đã đọc')).toHaveCount(0)
+  await expect(page.getByText(/Máy chủ đang tắt thông báo đẩy/)).toBeVisible()
+  await page.screenshot({ path: info.outputPath('inbox.png'), fullPage: true })
+  await expect(page.locator('body')).toHaveJSProperty(
+    'scrollWidth',
+    page.viewportSize()!.width,
+  )
   await button('Trang chủ').click()
   const card = page.locator('article').filter({ hasText: name })
   await card.getByText('Hoàn thành').click()
