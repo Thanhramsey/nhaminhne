@@ -1,66 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { spawn, execFileSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { resolve, join } from 'node:path'
-import { once } from 'node:events'
-import { createServer } from 'node:net'
-
+import { withSandbox } from './sandbox'
 test('Sổ tạm • ghi nhanh, chuyển ví, ngân sách và xuất đúng kỳ', async ({
   page,
 }, info) => {
   test.setTimeout(100000)
-  const cwd = resolve('../backend')
-  const folder = mkdtempSync(join(tmpdir(), 'nhaminh-e2e-'))
-  const file = join(folder, 'test.sqlite')
-  writeFileSync(file, '', { flag: 'wx' })
-  const env = {
-    ...process.env,
-    APP_ENV: 'local',
-    APP_DEBUG: 'false',
-    APP_CONFIG_CACHE: join(folder, 'config.php'),
-    DB_CONNECTION: 'sqlite',
-    DB_URL: '',
-    DB_DATABASE: file,
-    CACHE_STORE: 'array',
-    SESSION_DRIVER: 'database',
-    APP_KEY: 'base64:' + randomBytes(32).toString('base64'),
-    LOG_CHANNEL: 'null',
-  }
-  const portProbe = createServer()
-  portProbe.listen(0, '127.0.0.1')
-  await once(portProbe, 'listening')
-  const address = portProbe.address()
-  if (!address || typeof address === 'string') throw Error('Không có cổng')
-  const host = '127.0.0.1:' + address.port
-  portProbe.close()
-  await once(portProbe, 'close')
-  const options = { cwd, env, windowsHide: true }
-  const seed = execFileSync(
-    'php',
-    ['artisan', 'migrate', '--seed', '--no-interaction'],
-    options,
-  ).toString()
-  const secret = seed.match(/a@example\.test\s+(\S+)/)?.[1]
-  if (!secret) throw Error('Không khởi tạo được sổ thử')
-  const server = spawn('php', ['-S', host, 'public/index.php'], {
-    ...options,
-    stdio: 'ignore',
-  })
-  try {
-    await expect
-      .poll(async () =>
-        fetch('http://' + host + '/api/v1/health')
-          .then((r) => r.status)
-          .catch(() => 0),
-      )
-      .toBe(200)
-    await page.route(/\/(api|sanctum)\//, async (route) => {
-      const u = new URL(route.request().url())
-      u.host = host
-      await route.fulfill({ response: await route.fetch({ url: u.href }) })
-    })
+  await withSandbox(page, async (password) => {
+    const secret = password('a')
     const button = (name: string) =>
       page.getByRole('button', { name, exact: true })
     await page.goto('http://127.0.0.1:4173/')
@@ -124,11 +69,5 @@ test('Sổ tạm • ghi nhanh, chuyển ví, ngân sách và xuất đúng kỳ
     await button('Tắt thu chi').click()
     await expect(button('Bật thu chi')).toBeVisible()
     await expect(page.locator('.wallets')).toHaveCount(0)
-  } finally {
-    await page.unrouteAll({ behavior: 'wait' })
-    const exit = once(server, 'exit')
-    if (server.kill()) await exit
-    unlinkSync(file)
-    rmdirSync(folder)
-  }
+  })
 })

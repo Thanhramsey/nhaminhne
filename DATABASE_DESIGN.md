@@ -72,3 +72,27 @@ Một finance_book là sổ cá nhân hoặc sổ hộ. Hai FK owner_user_id, ho
 - transfer và received cùng số tiền, ngày, UUID transfer_group_id. Khóa duy nhất theo nhóm và loại. Chỉ hiển thị và xuất bên chuyển kèm ví nhận. Ghi, sửa, xóa hai dòng trong một transaction sau khi khóa quyền và sổ. Mỗi request_id tạo khoản là duy nhất trong sổ, version tăng khi sửa.
 - Index (book_id, occurred_on, id) cho báo cáo và phân trang 20 khoản. Ngân sách duy nhất theo sổ và ngày đầu tháng. Lịch lặp giữ starts_on làm mốc, tiến next_on cùng transaction với lần ghi. Mỗi đợt xử lý tối đa 50 lịch và 100 khoản. next_on null là đã dừng.
 - finance_audits chỉ chứa sổ, người thao tác, mã hành động, ID liên quan nếu có và thời điểm. Không sao chép nội dung tài chính.
+
+## M5 · Migration 000007
+```mermaid
+erDiagram
+ family_groups ||--o{ family_delegates : permits
+ households ||--o{ family_delegates : represented
+ family_groups ||--o{ plans : hosts
+ plans ||--o{ plan_options : proposes
+ plan_options ||--o{ plan_votes : receives
+ plans ||--o{ plan_participants : attends
+ plans ||--o{ checklist_items : prepares
+ family_groups ||--o{ expense_groups : contains
+ plans o|--o{ expense_groups : links
+ expense_groups ||--o{ expense_group_members : selects
+ expense_groups ||--o{ shared_expenses : records
+ shared_expenses ||--|{ expense_allocations : splits
+ expense_group_members ||--o{ expense_allocations : owes
+ expense_groups ||--o{ settlements : reconciles
+```
+- Kèo thuộc một family_group_id. Ngày và giờ hẹn là ngày dân sự và HH:mm Việt Nam. Một danh sách việc gắn trực tiếp mỗi kèo. Khóa (plan_id, user_id) giới hạn một phiếu và một phản hồi tham dự. FK ghép giữ phương án bình chọn trong đúng kèo. Chốt khi khóa kèo và kiểm tra option cùng plan.
+- Nhóm chi liên kết tùy chọn theo (family_group_id, plan_id). Mỗi phần gắn với một user_id, có thể kèm household_id được chủ hộ công bố. Dùng nhãn tại lúc tạo nhóm. Không gắn với sổ tài chính, không suy ra tư cách thành viên khác của hộ. Mỗi tài khoản và mỗi hộ chỉ có một phần trong nhóm.
+- FK ghép chặn ghi người trả, người hưởng, hai bên đối chiếu hoặc phân bổ sang nhóm khác. Mỗi khoản có 1–100 người hưởng. Số nguyên VND tối đa 12 chữ số. Nhóm tối đa 1.000 khoản tính cả khoản hủy. Với tỷ lệ, 10000 đơn vị là 100%. Với trọng số, mỗi phần 1–1.000.000. Tính thương nguyên, chia từng đồng còn lại theo phần dư giảm dần, hòa thì user_id tăng dần. Chia theo số tiền phải đúng tổng.
+- Số dư bằng tiền đã ứng trừ phần hưởng cộng tiền đã trả được xác nhận trừ tiền đã nhận. Số dương cần nhận, số âm cần trả. Ghép lần lượt theo user_id tăng dần với số nhỏ hơn của hai bên. Người đang chờ đối chiếu hoặc không còn quyền ghi được loại tạm khỏi đề xuất. Không xóa số dư lịch sử.
+- Khóa dòng nhóm khi tính và ghi trong transaction, khóa duy nhất (expense_group_id, request_id) cho từng loại tạo khoản và báo đã trả. pending chỉ chuyển một lần sang received, rejected hoặc cancelled. voided_at lưu thời điểm hủy chi. Nhật ký dùng audit_logs có actor_id, family_group_id, action, subject_id, thời điểm.

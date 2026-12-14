@@ -28,3 +28,9 @@
 - Dùng sổ thử riêng, thử mặc định tắt và bật theo từng hộ hoặc cá nhân. Xác nhận Đại gia đình không có sổ và trang chủ không hiện số dư. Kiểm tra member, viewer và thu hồi quyền.
 - Tạo hai ví 100.000đ mỗi ví. Chi 35.000đ từ A, chuyển 5.000đ sang B. Kỳ báo cáo chỉ có 35.000đ chi, số dư lần lượt 60.000đ và 105.000đ. Ngân sách 50.000đ còn 15.000đ. Thử chỉnh và xóa, từ chối sửa với version cũ.
 - Thử ngày 31 qua tháng 2, đồng bộ hai lần, dừng lịch. Lọc một kỳ, tải CSV và XLSX, đối chiếu đúng một dòng cho chuyển ví, không có sổ khác. Kiểm tra chuỗi giống công thức. Tắt sổ, kiểm tra quyền truy cập bị chặn và không mất giao dịch đã ghi.
+
+## M5
+- Tạo kèo và hai phương án. Đổi phiếu rồi gửi lại, xác nhận chỉ có một phiếu. Chốt rồi thử đổi. Kiểm tra tham dự, danh sách việc và liên kết nhóm chi. Thử option hoặc task của kèo khác.
+- Với người dùng giả có quyền ghi, thử chia 101 đồng cho ba người, kết quả 34, 34, 33 theo thứ tự ID tăng. Thử 25% và 75%, trọng số, số tiền cố định và từ chối tổng sai.
+- Ba chủ hộ cùng chủ động công bố tên hộ. A trả 3.000.000đ, B trả 2.100.000đ, C trả 1.200.000đ chia đều. Chỉ C cần trả A 900.000đ. C báo đã trả, B và C không được xác nhận nhận thay A. A xác nhận một lần thì cả ba cân bằng. Thử gửi lặp, từ chối hoặc rút yêu cầu, kiểm tra nhật ký và số dư.
+- Thử chủ đại gia đình ngoài nhóm chi, viewer, thành viên đã gỡ và ID của đại gia đình khác. Kiểm tra không phát sinh giao dịch hoặc số dư M4.

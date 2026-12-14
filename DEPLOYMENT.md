@@ -22,3 +22,6 @@ Xác minh PHP, SSL, LiteSpeed rewrite, outbound HTTPS, giới hạn 3 GB và Cro
 
 ## M4 · Điều kiện bổ sung
 Cài OpenSpout theo composer.lock, kiểm tra PHP 8.3, dom, fileinfo, filter, libxml, xmlreader, zip và thư mục tạm có quyền ghi ngoài public. Kiểm tra quota, thời gian chạy và dọn tệp tạm còn lại sau tiến trình bị ngắt. Các lần xuất lớn giữ khóa sổ trong khi tạo tệp. Chạy migration 000006 sau khi sao lưu. Không rollback xóa bảng đã có dữ liệu. Build frontend theo lock có ECharts. Không cần cài worker cho lịch ghi sổ. Chỉ triển khai local ở mốc này.
+
+## M5
+Giữ cấu hình M4, sao lưu và chạy php artisan migrate cho migration 000007. Build lại frontend và kiểm tra bản cập nhật PWA. Không cần Cron, dịch vụ thanh toán hoặc thông tin ngân hàng. Không rollback xóa nhóm, phiếu hoặc giao dịch đã có dữ liệu.

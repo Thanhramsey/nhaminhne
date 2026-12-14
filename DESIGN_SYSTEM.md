@@ -25,3 +25,6 @@ Hộp thêm và sửa sự kiện rộng tối đa 800px. Giữ lề tối thi�
 
 ## M4 · Sổ thu chi
 Không đặt số tiền trên trang chủ. Hiển thị rõ không gian và khoảng thời gian trong sổ. Màn hình hẹp ưu tiên ví và ngân sách, thao tác ghi nhanh ở đầu. Phân biệt thu, chi và chuyển bằng tên, biểu tượng, dấu và màu. Ngày dùng DateField, danh sách dùng VSelect, nhập VND có gợi ý định dạng. Biểu đồ ECharts SVG dùng Be Vietnam Pro và kèm danh sách số tiền chính xác.
+
+## M5 · Hoạt động đại gia đình
+Hai tab Lên kèo và Chia tiền. Hiển thị tên đại gia đình, kèo hoặc nhóm hiện hành. Dùng DateField, VSelect và nút chọn có aria-pressed. Tách đề xuất khỏi lịch sử thanh toán. Luôn ghi rõ bên trả, bên nhận, trạng thái và số VND, tránh chỉ dùng màu. Trên mobile giữ 5 nút dưới và mở module qua Trang chủ hoặc Tiện ích.

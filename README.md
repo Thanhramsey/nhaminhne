@@ -57,3 +57,12 @@ Khi nâng cấp từ M3, sao lưu trước, giữ nguyên .env và APP_KEY. Ch�
 3. Chọn lặp hằng tháng cho khoản thu hoặc chi. Mở sổ với quyền ghi để tạo bù kỳ đã đến. Ngày 31 rơi vào tháng ngắn sẽ chuyển sang ngày cuối tháng rồi quay lại ngày 31 khi có. Sửa hoặc xóa một giao dịch chỉ tác động lần đó. Chọn **Dừng lặp** để dừng kỳ sau.
 4. Chọn khoảng ngày và bấm **Áp dụng**. Số dư ví tính toàn bộ lịch sử. Ngân sách áp dụng cho cả tháng của ngày kết thúc. Chủ sổ xuất CSV UTF-8 hoặc XLSX cho toàn bộ kỳ đang áp dụng. Giữ tệp tải về ở nơi riêng tư.
 5. **Tắt thu chi** giữ dữ liệu và dừng các lịch lặp. Bật lại không tự khởi động các lịch cũ. Không đồng bộ giao dịch khi ngoại tuyến. [Quyền và giới hạn](docs/SECURITY.md) · [API](docs/API.md).
+
+## M5 · Lên kèo và chia tiền
+Từ M4, sao lưu rồi chạy `php artisan migrate` ở backend, giữ nguyên .env và dữ liệu. Không thêm thư viện. Build lại frontend bằng `npm.cmd run build`. Chọn **Đại gia đình**, mở **Lên kèo & chia tiền** ở Trang chủ hoặc Tiện ích. Trên máy tính có mục **Lên kèo** ở thanh bên.
+
+1. **Lên kèo** → **Tạo kèo**. Đề xuất ngày, giờ Việt Nam và địa điểm. Mỗi người có quyền ghi được đổi một phiếu đến khi người tạo hoặc chủ đại gia đình chốt. Chọn tình trạng tham dự và đánh dấu việc cần chuẩn bị. Bấm **Làm mới** để tải thay đổi từ người khác.
+2. **Chia tiền** → **Tạo nhóm chi**, hoặc **Tạo nhóm chi cho kèo**. Chọn mình và ít nhất một thành viên khác có quyền ghi. Nếu muốn đại diện hộ, trước khi tạo nhóm, chủ hộ mở **Đại diện hộ khi chia tiền** trong tab Chia tiền và chủ động chia sẻ tên hộ. Chọn một phần cho mỗi tài khoản. Danh sách nhóm cố định sau khi tạo.
+3. **Thêm khoản chi**, chọn người đã trả và những người hưởng. Chia đều, theo phần trăm, số tiền hoặc trọng số. Nếu ghi sai, mở **Xem phần chia** để hủy rồi ghi lại. Lịch sử vẫn được giữ.
+4. Sau khi thực sự thanh toán bên ngoài, người trả chọn **Tôi đã trả** theo đề xuất. Người nhận kiểm tra rồi chọn **Đã nhận đủ** hoặc **Chưa nhận**. Người trả có thể rút yêu cầu còn chờ. Chỉ khoản được xác nhận đã nhận mới thay đổi số dư. Không thực hiện chuyển tiền, không tự động đối soát hay đọc ví riêng.
+5. Phần thử M5 dùng **hai tài khoản giả trên cùng một SQLite tạm** và máy chủ PHP chạy riêng. Chạy bộ E2E sau khi build, với PHP CLI trên PATH. Xem [API](docs/API.md) và [nghiệm thu](docs/UAT.md).

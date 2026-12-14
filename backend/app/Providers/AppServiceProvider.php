@@ -12,6 +12,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('manage-space', fn ($user, string $role) => $role === 'owner');
         Gate::define('write-finance', fn ($user, string $role, ?int $creator = null) => $role === 'owner' || ($role === 'member' && ($creator === null || $creator === $user->id)));
+        Gate::define('participate', fn ($user, string $role) => in_array($role, ['member', 'owner'], true));
         Gate::define('write-event', fn ($user, string $role, ?int $creator = null) => $role === 'owner' || ($role === 'member' && (! $creator || $creator === $user->id)));
         Sanctum::getAccessTokenFromRequestUsing(fn () => null);
     }

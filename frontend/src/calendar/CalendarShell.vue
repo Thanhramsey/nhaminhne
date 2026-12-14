@@ -3,6 +3,7 @@ import { VDialog } from 'vuetify/components'
 import DateField from './DateField.vue'
 import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
 import {
+  mdiCalendarMultipleCheck,
   mdiWalletOutline,
   mdiHomeHeart,
   mdiMenu,
@@ -58,10 +59,14 @@ function toggleSidebar() {
   collapsed.value = !collapsed.value
   localStorage.setItem('nhaminh.sidebar', collapsed.value ? 'compact' : 'full')
 }
+const ActivitiesView = defineAsyncComponent(
+  () => import('../activities/ActivitiesView.vue'),
+)
 const BookView = defineAsyncComponent(() => import('../finance/BookView.vue'))
 const titles: Record<string, string> = {
   inbox: 'Thông báo',
   finance: 'Thu chi',
+  activities: 'Lên kèo & chia tiền',
   home: 'Trang chủ',
   month: 'Lịch gia đình',
   tools: 'Tiện ích',
@@ -111,7 +116,7 @@ const nav = computed(() => [
   ['month', 'Lịch', mdiCalendarMonthOutline],
   ['add', 'Thêm nhanh', mdiPlusCircle],
   ...(active.value.type === 'family_group'
-    ? []
+    ? [['activities', 'Lên kèo', mdiCalendarMultipleCheck]]
     : [['finance', 'Thu chi', mdiWalletOutline]]),
   ['tools', 'Tiện ích', mdiSwapHorizontal],
   ['account', 'Cá nhân', mdiAccountGroupOutline],
@@ -214,7 +219,7 @@ function go(key: string) {
       <button
         v-for="[key, name, icon] in nav"
         :key="key"
-        :class="{ bookLink: key === 'finance' }"
+        :class="{ bookLink: key === 'finance' || key === 'activities' }"
         :title="name"
         :aria-label="name"
         :aria-current="key === tab ? 'page' : undefined"
@@ -398,6 +403,13 @@ function go(key: string) {
             <section class="shortcuts">
               <h2>Truy cập nhanh</h2>
               <button
+                v-if="active.type === 'family_group'"
+                @click="go('activities')"
+              >
+                <v-icon :icon="mdiCalendarMultipleCheck" />Lên kèo &amp; chia
+                tiền<v-icon :icon="mdiChevronRight" />
+              </button>
+              <button
                 v-if="active.type !== 'family_group'"
                 @click="go('finance')"
               >
@@ -417,6 +429,9 @@ function go(key: string) {
           </div>
         </div>
       </template>
+      <ActivitiesView
+        v-else-if="tab === 'activities' && active.type === 'family_group'"
+      />
       <BookView
         v-else-if="tab === 'finance' && active.type !== 'family_group'"
         :space="label"
@@ -545,6 +560,15 @@ function go(key: string) {
           variant="tonal"
           @click="go('finance')"
           >Sổ thu chi</v-btn
+        >
+        <v-btn
+          class="mb-4"
+          v-if="active.type === 'family_group'"
+          :prepend-icon="mdiCalendarMultipleCheck"
+          color="primary"
+          variant="tonal"
+          @click="go('activities')"
+          >Lên kèo &amp; chia tiền</v-btn
         >
         <h2>Đổi ngày âm dương</h2>
         <DateField v-model="selected" label="Ngày dương lịch" />

@@ -60,3 +60,26 @@ Sanctum session, CSRF khi ghi. scope chỉ nhận personal hoặc household. spa
 | GET export/csv hoặc export/xlsx | from và to như GET, giới hạn 10 yêu cầu/phút | Tệp toàn kỳ, không giới hạn ở trang đang xem |
 
 Số tiền tối đa 999999999999 đồng. Ngày giao dịch từ 01/01/2000 đến hôm nay UTC+7. 401 hoặc 419 khi phiên không hợp lệ, 403 khi thiếu quyền, 404 khi ngoài phạm vi hoặc sổ tắt, 409 khi trùng tên cùng loại, UUID hoặc version cũ, 422 khi dữ liệu sai, 429 khi quá giới hạn, 503 khi lỗi truy vấn. Khi mất phản hồi hãy kiểm tra lại sổ trước khi gửi khoản mới.
+
+## M5 · /api/v1/families/{family}
+Session Sanctum và CSRF khi ghi. Kiểm tra membership hiện hành của đại gia đình và kiểm tra riêng thành viên nhóm chi. Viewer chỉ đọc trong phạm vi được phép. Phản hồi private, no-store. POST tạo kèo và nhóm trả 201 với id. Các thao tác ghi khác trả 204.
+
+| Phương thức và đường dẫn tương đối | Dữ liệu và kết quả |
+|---|---|
+| GET activities | people gồm người có quyền ghi và tên hộ họ chọn đại diện nếu có, plans gồm các kèo, groups chỉ gồm nhóm chi của mình |
+| PUT delegate | household_id là hộ mình làm chủ hoặc null để ngừng chia sẻ |
+| POST plans | title tối đa 100 ký tự |
+| GET plans/{plan} | plan, options và số phiếu, vote hiện tại, participants, tasks |
+| POST plans/{plan}/options | day dạng YYYY-MM-DD từ 2000–2099, hour dạng HH:mm, place tối đa 120 ký tự |
+| PUT plans/{plan}/vote hoặc choose | option_id. vote đổi phiếu của chính mình, choose dành cho chủ đại gia đình hoặc người tạo, kết thúc bình chọn |
+| PUT plans/{plan}/attendance | status là yes, maybe hoặc no |
+| POST plans/{plan}/tasks | title tối đa 120 ký tự |
+| PUT plans/{plan}/tasks/{item} | done là boolean |
+| POST expense-groups | title, plan_id tùy chọn, members gồm 2–100 phần có user_id và household_id tùy chọn đã được công bố. Phải gồm người tạo |
+| GET expense-groups/{group} | creator, members và balance, expenses kèm shares, total, settlements và suggestions |
+| POST expense-groups/{group}/expenses | request_id UUID mới, title, payer_id, amount VND nguyên dương, method là equal, percent, fixed hoặc weight, shares gồm user_id và units nguyên dương. equal dùng 1, percent cộng thành 10000, fixed cộng thành amount |
+| DELETE expense-groups/{group}/expenses/{item} | Người ghi hoặc người tạo nhóm hủy khoản, giữ lịch sử |
+| POST expense-groups/{group}/settlements | request_id UUID mới, recipient_id, amount đúng đề xuất hiện tại. Tài khoản gửi phải là bên trả |
+| PUT expense-groups/{group}/settlements/{item} | status received hoặc rejected do người nhận, cancelled do người trả, chỉ áp dụng lúc pending |
+
+401 hoặc 419 khi phiên lỗi, 403 khi thiếu quyền, 404 khi sai phạm vi hoặc ID, 409 khi trùng yêu cầu, đã chốt hoặc số dư đã thay đổi, 422 nếu sai tỷ lệ, số tiền, thành phần hoặc đầu vào, 503 khi truy vấn lỗi. Không truyền ID ví M4.

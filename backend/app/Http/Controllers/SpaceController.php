@@ -50,7 +50,10 @@ class SpaceController
                 $query->update($data + ['updated_at' => now()]);
                 $action = 'role:'.$data['role'];
             }
-            $type->audit($id,$action,$user);
+            if ($type === Space::Family && in_array($action, ['remove', 'role:viewer'], true)) {
+                DB::table('family_delegates')->where('family_group_id', $id)->where('user_id', $user)->delete();
+            }
+            $type->audit($id, $action, $user);
 
             return response()->noContent();
         });
