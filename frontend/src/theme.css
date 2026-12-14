@@ -1,0 +1,11 @@
+html,body,.v-application,.v-overlay-container,input,button,textarea,select,.v-application *,.v-overlay-container * {font-family:'Be Vietnam Pro',sans-serif!important}
+.v-btn {text-transform:none!important;letter-spacing:0!important;min-height:46px;font-weight:600!important}
+.v-application__wrap{background:radial-gradient(ellipse at top left,#d9f1df,transparent 54%),#fff8ed}
+main{width:min(100% - 32px,760px);margin:clamp(24px,6vh,90px) auto}
+header{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+.mark{background:#164e43;color:#ffe3a6;padding:12px;border-radius:20px}
+h1{font-size:clamp(23px,5vw,34px);letter-spacing:-1px}
+p{line-height:1.65}
+section{background:white;border:1px solid #164e431a;padding:clamp(18px,4vw,32px);border-radius:26px;box-shadow:0 14px 48px #164e430a;margin-bottom:18px}
+h2{font-size:21px;margin-bottom:12px}
+.v-field{border-radius:14px!important}

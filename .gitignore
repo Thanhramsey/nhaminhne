@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+*.sql*
+*.bak
+*.zip
+test-results/
+playwright-report/
+.local/
+*.tsbuildinfo
