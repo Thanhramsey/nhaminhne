@@ -6,7 +6,18 @@ erDiagram
  users ||--o{ family_group_members : joins
  family_groups ||--o{ family_group_members : contains
  users o|--o{ sessions : opens
+ users ||--o{ invitations : creates
+ users ||--o{ audit_logs : acts
+ households o|--o{ invitations : targets
+ family_groups o|--o{ invitations : targets
+ households o|--o{ audit_logs : scopes
+ family_groups o|--o{ audit_logs : scopes
+ households o|--o{ users : active_household
+ family_groups o|--o{ users : active_family_group
 ```
 MySQL InnoDB utf8mb4. Khóa chính ghép user_id và household_id hoặc family_group_id loại trừ membership trùng. FK xóa liên kết khi xóa cha. Session tham chiếu logic, không dùng làm quyền. Mỗi nhóm có owner độc lập, member thao tác theo policy, viewer chỉ xem. Không có quyền xuyên hộ, kể cả owner đại gia đình. Cá nhân suy ra từ user đăng nhập.
 
 Ở các module mới chỉ một trong owner_user_id, household_id, family_group_id có giá trị, kiểm tra cả DB và request. Tách phạm vi trước tìm kiếm, thống kê, phân trang, export và tải file. Thêm index theo phạm vi và ngày. Timestamp UTC, hiển thị Asia/Ho_Chi_Minh, sự kiện cả ngày dùng DATE. Chưa có bảng tài chính.
+
+## M1 • Quản lý truy cập
+Hai FK active_household_id và active_family_group_id trên users lưu tùy chọn chung cho các thiết bị. CHECK cho phép tối đa một giá trị. Cả hai null là cá nhân. Luôn đối chiếu membership, tự về cá nhân nếu không còn quyền. Mỗi invitation và audit_log phải có đúng một FK không gian (CHECK trên MySQL). Audit chỉ ghi người thao tác, hành động, ID liên quan, phạm vi và thời điểm. Token ngẫu nhiên 32 byte chỉ lưu SHA-256 có unique index. Nhận lời mời trong transaction có khóa dòng và đánh dấu used_at. Không tự cấp quyền hộ qua nhóm, không có quyền đọc tổng hợp cho quản trị kỹ thuật.

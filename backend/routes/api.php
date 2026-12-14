@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\SpaceController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -7,4 +10,22 @@ Route::get('v1/health', function () {
     DB::select('SELECT 1');
 
     return ['status' => 'ok'];
+});
+
+Route::prefix('v1')->middleware('web')->group(function () {
+    Route::post('login', [AccountController::class, 'login'])->middleware('throttle:8,1');
+    Route::post('invitations/accept', [InvitationController::class, 'accept'])->middleware('throttle:12,1');
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('me', [AccountController::class, 'me']);
+        Route::post('logout', [AccountController::class, 'logout']);
+        Route::put('me/password', [AccountController::class, 'password'])->middleware('throttle:6,1');
+        Route::put('me/space', [AccountController::class, 'select']);
+        Route::prefix('spaces/{type}')->where(['id' => '[1-9][0-9]*', 'user' => '[1-9][0-9]*', 'invite' => '[1-9][0-9]*'])->group(function () {
+            Route::post('/', [SpaceController::class, 'create']);
+            Route::get('{id}', [SpaceController::class, 'show']);
+            Route::match(['patch', 'delete'], '{id}/members/{user}', [SpaceController::class, 'change']);
+            Route::post('{id}/invitations', [InvitationController::class, 'create']);
+            Route::delete('{id}/invitations/{invite}', [InvitationController::class, 'revoke']);
+        });
+    });
 });

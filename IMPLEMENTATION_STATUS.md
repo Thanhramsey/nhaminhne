@@ -1,9 +1,18 @@
 # Tiến độ Nhà Mình Nè!
 14/12/2026 • Đã đọc kế hoạch 1.1. Ban đầu chỉ có PROJECT_PLAN.md, chưa có Git, chưa có DB cùng tiền tố.
 Laragon đang chạy Apache 2.4.66 và MySQL 8.4.3 cổng 3306. PHP CLI 8.3.30 (pdo_mysql, mbstring, openssl, intl, zip), Composer 2.9.4 từ bin Laragon, không có trên PATH mặc định. Node 24.14.0, npm 11.9, Git 2.53.
-M0 đang thực hiện. Chọn Laravel 13, SPA tách thư mục cùng origin qua proxy. Tạo mới nhaminh_local. Tách bảng membership ngay M0, M1 bổ sung policy, lời mời và tùy chọn.
+M0 và M1 đạt nghiệm thu local. Chọn Laravel 13, SPA tách thư mục cùng origin qua proxy. Tạo mới nhaminh_local. Tách bảng membership ngay M0, M1 bổ sung policy, lời mời và tùy chọn.
 ## M0 • Đã nghiệm thu
 - File mới ở gốc gồm README, AGENTS, DESIGN_SYSTEM, DATABASE_DESIGN, DEPLOYMENT, .htaccess, .gitignore, docs/*.md. backend Laravel 13.46, migration create_spaces, DatabaseSeeder, routes/api, FoundationTest. frontend gồm src, e2e, cấu hình Vite/TS/ESLint, lock và license font.
 - MySQL migrate --seed thành công (4 migration, 3 user, 3 hộ, 1 nhóm). GET qua Vite và trực tiếp đều ok. Apache localhost/nhaminh/PROJECT_PLAN.md trả 403.
 - php artisan test 1 test 6 assertions, Pint, ESLint, vue-tsc, Vitest 1, Vite build và Playwright Chrome 360/1366px 2/2 đạt. Lần đầu gọi artisan trước khi Composer hoàn tất thiếu autoload, đã chạy lại thành công.
 - JS 724 kB cảnh báo kích thước, tối ưu import ở M1. Chưa kiểm thử host hay thiết bị thật. Tiếp theo M1 xác thực và quyền.
+
+## M1 • Đã nghiệm thu local
+- M0 commit 1692eb9. M1 thêm backend/app/Spaces/Space.php, AccountController, SpaceController, InvitationController, Gate trong AppServiceProvider, middleware bootstrap, routes/api, Sanctum 4.5 và lock, migration create_access_controls, AccessTest, OnboardingTest và bảo vệ TestCase. Frontend thay Home, theme, main, thêm src/account, e2e/access, cập nhật cấu hình, format và lock. Cập nhật README, DATABASE_DESIGN, docs/API, SECURITY, UAT.
+- Xác thực cookie cùng origin, đổi mật khẩu, chọn không gian, tạo nhóm/hộ, phân quyền và audit. Mã mời dùng một lần trong 48 giờ, nhập thủ công. Đích có tài khoản phải đăng nhập đúng email. Không xác minh hộp thư qua SMTP. Không đăng ký công khai. Settings gồm mật khẩu và không gian mặc định theo tài khoản.
+- MySQL 8.4.3 có 5 migration đã chạy, 15 bảng InnoDB utf8mb4. Thử CHECK trong transaction từ chối cả thiếu và thừa phạm vi, chấp nhận một nhóm, rollback còn 0 dòng thử. Apache trả 403 cho .env và .local/demo.txt. POST login thiếu CSRF trả 419.
+- php artisan test 7/7 với 79 assertions (SQLite memory). Phủ quyền chéo, owner/viewer, mời người mới và tài khoản hiện có, hết hạn, thu hồi, dùng lại, giới hạn đăng nhập, mật khẩu. Pint --test, composer validate, ESLint 10, vue-tsc, Vitest 2/2, Vite build 410,48 kB JS và npm audit đạt. Playwright Chrome với MySQL thật 4/4 ở 360 và 1366px, kiểm tra đăng nhập, ID hộ khác, chọn và tải lại, thoát rồi 401. Cài sạch từ Git index trong thư mục tạm, composer install và PHPUnit đạt, npm ci và build đạt trước khi nâng ESLint 9 lên 10 do cảnh báo hết hỗ trợ. Đã chạy lại kiểm thử frontend với ESLint 10.
+- Đã sửa lỗi guard giữ trạng thái giữa các request test, lỗi 500 khi khách gọi /me thiếu Accept và lỗi biên dịch handler Vue sau format. Không còn test thất bại. Cảnh báo màu terminal không ảnh hưởng kết quả.
+- Local dùng artisan serve và Vite proxy, chưa thử vhost riêng, InfinityFree, AZDIGI, Android/iOS hoặc UAT gia đình. Kiểm thử lời mời ở API, chưa E2E trọn luồng mời. Chưa có file, export hoặc tài chính để test quyền các module đó. Mật khẩu seed lần đầu ở .local/demo.txt chỉ trên máy, Git bỏ qua. Không triển khai production.
+- Tiếp theo M2 kiểm chứng thư viện âm lịch Việt UTC+7, làm shell, lịch, sự kiện và nhắc việc. M2b xem ngày và tử vi theo 8.1 sau khi M2 đạt. M3 PWA, inbox, scheduler và push chưa thực hiện.

@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Spaces\Space;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class AccountController
+{
+    public function login(Request $r)
+    {
+        $credentials = $r->validate(['email' => 'required|email|max:255', 'password' => 'required|string|max:255']);
+        abort_if(Auth::guard('web')->check(), 409);
+        abort_unless(Auth::guard('web')->attempt($credentials), 401, 'Email hoặc mật khẩu chưa đúng.');
+        $r->session()->regenerate();
+
+        return $this->me($r);
+    }
+
+    public function logout(Request $r)
+    {
+        Auth::guard('web')->logout();
+        $r->session()->invalidate();
+        $r->session()->regenerateToken();
+
+        return response()->noContent();
+    }
+
+    public function password(Request $r)
+    {
+        $data = $r->validate(['current_password' => 'required|current_password:web', 'password' => 'required|string|min:12|max:72|confirmed|different:current_password']);
+        $r->user()->update(['password' => $data['password']]);
+        $r->session()->regenerate(true);
+        DB::table('sessions')->where('user_id', $r->user()->id)->delete();
+
+        return response()->noContent();
+    }
+
+    public function me(Request $r)
+    {
+        $user = $r->user();
+        $personal = ['type' => 'personal', 'id' => $user->id, 'name' => $user->name, 'role' => 'owner'];
+        $spaces = collect([$personal]);
+        $active = $personal;
+        foreach (Space::cases() as $type) {
+            $rows = $type->forUser($user);
+            $spaces = $spaces->concat($rows);
+            $selected = $rows->firstWhere('id', $user->{'active_'.$type->key()});
+            if ($selected) {
+                $active = $selected;
+            }
+        }
+
+        return ['user' => $user->only('id', 'name', 'email'), 'spaces' => $spaces, 'active' => $active];
+    }
+
+    public function select(Request $r)
+    {
+        $data = $r->validate(['type' => ['required', Rule::in(['personal', 'household', 'family_group'])], 'id' => 'required|integer|min:1']);
+        $user = $r->user();
+        $type = Space::tryFrom($data['type']);
+        if ($type) {
+            $type->check($data['id']);
+        } else {
+            abort_unless($user->id === (int) $data['id'], 404);
+        }
+        foreach (Space::cases() as $space) {
+            $user->{'active_'.$space->key()} = $space === $type ? $data['id'] : null;
+        }
+        $user->save();
+
+        return $this->me($r);
+    }
+}
