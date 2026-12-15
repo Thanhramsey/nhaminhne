@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VDialog } from 'vuetify/components'
 import DateField from './DateField.vue'
+import CalendarFacts from './almanac/CalendarFacts.vue'
 import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
 import {
   mdiCalendarMultipleCheck,
@@ -45,8 +46,10 @@ import {
 } from './dates'
 import { useEvents, repeats, type Item } from './events'
 import Editor from './Editor.vue'
-import DayView from './almanac/DayView.vue'
-import ZodiacView from './almanac/ZodiacView.vue'
+const DayView = defineAsyncComponent(() => import('./almanac/DayView.vue'))
+const ZodiacView = defineAsyncComponent(
+  () => import('./almanac/ZodiacView.vue'),
+)
 import './almanac/almanac.css'
 const views = { month: 'Lịch âm dương', day: 'Xem ngày', zodiac: 'Xem tử vi' }
 const view = ref<keyof typeof views>('month')
@@ -661,6 +664,10 @@ function go(key: string) {
           <h2>{{ viDate(selected) }}</h2>
           <p>Âm lịch · {{ lunarLabel(selected) }}</p>
           <strong class="festival-label">{{ holiday(selected) }}</strong>
+          <details class="calendar-knowledge">
+            <summary>🌙 Tháng âm và ngày lễ sắp tới</summary>
+            <CalendarFacts :date="selected" @pick="pick" />
+          </details>
           <v-btn
             v-if="writable"
             block

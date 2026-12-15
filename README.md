@@ -143,3 +143,6 @@ Desktop có nhóm Hằng ngày, Tài chính, Gia đình & nhà cửa, Kế hoạ
 
 ## Quản lý trả góp
 Cá nhân/Hộ → Tài chính → Trả góp, hoặc Tiện ích → 💳 Quản lý trả góp. Bật Thu chi trước, thêm món và lịch tháng, tích từng kỳ đã đóng, chọn ngày thực đóng; mở Lịch các kỳ để ghi tháng cũ hoặc bỏ tích ghi nhầm. Theo dõi đã đóng/còn lại, kỳ quá hạn, tổng nghĩa vụ tháng và thực đóng theo ngày. VND nguyên, phần lẻ điều chỉnh kỳ cuối; không cộng tháng ngoài hợp đồng. Form rộng, ngày/select Vuetify. Không tự đổi ví hoặc nhập dữ liệu sheet thật. Hướng dẫn/quyền/giới hạn tại [docs/INSTALLMENTS.md](docs/INSTALLMENTS.md); migration 000024. Chưa hỗ trợ đóng một phần kỳ hay import sheet.
+
+## Nội dung lịch và tử vi chi tiết
+Lịch → Xem ngày có thông tin tháng âm, lễ sắp tới, ý nghĩa tiết khí và nạp âm ngày. Chi tiết lịch tháng có mục mở rộng kiến thức. Xem tử vi có Can Chi/nạp âm năm sinh và năm xem, tuổi mụ, tam hợp/lục hợp/lục xung và các mốc chu kỳ. Năm nhập không lưu; không có dự đoán vận hạn hoặc lá số đầy đủ. Các câu hỏi nhìn lại năm được ghi nhãn riêng. Nguồn/phương pháp/giới hạn ở docs/ALMANAC.md.

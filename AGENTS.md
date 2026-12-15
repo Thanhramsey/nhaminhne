@@ -37,3 +37,6 @@
 
 ## Quản lý trả góp
 Đi qua Book cá nhân/hộ đang bật, không cho đại gia đình. Owner quản lý toàn sổ, member chỉ khoản mình tạo, viewer chỉ đọc. InstallmentSchedule sinh lịch VND nguyên, neo ngày gốc và dồn phần lẻ kỳ cuối. Không nhận amount/book/creator từ client khi tích. Khóa sổ/hợp đồng/kỳ, version + request_id UUID; bỏ tích giữ lịch sử. Có lịch sử thì bất biến lịch tiền. Tổng nghĩa vụ theo due_on khác thực đóng theo paid_on; không cộng tháng ngoài lịch, không tự đổi ví M4. FK ghép sổ/hợp đồng/kỳ; export/state/purge chỉ chủ sổ, purge đã đóng + tên + mật khẩu. Không import dữ liệu thật từ sheet. Khi sửa chạy InstallmentsTest, FinancialLifecycleTest, FinanceTest và installments.spec; giữ UI full-width, VDialog 960px, DateField/VSelect. Xem docs/INSTALLMENTS.md.
+
+## Nội dung lịch và tử vi 2.0
+Giữ tách dữ liệu lịch/quy ước dân gian/câu hỏi tự nhìn lại. Nạp âm ngày không gọi là Nhật chủ hay mệnh năm sinh; riêng con giáp không xác định nạp âm. napAm.ts lấy bảng MIT vietnamese-lunar 2.3.0, phải giữ license và kiểm đủ chu kỳ khi nâng phiên bản. Hợp/xung chỉ ghi quan hệ chi, không dự báo vận hạn hoặc chấm điểm con người. CalendarFacts dùng ngày dân sự, tháng nhuận và cận 2099, chỉ tối đa 4 lễ/60 ngày; không gọi API ngoài hoặc lưu năm sinh. Chạy calculate/knowledge/dates tests và almanac.spec/access.spec khi sửa. Xem docs/ALMANAC.md.

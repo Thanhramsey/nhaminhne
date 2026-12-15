@@ -10,11 +10,29 @@ import { max, min, plus, viDate } from '../dates'
 export function readDay(date: string, basis: MonthBasis) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < min || date > max) return null
   try {
-    const { canChi, dayStar, hours, solarTerm } = dayInfo(viDate(date), {
+    const {
+      canChi,
+      dayStar,
+      hours,
+      solarTerm,
+      napAm,
+      element,
+      compatible,
+      clash,
+    } = dayInfo(viDate(date), {
       monthBasis: basis,
       starSystem: 'hiep-ky',
     })
-    return { canChi, dayStar, hours, solarTerm }
+    return {
+      canChi,
+      dayStar,
+      hours,
+      solarTerm,
+      napAm,
+      element,
+      compatible,
+      clash,
+    }
   } catch {
     return null
   }

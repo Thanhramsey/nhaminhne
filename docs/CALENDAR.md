@@ -14,3 +14,6 @@ Dùng Tiện ích để đổi hai chiều. Chọn Mở ngày âm, sau đó Thê
 - Một lần, ngày, tuần, tháng dương, năm dương hoặc năm âm. Lặp tháng và năm bám ngày gốc, không trôi từ 31 xuống 28 trong các tháng tiếp theo. Ngày thiếu có thể bỏ qua hoặc dùng cuối tháng. Lặp năm âm chọn thường, nhuận hoặc cả hai. Nếu chọn chỉ nhuận, các năm thiếu tháng nhuận tương ứng không sinh lần lặp. Ngày bắt đầu là cận dưới.
 - Một mốc nhắc cho mỗi lần, tắt hoặc trước 0–30 ngày. Trang chủ tải lịch khi mở, quay về hoặc đổi ngày tại Việt Nam. Hiện sự kiện từ hôm nay tới 30 ngày sau, nhắc đến hạn và việc chưa xong có ngày diễn ra trong 7 ngày qua. Để mai hoãn tới ngày kế theo giờ Việt Nam, tối đa 30 ngày sau sự kiện. Hoàn thành và mở lại theo từng người và từng lần. Sửa ngày, chu kỳ hay cấu hình nhắc đặt lại trạng thái cả chuỗi sau xác nhận. Xóa áp dụng cho cả chuỗi.
 - Tính theo cửa sổ hữu hạn khi đọc, không cần Cron. Chưa có giờ hẹn cụ thể hoặc sửa ngoại lệ từng lần. Xem [M3](../DEPLOYMENT.md) để vận hành hộp thông báo và PWA.
+
+## Chi tiết kiến thức lịch
+Mục “Tháng âm và ngày lễ sắp tới” trong chi tiết ngày mở thêm CalendarFacts; mặc định gọn để không đẩy sự kiện xuống. Xem ngày hiển thị nội dung này đầy đủ. Giữ khoảng 2000–2099 và UTC+7, không đổi recurrence, nhắc việc hoặc API. Xem ALMANAC.md bản nội dung 2.0.

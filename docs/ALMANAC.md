@@ -24,3 +24,17 @@ culture.ts chứa ghi chú biểu tượng viết riêng, tham khảo [Báo Tin 
 - [Lịch ngày 17/02/2026](https://amlich.edu.vn/lich-am/2026-02-17) và [bảng giờ đối chiếu](https://huyenhoc.vn/lich-am/2026-02-17/) cho ngày Nhâm Tuất, tháng Canh Dần, năm Bính Ngọ. Tư Mệnh, giờ hoàng đạo Dần, Thìn, Tỵ, Thân, Dậu, Hợi.
 - [Niên giám thiên văn Hồng Kông 2026, tháng 2](https://www.hko.gov.hk/tc/gts/astron2026/files/HKO_almanac_2026.pdf#page=7) dùng riêng để so ngày tiết khí sau khi trừ một giờ từ UTC+8. Lập Xuân 04/02 và Vũ Thủy 18/02 theo giờ Việt Nam. Không dùng bảng âm lịch nước khác thay lịch Việt.
 - Test tự động trong frontend/src/calendar/almanac/calculate.test.ts, frontend/e2e/access.spec.ts và backend/tests/Feature/CalendarBasisTest.php. Các mẫu xác nhận cách triển khai theo quy ước đã chọn, không chứng minh hiệu quả tâm linh.
+
+## Bổ sung nội dung 2.0 · 15/12/2026
+Không thay thuật toán đổi lịch hoặc phân loại hoàng/hắc đạo. Xem ngày bổ sung nạp âm/hành của ngày, nhóm địa chi từ dayInfo.compatible/clash; đây là nạp âm ngày, không gọi là Nhật chủ hoặc mệnh năm sinh. Giải thích ngắn đủ 24 tiết, còn bao nhiêu ngày tới tiết kế tiếp (ước tính của thư viện). Tên tiết là tên mùa truyền thống, không dự báo thời tiết nơi ở.
+
+CalendarFacts dùng chung cho Xem ngày và mục mở rộng của chi tiết lịch: ngày đầu/cuối và số ngày 29/30 của tháng âm, cờ nhuận, số ngày còn lại; tối đa 4 ngày lễ trong 60 ngày từ ngày đang chọn và không vượt 2099. Chỉ danh mục lễ phổ biến hiện có, không lịch nghỉ bù. Mở mục mở rộng không gọi API mới, chọn lễ dùng luồng chọn ngày cũ.
+
+Xem tử vi có bảng thông tin năm sinh/năm xem: Can Chi, thiên can, nạp âm, tuổi mụ nếu năm xem không trước năm sinh. Tuổi mụ = năm xem − năm sinh âm + 1, khác tuổi đủ theo sinh nhật. Chọn riêng con giáp không suy ra nạp âm; cần năm sinh cụ thể. Hiện tam hợp/lục hợp/lục xung, đối chiếu hai chi theo đúng một quy ước, không chấm điểm hoặc kết luận quan hệ giữa con người. Tối đa 5 năm cùng con giáp từ năm xem, cách nhau 12 năm, không vượt 2099.
+
+Bảng 60 nạp âm sao từ constants.js của vietnamese-lunar 2.3.0, giữ đầy đủ MIT/copyright trong napAm.ts; quy tắc hợp/xung từ compat.js cùng phiên bản. HKO chỉ dùng đối chiếu chu kỳ và thuật ngữ tiết khí, không dùng âm lịch Trung Quốc thay lịch Việt. Các ghi chú tiết khí ngắn được biên soạn lại từ tên gọi. Nguồn đã kiểm:
+- [HKO · Can Chi và bảng giờ](https://www.hko.gov.hk/en/gts/time/stemsandbranches.htm).
+- [HKO · 24 tiết khí](https://www.hko.gov.hk/en/gts/time/24solarterms.htm).
+- [Báo Tin tức · Biểu tượng con giáp](https://baotintuc.vn/quan-niem-12-con-giap-trong-dan-gian-post501009.html) giữ phần tóm lược ngắn cũ.
+
+Bốn thẻ Công việc/Tài chính/Tình cảm/Đời sống là câu hỏi tự nhìn lại do dự án biên soạn chung, có nhãn rõ, không cá nhân hóa theo tuổi và không gọi là dự đoán. Luận giải vận hạn/ngày/tháng/năm, sao hạn và lá số đầy đủ vẫn chưa có nguồn hợp lệ để phát hành; trạng thái thiếu dữ liệu vẫn hiện. Không có API tử vi, không lưu năm sinh/năm xem, không dùng dịch vụ ngoài. DayView/ZodiacView tải động để giữ bundle chung gọn. UI toàn chiều ngang trên desktop, thẻ nội dung đáp ứng, cùng Be Vietnam Pro/theme.

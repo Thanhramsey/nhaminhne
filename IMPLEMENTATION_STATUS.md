@@ -204,3 +204,23 @@ Kiểm thử thực tế:
 - MySQL local migration 000024 đạt, **27 migration**. Smoke dữ liệu giả trong transaction kiểm lịch tiền/ngày, tổng tháng, tích/bỏ tích/lịch sử, export/đóng/purge bằng mật khẩu; rollback xác nhận giữ dữ liệu trước. Ba bảng trả góp hiện trống, không seed/import. git diff --check đạt.
 
 Hạn chế: mỗi tích là đủ một kỳ, chưa đóng một phần kỳ/lịch tiền thay đổi/tái cơ cấu/import sheet/tính lãi phí hoặc nhắc tự động. Giới hạn 100 hợp đồng/sổ, 120 kỳ/hợp đồng, 1000 dòng lịch sử/hợp đồng; lịch 2000–2099. JSON chưa có import lại; ghi chép không xác minh ngân hàng. Không có lỗi kiểm thử còn tồn tại; thiết bị thật/hosting/UAT vẫn chưa nghiệm thu. Bước tiếp: người dùng thử món giả, tích các kỳ cũ/ngày thực đóng, xem tổng tháng và xác nhận UX; M8 tiếp tục theo danh sách còn thiếu hiện có, không production.
+
+## Bổ sung nội dung lịch âm dương và tử vi 2.0 · 15/12/2026
+Đã hoàn thiện phần bổ sung có nguồn và kiểm thử local theo phản hồi nội dung sơ sài. Không đánh dấu hoàn thành luận giải vận hạn hoặc M8 tổng thể.
+
+Xem ngày có diễn giải ngắn 24 tiết khí, số ngày tới tiết kế tiếp, nạp âm/hành ngày và nhóm địa chi theo vietnamese-lunar 2.3.0 MIT. CalendarFacts cho biết tháng 29/30 ngày, thường/nhuận, đầu/cuối tháng, ngày còn lại và tối đa 4 lễ trong 60 ngày; dùng trong Xem ngày và mục mở rộng ở chi tiết lịch. Không sửa quy tắc lịch/recurrence/quyền/API.
+
+Tử vi bổ sung nạp âm năm sinh/năm xem, tuổi mụ có công thức và trạng thái năm trước sinh, tam hợp/lục hợp/lục xung, đối chiếu chi năm xem, tối đa 5 mốc cùng con giáp. Không suy nạp âm khi chỉ chọn con giáp. Bảng 60 nạp âm từ nguồn MIT giữ license trong file, nhóm hợp/xung là quy ước tra cứu không dự đoán. Có 4 câu hỏi tự nhìn lại năm biên soạn chung, ghi nhãn riêng. Không thu thập/lưu/gửi năm sinh, không thêm dịch vụ. Nguồn HKO/Báo Tin tức/thư viện có liên kết và docs/ALMANAC.md ghi phương pháp.
+
+Desktop chuyển controls/kết quả sang khu vực toàn chiều ngang, bố trí thẻ/cycle theo hàng; mobile xếp dọc, Be Vietnam Pro, DateField/VSelect/VTextField và theme tối. DayView/ZodiacView chuyển tải động, main JS còn 488,50KB so với khoảng 492,49KB trước bổ sung; build 63 mục precache không chứa API.
+
+File thay đổi: frontend/src/calendar/CalendarShell.vue; almanac/DayView.vue, ZodiacView.vue, almanac.css, calculate.ts; mới CalendarFacts.vue, knowledge.ts, napAm.ts, knowledge.test.ts và frontend/e2e/almanac.spec.ts. Tài liệu AGENTS.md, DESIGN_SYSTEM.md, README.md, docs/ALMANAC.md, docs/CALENDAR.md, docs/UAT.md và trạng thái này. Không đổi schema/API/backend, không cần migration hoặc nhập dữ liệu.
+
+Kiểm thử thực tế:
+- Kiểm Git sạch trước sửa, PHP 8.3.30, Composer 2.9.4, Node v24.14.0, MySQL 8.4.3; Apache/MySQL đang chạy Laragon.
+- npm run lint, npm run typecheck, npm test và npm run build đều đạt ở lượt cuối. Vitest **19 tests / 11 files**, gồm đủ 60 nạp âm/chu kỳ 60, 144 cặp chi đối xứng, giới hạn 2099, tháng 6 nhuận 29 ngày 2025, cận Tết, ngày sai và đủ 24 ghi chú tiết khí.
+- E2E access.spec và countdowns.spec: **4/4 đạt**, kiểm âm/dương, giờ Hiệp Kỷ, quyền chéo tenant và không gửi/lưu năm sinh.
+- E2E almanac.spec mới: lượt đầu lỗi selector alert khớp cả vùng thông báo nội bộ Vuetify; sửa selector chỉ kết quả tử vi. Sau chỉnh bố cục và rebuild chạy lại **2/2 đạt** trên 360×800 và 1366×800: dữ liệu nạp âm/tuổi/nhóm chi, năm sai/cận 2099, rời tab xóa năm, DateField, theme tối và không tràn ngang. Đã xem ảnh desktop/mobile sáng và mobile tối.
+- Không chạy lại toàn bộ backend hoặc E2E thu chi/bếp không liên quan vì không đổi backend/DB; kết quả bộ chung 73 backend/48 E2E của bước trả góp ghi riêng, không tính là lượt mới. git diff --check đạt.
+
+Giới hạn: chưa có luận giải vận hạn theo ngày/tháng/năm, sao hạn, cung mệnh hoặc lá số Tử Vi Đẩu Số có nguồn/quyền sử dụng phù hợp. Không sinh dự đoán ngẫu nhiên. Tháng lễ là danh mục phổ biến, không lịch nghỉ chính thức; tiết khí gần đúng và không phải dự báo thời tiết. Chưa nghiệm thu điện thoại vật lý/hosting. Không còn lỗi kiểm thử trong các lượt cuối. Bước tiếp là người dùng xem lại nội dung/độ dài trên thiết bị; chỉ bổ sung luận giải khi đã xác minh nguồn và quyền sử dụng.

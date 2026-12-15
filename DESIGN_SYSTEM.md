@@ -82,3 +82,6 @@ Popup dùng danh sách native button gọn thay nút tonal khối xám. Chia Cá
 
 ## Trả góp
 Mục Trả góp nằm nhóm Tài chính cá nhân/hộ, shortcut 💳 tại Tiện ích. Lưới tận dụng chiều ngang, 4 thẻ tổng tháng và card khoản đáp ứng màn hình. Thể hiện trạng thái bằng chữ cùng tiến độ, không chỉ màu; checkbox Vuetify có nhãn kỳ + tên khoản. Tích/bỏ tích mở xác nhận, lịch các kỳ mở dialog cuộn, form 960px lề 12px. DateField/VSelect thống nhất, Be Vietnam Pro và theme hiện tại. Tổng toàn sổ ghi nhãn rõ để phân biệt kỳ đến hạn với ngày thực đóng. Không hiển thị tiền ở shortcut/home.
+
+## Nội dung lịch và tử vi
+Bộ chọn và kết quả tử vi dùng hết chiều ngang theo từng khu vực trên desktop, không giữ một cột điều khiển hẹp bên cạnh kết quả dài gây khoảng trắng. 12 biểu tượng con giáp, thẻ năm sinh/năm xem, các nhóm chi và chu kỳ có tiêu đề rõ; kết quả không dựa vào màu để phân biệt. Mobile xếp dọc, không tràn ngang; năm dùng VTextField, lựa chọn dùng VSelect, ngày dùng DateField. Ghi rõ nguồn/giới hạn và tách câu hỏi tự nhìn lại khỏi dữ liệu tử vi. CalendarFacts trong lịch sự kiện dùng details gọn; ở Xem ngày mở đầy đủ.

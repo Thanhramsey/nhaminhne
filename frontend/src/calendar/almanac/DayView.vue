@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import DateField from '../DateField.vue'
+import CalendarFacts from './CalendarFacts.vue'
+import { termNotes } from './knowledge'
 import { computed, ref, watch } from 'vue'
 import type { MonthBasis } from 'vietnamese-lunar'
 import { api, useAccount } from '../../account/store'
@@ -68,7 +70,20 @@ function choose(d: string) {
             info.solarTerm.next.startLocal.month
           }}
         </p>
-<p class="note">🧭 Tiết khí theo chuyển động Mặt Trời. Tháng âm lịch theo chu kỳ Mặt Trăng. Hai cách chia tháng có thể cho cách gọi ngày khác nhau, hãy xem phương pháp bên dưới.</p>
+        <p class="note">
+          🧭 Tiết khí theo chuyển động Mặt Trời. Tháng âm lịch theo chu kỳ Mặt
+          Trăng. Hai cách chia tháng có thể cho cách gọi ngày khác nhau, hãy xem
+          phương pháp bên dưới.
+        </p>
+        <div class="term-explainer">
+          <h3>☀️ {{ info.solarTerm.current.name }}</h3>
+          <p>{{ termNotes[info.solarTerm.current.name] }}</p>
+          <p>
+            Khoảng {{ info.solarTerm.next.daysUntil }} ngày nữa tới tiết
+            {{ info.solarTerm.next.name }}. Tên tiết phản ánh cách gọi mùa
+            truyền thống, không dự báo thời tiết tại nơi bạn sống.
+          </p>
+        </div>
         <h3>
           {{
             info.dayStar.category === 'hoang-dao'
@@ -98,6 +113,7 @@ function choose(d: string) {
         >
       </template>
       <p v-else role="alert">Chọn ngày hợp lệ từ năm 2000 đến 2099.</p>
+      <CalendarFacts v-if="info" :date="date" @pick="choose" />
     </section>
     <section class="editor">
       <h2>Tìm ngày theo mục đích</h2>
@@ -145,6 +161,39 @@ function choose(d: string) {
           Không có ngày phù hợp. Hãy thử khung giờ khác.
         </p>
       </template>
+      <div v-if="info" class="day-cultural-data">
+        <h3>📜 Quy ước dân gian của ngày</h3>
+        <div class="almanac-fact-grid">
+          <article>
+            <h4>Nạp âm ngày</h4>
+            <strong>{{ info.napAm }}</strong>
+            <p>
+              Hành {{ info.element }}. Đây là tên phân loại Can Chi của ngày,
+              không phải mệnh năm sinh hay Nhật chủ.
+            </p>
+          </article>
+          <article>
+            <h4>Các nhóm địa chi</h4>
+            <p>
+              Tam hợp:
+              {{
+                [
+                  info.canChi.day.text.split(' ')[1],
+                  ...info.compatible.tamHop,
+                ].join(' · ')
+              }}
+            </p>
+            <p>
+              Lục hợp: {{ info.compatible.lucHop }} · Lục xung:
+              {{ info.clash.chi.join(' · ') }}
+            </p>
+            <small
+              >Quy ước tra cứu của thư viện, không kết luận hợp/kỵ giữa con
+              người.</small
+            >
+          </article>
+        </div>
+      </div>
       <h3>Phương pháp</h3>
       <v-select
         v-model="basis"
@@ -168,6 +217,21 @@ function choose(d: string) {
           tiết. Can Chi tháng theo lịch âm. Hệ Hiệp Kỷ dùng 12 thần, cách xác
           định đầu tháng có thể làm thay đổi phân loại ngày. Giờ theo chi ngày,
           Tý từ 23h đến 1h qua nửa đêm.
+        </p>
+        <p>
+          <a
+            href="https://www.hko.gov.hk/en/gts/time/24solarterms.htm"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Giải thích tiết khí · HKO</a
+          >
+          ·
+          <a
+            href="https://www.npmjs.com/package/vietnamese-lunar/v/2.3.0"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Nguồn quy ước và giấy phép MIT</a
+          >
         </p>
       </details>
     </section>
