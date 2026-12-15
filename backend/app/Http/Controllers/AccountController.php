@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Profiles\ProfileData;
 use App\Spaces\Space;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,8 +41,14 @@ class AccountController
     public function profile(Request $request)
     {
         $user = $request->user();
-        abort_if(count($request->except(['name', 'email', 'current_password'])) > 0, 422);
-        $data = $request->validate(['name' => 'required|string|max:80', 'email' => 'required|string|email|max:255']);
+        abort_if(count($request->except(['name', 'email', 'current_password', 'birth_on', 'gender', 'nickname', 'national_id', 'clear_national_id'])) > 0, 422);
+        $data = $request->validate(['name' => 'required|string|max:80', 'email' => 'required|string|email|max:255', 'birth_on' => 'sometimes|nullable|date_format:Y-m-d|after_or_equal:1900-01-01|before_or_equal:'.now('Asia/Ho_Chi_Minh')->toDateString(), 'gender' => 'sometimes|nullable|in:male,female,other,unspecified', 'nickname' => 'sometimes|nullable|string|max:60']);
+        $identity = $request->validate(['national_id' => ['sometimes', 'nullable', 'string', 'regex:/\\A[0-9]{12}\\z/'], 'clear_national_id' => 'sometimes|boolean']);
+        $idChanged = ! empty($identity['national_id']) || ! empty($identity['clear_national_id']);
+        if ($idChanged) {
+            abort_if(! empty($identity['national_id']) && ! empty($identity['clear_national_id']), 422);
+            $request->validate(['current_password' => 'required|current_password:web']);
+        }
         $data['email'] = strtolower($data['email']);
         $changed = $data['email'] !== strtolower($user->email);
         if ($changed) {
@@ -51,8 +59,18 @@ class AccountController
         } else {
             $data['email'] = $user->email;
         }
-        DB::transaction(function () use ($user, $data, $changed) {
-            $user->update($data);
+        DB::transaction(function () use ($user, $data, $changed, $identity, $idChanged) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $user->fill(array_intersect_key($data, array_flip(['name', 'email'])));
+            foreach (['birth_on', 'gender', 'nickname'] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $user->$field = $data[$field];
+                }
+            }
+            if ($idChanged) {
+                $user->national_id = ! empty($identity['clear_national_id']) ? null : $identity['national_id'];
+            }
+            $user->save();
             if ($changed) {
                 DB::table('sessions')->where('user_id', $user->id)->delete();
             }
@@ -89,7 +107,7 @@ class AccountController
             }
         }
 
-        return ['user' => $user->only('id', 'name', 'email', 'calendar_basis'), 'spaces' => $spaces, 'active' => $active];
+        return ['user' => ProfileData::owner($user), 'spaces' => $spaces, 'active' => $active];
     }
 
     public function calendarBasis(Request $request)

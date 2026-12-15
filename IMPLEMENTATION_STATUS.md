@@ -244,3 +244,28 @@ Kiểm tra thực tế:
 - Đăng nhập tài khoản mới và xem ảnh thực tế ở trả góp/lịch sử và hồ sơ bé trên DB local. Helper UI riêng ban đầu vướng selector có icon/note và chờ chuyển scope (PUT xong còn GET me), dữ liệu được đối chiếu trực tiếp qua ảnh và controller; không coi helper đó là bài E2E đã đạt. Bộ E2E chuẩn ở trên đạt. Không có lỗi nghiệp vụ được xác nhận từ dữ liệu nhập.
 
 Hạn chế: chưa biết ngày thực thanh toán của các kỳ cũ nên chưa phân bổ vào thực đóng theo tháng; có thể bỏ tích rồi tích lại với ngày đúng khi bổ sung. Hồ sơ bé chỉ tài khoản bố xem theo thiết kế hiện tại, chưa đồng phụ huynh. Tài khoản mẫu đăng nhập local cần dùng thông tin trong tệp riêng, dữ liệu không được coi là fixture để reset. Chưa production hoặc thử thiết bị vật lý. Bước tiếp: người dùng đăng nhập từng hộ và đối chiếu tên, quyền và số kỳ với nguồn; bổ sung ngày thực đóng nếu muốn báo cáo dòng tiền theo tháng.
+
+## Hồ sơ tài khoản và gia phả trực quan · 15–16/12/2026
+Đã hoàn thành và kiểm thử local theo yêu cầu bổ sung. Hồ sơ có ngày sinh tùy chọn, giới tính, biệt danh, avatar và CCCD riêng tư; không tự tạo dữ liệu chưa được người dùng cung cấp. Không đổi stack hoặc phạm vi M8.
+
+CCCD chuỗi 12 số (giữ số 0 đầu), encrypted cast APP_KEY, hidden model và API owner chỉ masked; đổi/xóa cần mật khẩu. Không có CCCD hoặc mask trong gia phả/danh sách thành viên. Các trường riêng khác có consent 4 ô riêng từng family, mặc định tắt, chỉ chính tài khoản thay đổi. Chủ family liên kết người với tài khoản là thành viên, kiểm version/unique, không bật consent thay người khác. Thu hồi membership/consent chặn DTO và ảnh ngay khi yêu cầu đọc lại.
+
+Avatar JPEG/PNG/WebP <=2MB/2048px, GD tạo JPEG <=512px loại metadata, file UUID private và URL API auth/no-store/nosniff; dọn ảnh cũ/lỗi, không CDN hoặc public symlink. Header dùng ảnh riêng. Gia phả có initials/ảnh theo consent, thẻ màu, biệt danh/ngày sinh/giới tính được phép, SVG cha mẹ–con, cặp đôi cùng thế hệ, tìm/zoom/Vừa khung. Chi tiết dưới cây để giữ chiều ngang. DateField có latest tùy chọn cho ngày sinh không tương lai, các màn khác giữ mặc định.
+
+Migration 000026 thêm cột hồ sơ users, profile_family_shares và linked_user_id unique theo family; local MySQL 29 migration. Mapping ID riêng ngoài Git đã liên kết đúng 10 tài khoản gia đình đã tạo với hồ sơ cây; không sửa tên/quan hệ cũ, không công bố trường riêng, không tạo CCCD/ảnh/ngày sinh thật. Bé không có tài khoản vẫn là hồ sơ gia phả độc lập, không tự lộ dữ liệu Bé nhà mình.
+
+Tệp thay đổi:
+- Backend: migration 000026, app/Profiles/ProfileData.php, ProfileMediaController.php, AccountController.php, ToolController.php, SpaceController.php, Models/User.php, bootstrap/app.php, routes/api.php và routes/tools.php; mới tests/Feature/AccountProfilesTest.php.
+- Frontend: account/ProfileForm.vue, UserMenu.vue, store.ts; calendar/DateField.vue; tools/FamilyTree.vue, ToolsView.vue, config.ts; mới familyLayout.ts/familyLayout.test.ts, e2e/profiles.spec.ts; sandbox.ts bổ sung storage tạm và router riêng cho test upload.
+- Tài liệu: docs/ACCOUNT_PROFILES.md mới; AGENTS, DATABASE_DESIGN, DESIGN_SYSTEM, DEPLOYMENT, README, docs/API, docs/SECURITY, docs/UAT và trạng thái. Không commit script mapping/credentials/ảnh hoặc dữ liệu local.
+
+Kiểm thử thực tế:
+- Môi trường PHP8.3.30 có GD/fileinfo/openssl, Node24.14.0, MySQL8.4.3 và Apache/MySQL Laragon chạy. Git sạch trước sửa; migration không reset/seed DB.
+- php artisan test: **78 passed / 1326 assertions**; Pint đạt. Test riêng hồ sơ gồm mã hóa DB/mask/hidden, password/format/future date/không sửa tài khoản khác, consent từng trường, member không link, ID ngoài family/unique, ảnh hợp lệ/SVG/quá kích thước, đọc ảnh khác family/thu hồi/xóa và bỏ consent khi gỡ thành viên.
+- MySQL smoke trong transaction chỉ dùng user/family giả: ciphertext khác plaintext, owner mask đúng, mặc định riêng, consent DTO/thu hồi; rollback xác nhận giữ số bản ghi trước. Mapping local 10 hồ sơ có kiểm owner và đúng ID, không bật consent.
+- ESLint/vue-tsc đạt; Vitest **21 tests / 12 files**, thêm xếp tầng cặp đôi, gộp đường cha mẹ, đầu nối ngoài phạm vi và không lặp vô hạn dữ liệu vòng bất thường. Build PWA đạt 63 mục, main JS **495,33KB**, không API cache.
+- Playwright bộ chung **52/52 đạt**, 4,1 phút trên 360×800/1366×800, có profile/upload/CCCD/sharing/linked tree/two accounts/theme tối và các module hiện có. Lượt tập trung trước đó vướng nhãn Thế hệ lẫn số thứ tự và selector nhiều hàng cây; đã tách nhãn/sửa selector, các lượt cuối đạt. Đã xem ảnh hồ sơ/cây sáng và tối bằng dữ liệu giả.
+- Rà soát sau bộ chung phát hiện ảnh test upload dùng chung storage app do helper trước chỉ cách ly DB. Đã cách ly storage/route PHP vào thư mục temp xác minh đường dẫn trước dọn, kiểm lại profiles/tools 4/4, sau chỉnh router cuối profiles **2/2 đạt**. Dọn đúng 10 file avatar không có DB reference và khớp SHA256 ảnh hình học giả đã biết; không xóa file khác. Lượt cuối app avatar folder vẫn 0 file, ảnh test nằm trong sandbox và tự dọn. Không nhận 52 bài là đã chạy lại sau thay đổi helper cuối; mã app không đổi từ lượt chung.
+- git diff --check đạt, không có secret/dữ liệu cá nhân thật trong staged files.
+
+Hạn chế: avatar nguồn phải tự thu nhỏ nếu >2MB/2048px, chưa crop UI hoặc avatar riêng cho người không có tài khoản. Không xác minh CCCD; không API đọc lại full số; mất APP_KEY có thể mất khả năng giải mã. Thông tin sinh/giỗ thủ công đã nhập ở gia phả vẫn là dữ liệu cây riêng, không phải consent tài khoản. Chưa nghiệm thu điện thoại vật lý/hosting/production. Không còn lỗi kiểm thử trong các lượt cuối. Bước tiếp: người dùng vào Thông tin tài khoản, bổ sung thông tin/ảnh và chọn các trường muốn chia sẻ, rồi Làm mới gia phả để xem.

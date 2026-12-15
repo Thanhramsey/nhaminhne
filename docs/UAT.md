@@ -100,3 +100,7 @@ Dùng năm giả 1984 và năm xem 2026: Giáp Tý/Hải Trung Kim, Bính Ngọ/
 
 ## Lịch sử trả góp nhập
 Dùng dữ liệu giả để kiểm paid_on NULL: kỳ vẫn đã tích, lịch sử ghi chưa xác định ngày, còn phải đóng giảm, actual tháng không tăng và undated toàn sổ tăng. Bỏ tích rồi tích lại với ngày thực giảm undated và đưa vào actual đúng tháng. API không cho tích mới không ngày. Khi kiểm DB người dùng chỉ đọc đúng tài khoản/hộ, không đưa ảnh/nội dung thật vào test-results hoặc Git.
+
+## Hồ sơ và cây gia đình
+Dữ liệu giả: nhập biệt danh, giới tính, DateField ngày sinh không tương lai; thêm CCCD 000000000001 với mật khẩu, sau lưu ô trống và chỉ thấy ••••••••0001, không full số trong API/gia phả. Sai mật khẩu/format bị chặn, bỏ trống giữ, xóa cần mật khẩu.
+Tải avatar giả JPEG/PNG/WebP, kiểm header/ảnh chuẩn hóa, header tài khoản đổi theo, ảnh SVG/quá 2MB/quá2048px bị từ chối. Owner gắn tài khoản vào đúng người; chưa chia sẻ không thấy trường riêng. Tự bật từng ô trong từng family, người khác chỉ thấy các trường đó. Thu hồi/mất membership không tải lại avatar được. Cây có initials khi thiếu ảnh, cặp đôi cùng thế hệ, đường nối cha mẹ/con, tìm kiếm/zoom/Vừa khung và scroll trên360px không tràn trang. Kiểm sáng/tối và quyền member/viewer không gắn tài khoản. Hồ sơ Bé không tự lộ ngày sinh lên cây. Kiểm thêm thiết bị vật lý/hosting còn pending.

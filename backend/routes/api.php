@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\ProfileMediaController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\SpaceController;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,12 @@ Route::prefix('v1')->middleware('web')->group(function () {
         Route::post('push-subscriptions', [PushController::class, 'store'])->middleware('throttle:10,1');
         Route::delete('push-subscriptions', [PushController::class, 'destroy']);
         Route::get('me', [AccountController::class, 'me']);
+        Route::get('me/avatar', [ProfileMediaController::class, 'avatar']);
+        Route::post('me/avatar', [ProfileMediaController::class, 'avatar'])->middleware('throttle:10,1');
+        Route::delete('me/avatar', [ProfileMediaController::class, 'avatar'])->middleware('throttle:10,1');
+        Route::get('profile-avatars/{user}', [ProfileMediaController::class, 'avatar'])->whereNumber('user');
+        Route::get('me/profile-sharing', [ProfileMediaController::class, 'sharing']);
+        Route::put('me/profile-sharing', [ProfileMediaController::class, 'sharing'])->middleware('throttle:10,1');
         Route::post('logout', [AccountController::class, 'logout']);
         Route::put('me/profile', [AccountController::class, 'profile'])->middleware('throttle:6,1');
         Route::put('me/password', [AccountController::class, 'password'])->middleware('throttle:6,1');

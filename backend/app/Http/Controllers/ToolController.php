@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Profiles\ProfileData;
+use App\Spaces\Space;
 use App\Tools\Maintenance;
 use App\Tools\Registry;
 use Illuminate\Database\QueryException;
@@ -30,9 +32,13 @@ final class ToolController
                     foreach ($page as $row) {
                         $row->details = json_decode($row->details, true);
                     }
+                    if ($module === 'people') {
+                        ProfileData::people($page->items(), $space);
+                    }
+                    $candidates = $module === 'people' && $tools->tenant->role === 'owner' ? DB::table('family_group_members')->where('family_group_id', $space)->join('users', 'users.id', '=', 'user_id')->orderBy('users.name')->get(['users.id', 'users.name']) : [];
                     $edges = $module === 'people' ? DB::table('family_relationships')->where('family_group_id', $space)->get() : [];
 
-                    return response()->json(['items' => $page->items(), 'last_page' => $page->lastPage(), 'relationships' => $edges]);
+                    return response()->json(['items' => $page->items(), 'last_page' => $page->lastPage(), 'relationships' => $edges, 'account_candidates' => $candidates]);
                 }
                 if ($action === 'tools.link') {
                     $tools->link($r);
@@ -57,6 +63,19 @@ final class ToolController
                     return response()->json(['id' => $id], 201);
                 }
                 $row = $tools->record((int) $r->route('id'));
+                if ($action === 'tools.account') {
+                    abort_unless($module === 'people' && $scope === 'family_group', 404);
+                    Space::Family->check($space, true);
+                    $input = $r->validate(['user_id' => 'present|nullable|integer|min:1', 'version' => 'required|integer|min:1']);
+                    abort_if((int) $input['version'] !== $row->version, 409);
+                    if ($input['user_id']) {
+                        abort_unless(DB::table('family_group_members')->where(['family_group_id' => $space, 'user_id' => $input['user_id']])->lockForUpdate()->exists(), 404);
+                        abort_if($tools->rows()->where('linked_user_id', $input['user_id'])->where('id', '!=', $row->id)->exists(), 409);
+                    }
+                    $tools->rows()->where('id', $row->id)->update(['linked_user_id' => $input['user_id'], 'version' => $row->version + 1, 'updated_at' => now()]);
+
+                    return response()->noContent();
+                }
                 if ($action === 'tools.show') {
                     $logs = DB::table('tool_logs')->where('tool_record_id', $row->id)->orderBy('day')->orderBy('odo')->orderBy('id')->get();
                     $rate = null;
@@ -75,6 +94,9 @@ final class ToolController
                         }
                     }
                     $row->details = json_decode($row->details, true);
+                    if ($module === 'people') {
+                        ProfileData::people([$row], $space);
+                    }
                     $event = $row->event_id ? DB::table('events')->where('id', $row->event_id)->first(['starts_on', 'recurrence']) : null;
 
                     return response()->json(['reminders' => DB::table('tool_reminders')->where('tool_record_id', $row->id)->join('events', 'events.id', '=', 'tool_reminders.event_id')->get(['label', 'starts_on as date', 'recurrence']), 'record' => $row, 'logs' => $logs, 'consumption' => $rate, 'reminder' => $event, 'attachments' => DB::table('tool_attachments')->where('tool_record_id', $row->id)->get(['id', 'mime', 'size'])]);

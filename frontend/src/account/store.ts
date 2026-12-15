@@ -23,6 +23,11 @@ type Profile = {
     id: number
     email: string
     name: string
+    birth_on?: string | null
+    gender?: string | null
+    nickname?: string | null
+    national_id_masked?: string | null
+    avatar_url?: string | null
     calendar_basis: 'solar-term' | 'lunar-month'
   }
   spaces: Space[]

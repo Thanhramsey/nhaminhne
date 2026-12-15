@@ -43,6 +43,9 @@ class SpaceController
             abort_if($role === 'owner', 403);
             if ($r->isMethod('delete')) {
                 $query->delete();
+                if ($type === Space::Family) {
+                    DB::table('profile_family_shares')->where(['family_group_id' => $id, 'user_id' => $user])->delete();
+                }
                 $action = 'remove';
                 DB::table('users')->where('id', $user)->where('active_'.$type->key(), $id)->update(['active_'.$type->key() => null]);
             } else {

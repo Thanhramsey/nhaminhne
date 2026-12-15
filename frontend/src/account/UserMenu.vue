@@ -62,15 +62,28 @@ function toggle() {
       aria-controls="user-dropdown"
       @click="expanded = !expanded"
     >
-      <span class="avatar">{{ initials }}</span><strong>{{ user.name }}</strong
+      <span class="avatar"
+        ><img
+          v-if="user.avatar_url"
+          :src="user.avatar_url"
+          alt="Ảnh đại diện của bạn"
+          class="account-avatar-image"
+        /><template v-else>{{ initials }}</template></span
+      ><strong>{{ user.name }}</strong
       ><v-icon :icon="mdiChevronDown" size="18" />
     </button>
     <div id="user-dropdown" v-if="expanded" class="popup user-dropdown">
       <div class="identity">
-        <span class="avatar">{{ initials }}</span>
+        <span class="avatar"
+          ><img
+            v-if="user.avatar_url"
+            :src="user.avatar_url"
+            alt=""
+            class="account-avatar-image"
+          /><template v-else>{{ initials }}</template></span
+        >
         <div>
-          <strong>{{ user.name }}</strong
-          ><small>{{ user.email }}</small>
+          <strong>{{ user.name }}</strong><small>{{ user.email }}</small>
         </div>
       </div>
       <button @click="navigate('profile')">

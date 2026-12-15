@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['national_id', 'current_password', 'avatar']);
         $exceptions->report(function (QueryException $e) {
             Log::error('database_operation_failed', ['sqlstate' => substr((string) $e->getCode(), 0, 5)]);
 

@@ -146,3 +146,6 @@ Cá nhân/Hộ → Tài chính → Trả góp, hoặc Tiện ích → 💳 Quả
 
 ## Nội dung lịch và tử vi chi tiết
 Lịch → Xem ngày có thông tin tháng âm, lễ sắp tới, ý nghĩa tiết khí và nạp âm ngày. Chi tiết lịch tháng có mục mở rộng kiến thức. Xem tử vi có Can Chi/nạp âm năm sinh và năm xem, tuổi mụ, tam hợp/lục hợp/lục xung và các mốc chu kỳ. Năm nhập không lưu; không có dự đoán vận hạn hoặc lá số đầy đủ. Các câu hỏi nhìn lại năm được ghi nhãn riêng. Nguồn/phương pháp/giới hạn ở docs/ALMANAC.md.
+
+## Hồ sơ tài khoản và gia phả
+Menu góc phải → Thông tin tài khoản: ngày sinh tùy chọn, giới tính, biệt danh, avatar riêng và CCCD mã hóa/che số. Chủ động chọn từng trường chia sẻ theo đại gia đình, CCCD luôn riêng. Chủ family vào Gia phả → chọn người → Liên kết tài khoản. Cây có ảnh/initials, các thế hệ/cặp đôi và đường nối, tìm/zoom/Vừa khung. Dữ liệu user cũ giữ nguyên; không tự điền ngày sinh/CCCD hoặc đồng ý chia sẻ. Yêu cầu PHP GD/fileinfo và migration000026; hướng dẫn tại [docs/ACCOUNT_PROFILES.md](docs/ACCOUNT_PROFILES.md).

@@ -37,6 +37,14 @@ const module = ref<Module>(
 const base = computed(
   () => '/tools/' + space.type + '/' + space.id + '/' + module.value,
 )
+const genderLabels: Record<string, string> = {
+  male: 'Nam',
+  female: 'Nữ',
+  other: 'Khác',
+  unspecified: 'Không tiết lộ',
+}
+const accountCandidates = ref<{ id: number; name: string }[]>([]),
+  linkedUser = ref<number | null>(null)
 const rows = ref<RecordItem[]>([]),
   edges = ref<Edge[]>([]),
   detail = ref<Detail>(),
@@ -109,6 +117,7 @@ async function list() {
     const { data } = await api.get(base.value, { params: { page }, signal })
     all.push(...data.items)
     edges.value = data.relationships
+    accountCandidates.value = data.account_candidates ?? []
     last = data.last_page
     page++
   } while (page <= last)
@@ -125,7 +134,19 @@ async function show(key: number) {
     await api.get<Detail>(base.value + '/' + key, { signal })
   ).data
   id.value = key
+  linkedUser.value = detail.value.record.linked_user_id ?? null
   odo.value = String(detail.value.record.details.odo ?? 0)
+}
+function linkAccount() {
+  run(async () => {
+    await api.put(
+      base.value + '/' + id.value + '/account',
+      { user_id: linkedUser.value, version: detail.value!.record.version },
+      { signal },
+    )
+    await list()
+    await show(id.value!)
+  })
 }
 function switchModule(m: Module) {
   if (busy.value) return
@@ -450,7 +471,10 @@ load()
         </form>
       </section></v-dialog
     >
-    <div class="tool-grid" :class="{ 'has-detail': !!detail }">
+    <div
+      class="tool-grid"
+      :class="{ 'has-detail': !!detail, 'people-grid': module === 'people' }"
+    >
       <section>
         <h2>{{ module === 'people' ? '🌳 Cây gia đình' : modules[module] }}</h2>
         <FamilyTree
@@ -536,6 +560,47 @@ load()
       </section>
       <section v-if="detail">
         <h2>{{ detail.record.name }}</h2>
+        <div
+          v-if="module === 'people' && detail.record.account_profile"
+          class="linked-profile-card"
+        >
+          <img
+            v-if="detail.record.account_profile.avatar_url"
+            :src="detail.record.account_profile.avatar_url"
+            alt=""
+            width="64"
+            height="64"
+            style="border-radius: 50%; object-fit: cover"
+          />
+          <p v-if="detail.record.account_profile.nickname">
+            Tên gọi: {{ detail.record.account_profile.nickname }}
+          </p>
+          <p v-if="detail.record.account_profile.birth_on">
+            Ngày sinh chia sẻ:
+            {{ viDate(detail.record.account_profile.birth_on) }}
+          </p>
+          <p v-if="detail.record.account_profile.gender">
+            Giới tính: {{ genderLabels[detail.record.account_profile.gender] }}
+          </p>
+        </div>
+        <form
+          v-if="module === 'people' && space.role === 'owner'"
+          @submit.prevent="linkAccount"
+        >
+          <h3>Liên kết tài khoản</h3>
+          <v-select
+            v-model="linkedUser"
+            label="Tài khoản của người này"
+            :items="[{ id: null, name: 'Chưa liên kết' }, ...accountCandidates]"
+            item-title="name"
+            item-value="id"
+          />
+          <p>
+            Chỉ hiện thông tin người đó tự chia sẻ trong hồ sơ. CCCD không xuất
+            hiện ở gia phả.
+          </p>
+          <v-btn type="submit" :disabled="busy">Lưu liên kết tài khoản</v-btn>
+        </form>
         <p v-for="(value, key) in detail.record.details" :key="key">
           {{ key === 'note' ? 'Ghi chú' : fields[module][key] }} ·
           {{ dates.includes(key) ? viDate(String(value)) : value }}
@@ -836,5 +901,17 @@ load()
   .tool-picker > .v-input {
     width: 100%;
   }
+}
+</style>
+
+<style>
+.tool-grid.people-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.linked-profile-card {
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
 }
 </style>

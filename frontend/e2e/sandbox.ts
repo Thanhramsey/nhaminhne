@@ -1,9 +1,16 @@
 import { expect, type Page } from '@playwright/test'
 import { spawn, execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs'
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  unlinkSync,
+  rmdirSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { resolve, join } from 'node:path'
+import { resolve, join, dirname } from 'node:path'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 
@@ -15,9 +22,24 @@ export async function withSandbox(
   const folder = mkdtempSync(join(tmpdir(), 'nhaminh-e2e-'))
   const file = join(folder, 'test.sqlite')
   writeFileSync(file, '', { flag: 'wx' })
+  const storageRoot = resolve(folder, 'storage')
+  if (dirname(storageRoot) !== resolve(folder))
+    throw Error('Unsafe sandbox storage path')
+  mkdirSync(join(storageRoot, 'framework', 'views'), { recursive: true })
+  mkdirSync(join(storageRoot, 'framework', 'cache', 'data'), {
+    recursive: true,
+  })
+  const router = join(folder, 'router.php')
+  writeFileSync(
+    router,
+    "<?php\n$_SERVER['LARAVEL_STORAGE_PATH']=getenv('LARAVEL_STORAGE_PATH');\nrequire getenv('E2E_PUBLIC_INDEX');\n",
+    { flag: 'wx' },
+  )
   const env = {
     ...process.env,
     APP_ENV: 'local',
+    LARAVEL_STORAGE_PATH: storageRoot,
+    E2E_PUBLIC_INDEX: join(cwd, 'public', 'index.php'),
     APP_DEBUG: 'false',
     APP_CONFIG_CACHE: join(folder, 'config.php'),
     DB_CONNECTION: 'sqlite',
@@ -49,7 +71,7 @@ export async function withSandbox(
     if (!pair) throw Error('Thiếu tài khoản giả')
     return pair.trim().split(/\s+/)[1]
   }
-  const server = spawn('php', ['-S', host, 'public/index.php'], {
+  const server = spawn('php', ['-S', host, router], {
     ...options,
     stdio: 'ignore',
   })
@@ -72,6 +94,10 @@ export async function withSandbox(
     const exit = once(server, 'exit')
     if (server.kill()) await exit
     unlinkSync(file)
+    unlinkSync(router)
+    if (dirname(resolve(storageRoot)) !== resolve(folder))
+      throw Error('Unsafe sandbox cleanup')
+    rmSync(storageRoot, { recursive: true, force: true })
     rmdirSync(folder)
   }
 }

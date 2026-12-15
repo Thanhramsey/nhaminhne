@@ -192,3 +192,16 @@ Phân quyền kiểm ở server trước mọi đọc/ghi/xuất, cá nhân ch�
 
 ## Lịch sử trả góp nhập thiếu ngày
 Migration 000025 chỉ đổi installment_payments.paid_on thành nullable; NULL nghĩa là nguồn đã xác nhận tích nhưng không có ngày thanh toán. Không giả định ngày đến hạn là ngày trả. Báo cáo thực đóng theo ngày loại NULL, summary.undated trả tổng riêng. Không đổi FK, sổ, version hoặc quy tắc paid_id. API tích mới vẫn required paid_on. Rollback chặn khi còn lịch sử NULL. Dữ liệu do người dùng yêu cầu nhập nằm trong DB local, không đưa vào migration/seed/test.
+
+## Hồ sơ tài khoản (000026)
+users thêm birth_on DATE, gender VARCHAR16, nickname VARCHAR60, national_id TEXT mã hóa (không index/tìm kiếm), avatar_path private. profile_family_shares có PK(user_id,family_group_id), FK users/family_groups, show_birth/show_gender/show_nickname/show_avatar mặc định false, timestamps; không có cờ chia sẻ CCCD. Mỗi lần đọc phải join membership hiện tại, không coi FK family_groups là đã có quyền.
+tool_records thêm linked_user_id FK users nullable on delete set null, unique(family_group_id,linked_user_id); API chỉ cho module people, đúng thành viên family và owner, không ảnh hưởng assets/vehicles/bills. Cặp share/link chỉ làm lộ DTO whitelist được đồng ý, không sao chép dữ liệu profile vào details. Không tự nối hồ sơ Bé nhà mình.
+
+```mermaid
+erDiagram
+ users ||--o{ profile_family_shares : consents
+ family_groups ||--o{ profile_family_shares : scopes
+ users ||--o{ tool_records : optional_account_link
+ family_groups ||--o{ tool_records : genealogy
+```
+Avatar file không public, DB giữ path UUID; response trả URL API có kiểm tra quyền và version hash. CCCD masked chỉ cho owner, ciphertext cần APP_KEY hiện có để giải mã. Xem docs/ACCOUNT_PROFILES.md.

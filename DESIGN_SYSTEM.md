@@ -85,3 +85,7 @@ Mục Trả góp nằm nhóm Tài chính cá nhân/hộ, shortcut 💳 tại Ti�
 
 ## Nội dung lịch và tử vi
 Bộ chọn và kết quả tử vi dùng hết chiều ngang theo từng khu vực trên desktop, không giữ một cột điều khiển hẹp bên cạnh kết quả dài gây khoảng trắng. 12 biểu tượng con giáp, thẻ năm sinh/năm xem, các nhóm chi và chu kỳ có tiêu đề rõ; kết quả không dựa vào màu để phân biệt. Mobile xếp dọc, không tràn ngang; năm dùng VTextField, lựa chọn dùng VSelect, ngày dùng DateField. Ghi rõ nguồn/giới hạn và tách câu hỏi tự nhìn lại khỏi dữ liệu tử vi. CalendarFacts trong lịch sự kiện dùng details gọn; ở Xem ngày mở đầy đủ.
+
+## Hồ sơ và cây gia đình
+Hồ sơ toàn chiều ngang, hero avatar 104px desktop/64px mobile, form 2 cột từ 800px; DateField có min/max, VSelect giới tính, nhóm CCCD riêng và chia sẻ theo đại gia đình. Header dùng avatar đã tải, fallback initials. Không ảnh ngoài hoặc icon thay ảnh chân dung giả.
+Cây dùng card 190px, vòng avatar64px, initials theo tên khi chưa có ảnh, màu nhánh và badge. Gom cặp đôi cùng thế hệ, trái tim giữa cặp, đường cha mẹ–con SVG; nền chấm nhẹ, tìm kiếm viền vàng, chọn viền xanh, Vừa khung/zoom/cuộn vùng riêng. Không encode giới tính bằng màu hoặc tự đoán từ tên. Chi tiết nằm dưới để giữ hết chiều rộng cây; theme tối/Be Vietnam Pro giữ nhất quán. CCCD không xuất hiện trên thẻ hoặc tooltip.

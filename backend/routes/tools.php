@@ -9,6 +9,7 @@ Route::prefix('tools/{scope}/{space}/{module}')->name('tools.')->where(['space' 
     Route::post('relationships', ToolController::class)->name('link');
     Route::delete('relationships/{id}', ToolController::class)->name('unlink');
     Route::get('{id}', ToolController::class)->name('show');
+    Route::put('{id}/account', ToolController::class)->name('account');
     Route::delete('{id}', ToolController::class)->name('remove');
     Route::match(['put', 'delete'], '{id}/logs/{file}', ToolController::class)->name('log-change');
     Route::put('{id}', ToolController::class)->name('change');

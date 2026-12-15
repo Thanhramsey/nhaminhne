@@ -181,3 +181,9 @@ GET /{id}/export (10/phút) JSON type installment, record/periods/entries; PUT /
 
 ## Bổ sung dữ liệu trả góp thiếu ngày
 GET trả góp có summary.undated (chuỗi VND, tổng chưa rõ ngày trong toàn sổ). period/history paid_on có thể NULL cho lịch sử nhập riêng, payment_id khác null vẫn là đã đóng. PATCH tích mới vẫn required paid_on và không chấp nhận NULL. Export giữ NULL nguyên trạng. Không có API import mới.
+
+## Hồ sơ tài khoản/gia phả
+PUT /me/profile giữ name/email và nhận birth_on nullable (1900..hôm nay Việt Nam), gender nullable male|female|other|unspecified, nickname nullable max60, national_id tùy chọn chuỗi 12 số hoặc clear_national_id true. Đổi email/CCCD cần current_password. Không truyền national_id giữ giá trị, clear xóa. /me và login/profile trả user.birth_on/gender/nickname/national_id_masked/avatar_url cho chính chủ; không trả national_id hoặc avatar_path.
+GET/POST/DELETE /me/avatar: đọc/tải/xóa ảnh chủ, POST multipart avatar JPEG/PNG/WebP <=2MB/2048px, mutation 10/phút. GET /profile-avatars/{user}?family={id}: kiểm người xem/người được xem đều thành viên + share_avatar + liên kết, sai quyền 404. GET ảnh no-store/nosniff, tái mã hóa JPEG512, không URL tĩnh.
+GET /me/profile-sharing trả items theo các family đang tham gia. PUT cùng root nhận items[{family_group_id,show_birth,show_gender,show_nickname,show_avatar}], 10/phút, chỉ consent của auth user. Sai family 404, enum/format sai 422.
+PUT /tools/family_group/{space}/people/{id}/account {version,user_id nullable}: chỉ owner, tài khoản thuộc family, unique account trong cây (409 trùng/version); không tự bật share. GET tools people index/show thêm account_profile DTO whitelist theo consent; account_candidates chỉ owner, không có CCCD. Xem ACCOUNT_PROFILES.md.

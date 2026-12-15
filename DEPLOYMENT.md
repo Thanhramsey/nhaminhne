@@ -70,3 +70,7 @@ InfinityFree/AZDIGI vẫn theo hướng dẫn hiện có, cần kiểm MySQL FK 
 
 ## Migration 000025
 Sao lưu theo quy trình hiện có rồi chạy migrate để cho phép paid_on NULL của lịch sử trả góp nhập thiếu ngày; local hiện 28 migration. Không dùng migration down khi có dòng thiếu ngày: thao tác bị chặn, không tự điền ngày giả. Không upload .local/credentials/source/ảnh kiểm tra chứa dữ liệu người dùng. Không triển khai production trong lượt nhập local này.
+
+## Hồ sơ tài khoản · migration 000026
+Giữ env/APP_KEY, backup DB+file theo quy trình, chạy migrate --no-interaction (local 29 migration), npm ci/lint/typecheck/test/build. Không seed hoặc sửa dữ liệu cá nhân cũ. Cần PHP GD/JPEG và fileinfo để kiểm/tái mã hóa avatar, storage local writable ngoài public, post_max_size/upload_max_filesize đủ 2MB cùng multipart overhead. Không storage:link thư mục avatar, không tải .local lên hosting.
+APP_KEY bảo vệ CCCD; không key:generate trên dữ liệu đang có, lưu key backup riêng và giữ nguyên khi restore. Backup/restore bao gồm storage private và DB. Trước rollback 000026 phải đánh giá/backup các cột profile/consent/link mới, không tự xóa dữ liệu đã nhập. Chưa triển khai InfinityFree/AZDIGI hoặc nghiệm thu HTTPS thực tế. Xem docs/ACCOUNT_PROFILES.md.

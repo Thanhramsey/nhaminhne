@@ -48,6 +48,15 @@ export type RecordItem = {
   details: Record<string, string | number>
   version: number
   created_by: number
+  linked_user_id?: number | null
+  account_profile?: {
+    user_id: number
+    name: string
+    birth_on: string | null
+    gender: string | null
+    nickname: string | null
+    avatar_url: string | null
+  } | null
   event_id: number | null
 }
 export type Edge = {
