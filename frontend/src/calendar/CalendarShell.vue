@@ -66,6 +66,9 @@ const KitchenView = defineAsyncComponent(
   () => import('../kitchen/KitchenView.vue'),
 )
 const UtilityHub = defineAsyncComponent(() => import('./UtilityHub.vue'))
+const ReadinessView = defineAsyncComponent(
+  () => import('../operations/ReadinessView.vue'),
+)
 const ChildrenView = defineAsyncComponent(
   () => import('../children/ChildrenView.vue'),
 )
@@ -95,6 +98,7 @@ const titles: Record<string, string> = {
   savings: 'Quỹ tiết kiệm',
   debts: 'Sổ nợ riêng',
   children: 'Bé nhà mình',
+  readiness: 'Kiểm tra ứng dụng',
   items: 'Đồ này cất đâu',
   registry: 'Sổ gia đình',
   calculator: 'Bộ tính toán',
@@ -490,6 +494,7 @@ function go(key: string) {
       <KitchenView
         v-else-if="tab === 'kitchen' && active.type === 'household'"
       />
+      <ReadinessView v-else-if="tab === 'readiness'" />
       <ChildrenView
         v-else-if="tab === 'children' && active.type === 'personal'"
       />

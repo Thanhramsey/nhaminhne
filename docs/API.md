@@ -170,3 +170,6 @@ GET /{id}/payments phân trang 24, trả version nợ mới nhất, amount chu�
 
 ## Vòng đời Quỹ / Nợ
 Dưới root savings/{scope}/{space} hoặc debts: GET /{id}/export trả attachment JSON nhaminh-financial-v1 với record + entries toàn bộ, rate limit 10/phút. PUT /{id}/state cần version/closed boolean, chỉ owner sổ, tăng version; debt đóng chỉ khi trả đủ. DELETE /{id}/purge cần version/confirmation tên chính xác/password hiện tại, chỉ khi closed, rate limit 5/phút; hard-delete entries và cha, giữ audit metadata. Export/purge/state đều qua Book đang bật, chỉ chủ sổ. Closed chặn ghi qua endpoint cũ; DELETE cũ giữ quy tắc không có lịch sử. 403 sai vai trò, 404 ngoài sổ, 409 phiên cũ/chưa đóng/sổ tắt, 422 mật khẩu/tên sai hoặc nợ chưa trả đủ; không lộ mật khẩu hoặc SQL trong lỗi. Cache-Control private,no-store. JSON có dữ liệu riêng, không phải bản backup hệ thống hoặc tự nhập lại được.
+
+## M8a · Bảo vệ phản hồi
+API/Sanctum no-store cả lỗi, nosniff, DENY iframe, Referrer/Permissions Policy và CSP tối thiểu. QueryException trả 503 không SQL/bindings; log chỉ mã SQLSTATE. CORS không cho origin ngoài ứng dụng cùng origin. Disk private không phục vụ URL trực tiếp, endpoint file vẫn kiểm quyền như trước. Công cụ ops:check/backup/restore không có HTTP endpoint, operation_runs không lộ qua API người dùng. Trang kiểm tra thiết bị chỉ đọc health và cache local.

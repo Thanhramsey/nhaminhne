@@ -52,5 +52,13 @@
     "workbox-routing": "^7.4.1",
     "workbox-window": "^7.4.1"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "workbox-build": {
+      "glob": "14.0.6"
+    },
+    "glob": {
+      "minimatch": "11.0.13"
+    }
+  }
 }

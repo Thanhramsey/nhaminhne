@@ -4,6 +4,7 @@ namespace App\Finance;
 
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\CSV;
 use OpenSpout\Writer\XLSX;
@@ -14,16 +15,24 @@ final class Report
 
     private string $month;
 
+    private int $page;
+
     public function __construct(private Book $book, Request $request)
     {
         $input = $request->validate(['from' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01', 'to' => 'required|date_format:Y-m-d|after_or_equal:from|before_or_equal:2099-12-31', 'page' => 'sometimes|integer|min:1|max:1000000']);
         $this->range = $book->rows('transactions')->whereBetween('transactions.occurred_on', [$input['from'], $input['to']])->where('transactions.kind', '!=', 'received');
         $this->month = substr($input['to'], 0, 7).'-01';
+        $this->page = (int) ($input['page'] ?? 1);
     }
 
-    private function entries(): Builder
+    private function entries(?Builder $visible = null): Builder
     {
-        return (clone $this->range)
+        $query = clone $this->range;
+        if ($visible) {
+            $query->joinSub($visible, 'visible', fn ($join) => $join->on('visible.id', '=', 'transactions.id'));
+        }
+
+        return $query
             ->leftJoin('transactions as target', function ($join) {
                 $join->on('target.book_id', '=', 'transactions.book_id')->on('target.transfer_group_id', '=', 'transactions.transfer_group_id')->where('target.kind', 'received');
             })->join('wallets as w', 'w.id', '=', 'transactions.wallet_id')
@@ -49,11 +58,14 @@ final class Report
         foreach ($breakdown as $row) {
             $row->total = (string) $row->total;
         }
-        $page = $this->entries()->paginate(20);
+        $total = (clone $this->range)->count();
+        $visible = (clone $this->range)->select('transactions.id')->orderByDesc('transactions.occurred_on')->orderByDesc('transactions.id')->forPage($this->page, 20);
+        $page = new LengthAwarePaginator($this->entries($visible)->get(), $total, 20, $this->page);
+        $totals = (clone $this->range)->selectRaw("COALESCE(SUM(CASE WHEN kind = 'income' THEN amount ELSE 0 END),0) AS income, COALESCE(SUM(CASE WHEN kind = 'expense' THEN amount ELSE 0 END),0) AS expense")->first();
 
         return ['wallets' => $wallets, 'categories' => $book->rows('expense_categories')->orderBy('id')->get(),
-            'income' => (string) (clone $this->range)->where('kind', 'income')->sum('amount'),
-            'expense' => (string) (clone $this->range)->where('kind', 'expense')->sum('amount'),
+            'income' => (string) $totals->income,
+            'expense' => (string) $totals->expense,
             'breakdown' => $breakdown, 'month' => $month, 'budget' => $budget, 'spent' => (string) $spent,
             'items' => $page->items(), 'last_page' => $page->lastPage(), 'count' => $page->total(),
             'rules' => $book->rows('recurring_transactions')->whereNotNull('next_on')->orderBy('next_on')->get()];

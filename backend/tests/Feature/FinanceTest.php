@@ -168,4 +168,14 @@ class FinanceTest extends TestCase
         $plan = DB::select('EXPLAIN QUERY PLAN SELECT id FROM transactions WHERE book_id=1 AND occurred_on BETWEEN ? AND ? ORDER BY occurred_on DESC,id DESC LIMIT 20', ['2020-01-01', '2024-12-31']);
         $this->assertStringContainsString('transactions_book_id_occurred_on_id_index', json_encode($plan));
     }
+
+    public function test_page_keys_before_joins_preserve_transfer_and_totals(): void
+    {
+        for ($i = 0; $i < 21; $i++) {
+            $this->postJson(self::HOME.'/transactions', $this->draft())->assertNoContent();
+        }
+        $this->postJson(self::HOME.'/transactions', $this->draft(['kind' => 'transfer', 'to_wallet_id' => 2, 'amount' => 45]))->assertNoContent();
+        $this->getJson(self::HOME.self::PERIOD)->assertJsonPath('count', 22)->assertJsonPath('expense', '441')->assertJsonPath('items.0.destination', 'B')->assertJsonCount(20, 'items');
+        $this->getJson(self::HOME.self::PERIOD.'&page=2')->assertJsonCount(2, 'items')->assertJsonPath('items.0.id', 2)->assertJsonPath('items.1.id', 1)->assertJsonPath('expense', '441');
+    }
 }

@@ -69,3 +69,6 @@ Bộ tính toán không dùng giới hạn tools-form 760px: desktop từ 960px 
 ## Bé nhà mình và vòng đời hồ sơ
 🧸 ở Tiện ích cá nhân, tách danh sách bé/nhật ký khi đã chọn và tận dụng chiều ngang. Biểu mẫu 960px dùng DateField/VSelect, mục số đo có cm/kg và số lẻ; nhãn lịch tự nhập, dự kiến/đã ghi nhận, riêng tư rõ ràng. Không biểu đồ chuẩn tăng trưởng/chẩn đoán/khuyến nghị tiêm. Xóa gõ tên và thông báo không có thùng rác.
 RecordLifecycle dùng chung Quỹ/Sổ nợ: Xuất JSON, Đóng/Mở lại, xóa toàn bộ chỉ khi đóng; dialog xóa 800px yêu cầu tên và mật khẩu, nhắc nên xuất trước. Mật khẩu chỉ trong form tạm, xóa khi đóng form, không vào storage. UtilityHub tải lười để giảm JS màn hình đầu.
+
+## M8a · Kiểm tra ứng dụng
+🛡️ ở hub mọi không gian, không lộ trạng thái backup/số liệu tenant khác. Card full-width responsive hiển thị API, HTTPS/local, service worker, chế độ ứng dụng và cache chứa API hay không. Nút Kiểm tra lại không sửa/xóa cache hoặc dữ liệu. Phân biệt kiểm tra thiết bị hiện tại với nghiệm thu hosting/backup do người vận hành. PWA chỉ cập nhật sau xác nhận, hoãn giữ nội dung nhập. Cùng Be Vietnam Pro/theme.

@@ -8,6 +8,13 @@ const emit = defineEmits<{ navigate: [key: string] }>()
 const cards = computed(() =>
   [
     {
+      key: 'readiness',
+      icon: '🛡️',
+      title: 'Kiểm tra ứng dụng',
+      text: 'Kết nối, khả năng cài và bộ nhớ đệm trên thiết bị.',
+      show: true,
+    },
+    {
       key: 'children',
       icon: '🧸',
       title: 'Bé nhà mình',
