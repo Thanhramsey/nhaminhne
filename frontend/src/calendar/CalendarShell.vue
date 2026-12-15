@@ -16,6 +16,10 @@ import {
   mdiChevronLeft,
   mdiChevronRight,
   mdiBellOutline,
+  mdiAccountOutline,
+  mdiAccountGroupOutline,
+  mdiHomeOutline,
+  mdiCheck,
 } from '@mdi/js'
 import { useAccount, scopes, roles } from '../account/store'
 import { useInbox } from '../reminders/inbox'
@@ -131,6 +135,20 @@ const account = useAccount()
 const active = computed(() => account.profile!.active)
 const label = computed(
   () => scopes[active.value.type] + ' · ' + active.value.name,
+)
+const scopeIcons = {
+  personal: mdiAccountOutline,
+  household: mdiHomeOutline,
+  family_group: mdiAccountGroupOutline,
+}
+const spaceGroups = computed(() =>
+  (Object.keys(scopes) as (keyof typeof scopes)[])
+    .map((type) => ({
+      type,
+      title: scopes[type],
+      spaces: account.profile!.spaces.filter((s) => s.type === type),
+    }))
+    .filter((g) => g.spaces.length),
 )
 const writable = computed(() => active.value.role !== 'viewer')
 const now = ref(today()),
@@ -297,15 +315,57 @@ function go(key: string) {
           </div>
           <v-icon :icon="mdiChevronDown" size="18" />
         </summary>
+
         <div class="popup scope-options">
-          <v-btn
-            v-for="s in account.profile!.spaces"
-            :key="s.type + s.id"
-            :disabled="account.busy"
-            variant="tonal"
-            @click="switchSpace(s.type, s.id)"
-            >{{ scopes[s.type] }} · {{ s.name }}</v-btn
+          <div class="scope-popup-heading">
+            <strong>Chọn không gian</strong>
+            <p>Chuyện riêng, chuyện nhà, chuyện cả họ.</p>
+          </div>
+          <div
+            v-for="group in spaceGroups"
+            :key="group.type"
+            class="scope-group"
+            role="group"
+            :aria-label="group.title"
           >
+            <p class="scope-group-label">{{ group.title }}</p>
+            <button
+              v-for="s in group.spaces"
+              :key="s.type + s.id"
+              type="button"
+              class="scope-option"
+              :class="s.type"
+              :aria-label="scopes[s.type] + ' · ' + s.name"
+              :aria-pressed="active.type === s.type && active.id === s.id"
+              :disabled="account.busy"
+              @click="switchSpace(s.type, s.id)"
+            >
+              <span class="scope-option-icon" aria-hidden="true"
+                ><v-icon :icon="scopeIcons[s.type]" size="21"
+              /></span>
+              <span class="scope-option-copy"
+                ><strong>{{ s.name }}</strong
+                ><small>{{
+                  s.type === 'personal'
+                    ? 'Chỉ mình bạn'
+                    : s.role === 'owner'
+                      ? s.type === 'household'
+                        ? 'Quản lý hộ'
+                        : 'Quản lý nhóm'
+                      : roles[s.role]
+                }}</small></span
+              >
+              <span
+                class="scope-selected"
+                v-if="active.type === s.type && active.id === s.id"
+                aria-hidden="true"
+                ><v-icon :icon="mdiCheck" size="14"
+              /></span>
+            </button>
+          </div>
+          <p class="scope-popup-footnote">
+            Mỗi không gian có dữ liệu và quyền riêng.
+          </p>
         </div>
       </details>
       <button

@@ -87,3 +87,6 @@ Operator đọc BACKUP_RESTORE, sao lưu mã hóa vào private mới, giữ key 
 
 ## Sidebar theo nhóm
 Ở desktop thử mở/thu nhóm, menu compact/expanded và cuộn riêng, brand/footer còn thấy, tooltip/nhãn bàn phím đầy đủ. Cá nhân có Nợ/Bé, hộ không có hai mục này, đại gia đình không có tài chính riêng. Click Khoản định kỳ/Bảo hành/Xe/Gia phả phải mở đúng phân hệ và aria-current đúng; đổi dropdown phải đổi active menu mà không load hai lần. Kiểm tra readonly vẫn chặn Thêm nhanh, theme tối và nội dung không tràn ngang khi đổi độ rộng. Mobile giữ 5 nút, menu nhóm desktop không lộ thành nút trùng. Không đổi API hoặc dữ liệu.
+
+## Popup chọn không gian
+Mở bằng chuột/Enter, kiểm tra ba nhóm, icon, tên/vai trò và tick không gian hiện tại. Chuyển sang hộ rồi mở lại phải chọn đúng, Escape/click ngoài đóng. Kiểm tra 360/1366px sáng/tối, tên dài, cuộn popup nếu nhiều không gian và không tràn ngang. Không đổi quyền hoặc danh sách spaces được backend trả. Chỉ dữ liệu giả, thiết bị thật chưa nghiệm thu.
