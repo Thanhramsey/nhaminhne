@@ -87,3 +87,11 @@ Chạy php artisan migrate trong backend sau khi sao lưu, build lại frontend.
 Chỉ dùng dữ liệu giả khi thử. Không nhập thông tin sức khỏe hay dị ứng vào ghi chú dùng chung.
 
 Sau khi ghi thanh toán, hạn nhắc hóa đơn cập nhật cho đúng kỳ kế tiếp, kể cả tháng ngắn. Thanh toán kỳ sau tiếp tục dựa vào ngày gốc của hồ sơ.
+
+## M7b · Tủ lạnh và phần cần mua
+Sao lưu, chạy php artisan migrate, build lại frontend. Chọn Hộ → Căn bếp nhà mình → Tủ lạnh.
+- Thêm từng lô nguyên liệu, lượng, đơn vị và nơi cất (mát/đông/kệ). Nếu có hạn trên bao bì, bật ngày và chọn nhắc trước 3 ngày vào lịch hộ.
+- Tủ hiển thị sắp đến hạn, đã qua hạn, chưa ghi hạn và đã dùng hết theo ngày Việt Nam. Ghi lượng đã dùng theo chính đơn vị của lô, không tự trừ khi xếp món. Các thành viên có quyền ghi cùng quản lý tồn trong hộ.
+- Tìm món với nguyên liệu này mở Kho món kèm bộ lọc. Tại Đi chợ, chọn Trừ lượng còn trong tủ trước khi tạo danh sách. Hệ thống xét theo ngày bữa, loại lô hết hạn trước ngày đó và ưu tiên lô gần hạn. Đây là dự tính mua thêm, kho chỉ giảm khi chủ động ghi đã dùng.
+- Không tự quy đổi đơn vị hoặc nhận diện tên gần giống. Gạo và gạo cùng đơn vị được gộp, tên có dấu và không dấu không tự coi là cùng một hàng trong tính tồn. Lô không ghi hạn vẫn được tính theo lựa chọn trừ tồn.
+Nhắc nền phụ thuộc cờ M3 hiện đang tắt. Inbox lịch hộ vẫn cập nhật khi mở ứng dụng. Chỉ dùng dữ liệu giả trong giai đoạn thử.

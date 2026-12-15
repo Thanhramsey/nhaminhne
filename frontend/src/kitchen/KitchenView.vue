@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PantryView from './PantryView.vue'
 import { ref, computed, onUnmounted } from 'vue'
 import { VDialog } from 'vuetify/components'
 import { api, useAccount } from '../account/store'
@@ -49,6 +50,13 @@ const filtered = computed(() =>
 const days = computed(() =>
   Array.from({ length: 7 }, (_, i) => plus(data.value.week, i)),
 )
+const usePantry = ref(false)
+function findIngredient(value: string) {
+  ingredient.value = value
+  name.value = ''
+  max.value = 600
+  tab.value = 'recipes'
+}
 const checked = computed(
   () => data.value.shopping.filter((i) => i.checked).length,
 )
@@ -158,7 +166,10 @@ function generate() {
       'Tính lại nguyên liệu cho tuần đang xem? Mục tự thêm được giữ. Lượng thay đổi sẽ bỏ đánh dấu đã mua.',
     )
   )
-    mutate('post', '/shopping/generate', { week: data.value.week })
+    mutate('post', '/shopping/generate', {
+      week: data.value.week,
+      use_pantry: usePantry.value,
+    })
 }
 function check(item: Shopping) {
   mutate('put', '/shopping/' + item.id, {
@@ -188,6 +199,7 @@ load()
     <div class="calendar-tabs">
       <button
         v-for="(label, key) in {
+          pantry: 'Tủ lạnh',
           recipes: 'Kho món',
           meals: 'Thực đơn tuần',
           shopping: 'Đi chợ',
@@ -218,7 +230,8 @@ load()
         >Bổ sung món gợi ý</v-btn
       >
     </div>
-    <template v-if="tab === 'recipes'">
+    <PantryView v-if="tab === 'pantry'" @ingredient="findIngredient" />
+    <template v-else-if="tab === 'recipes'">
       <section>
         <h2>Hôm nay ăn gì?</h2>
         <p>Lọc kho món rồi chọn ngẫu nhiên để có một gợi ý mới.</p>
@@ -395,6 +408,14 @@ load()
           @click="generate"
           >Tạo từ thực đơn tuần</v-btn
         >
+        <label v-if="writable" class="d-block mt-3"
+          ><input type="checkbox" v-model="usePantry" /> Trừ lượng còn trong tủ
+          (cùng tên và đơn vị, bỏ lô đã qua hạn)</label
+        >
+        <p>
+          Tạo lại chỉ tính nhu cầu, không trừ kho thực tế. Lô chưa ghi hạn vẫn
+          được tính nếu có lượng còn.
+        </p>
         <p>
           Nguyên liệu cùng tên và đơn vị được cộng theo khẩu phần gốc của mỗi
           món. Gia vị không có trong công thức cần tự thêm.

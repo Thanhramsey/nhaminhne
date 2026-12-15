@@ -11,3 +11,5 @@
 - M4 chỉ cho sổ cá nhân và hộ chủ động bật. Mọi truy vấn, báo cáo và tệp xuất đi qua Book đã kiểm tra quyền. Không log số tiền, ghi chú hay truy vấn có dữ liệu tài chính. Tính VND nguyên. Giữ khóa sổ, version và hai dòng chuyển ví trong một DB transaction. Chạy FinanceTest và E2E sổ tạm trước khi sửa quy tắc thu chi.
 
 - M5 phải kiểm tra membership đại gia đình và danh sách nhóm chi riêng. Không đọc ví M4 để chia tiền. Phân bổ VND số nguyên, khóa nhóm và ghi trong transaction. Chỉ bên nhận xác nhận đã nhận. Không tự chuyển khoản hoặc suy đoán trạng thái thanh toán. Khi sửa chạy ActivitiesTest và E2E hai tài khoản giả.
+
+- M7b tồn nguyên liệu dùng chung trong hộ. Khi sửa tính tồn hoặc đi chợ, chạy PantryTest và pantry.spec. Không tự đổi đơn vị, không trừ kho khi chỉ tính danh sách cần mua. Duy trì kiểm tra version, khóa hộ, hạn theo ngày bữa và mốc ngày Việt Nam.

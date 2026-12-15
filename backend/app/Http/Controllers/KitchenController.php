@@ -96,7 +96,8 @@ final class KitchenController
                         $query->delete();
                         break;
                     case 'kitchen.generate':
-                        $this->generate($household, $week);
+                        $use = $r->validate(['use_pantry' => 'sometimes|boolean'])['use_pantry'] ?? false;
+                        $this->generate($household, $week, (bool) $use);
                         break;
                     case 'kitchen.shopping':
                         $data = $r->validate(['name' => 'required|string|max:80', 'unit' => 'required|in:g,ml,quả,củ,bó,phần,miếng,thìa', 'quantity' => 'required|integer|min:1|max:100000']);
@@ -133,11 +134,13 @@ final class KitchenController
         abort_if((int) $version !== $row->version, 409);
     }
 
-    private function generate(int $household, string $week): void
+    private function generate(int $household, string $week, bool $usePantry = false): void
     {
-        $plans = DB::table('meal_plans')->where('household_id', $household)->whereBetween('day', [$week, Day::parse($week)->addDays(6)->toDateString()])->get();
+        $plans = DB::table('meal_plans')->where('household_id', $household)->whereBetween('day', [$week, Day::parse($week)->addDays(6)->toDateString()])->orderBy('day')->orderBy('id')->get();
         $recipes = DB::table('recipes')->where('household_id', $household)->whereIn('id', $plans->pluck('recipe_id'))->get()->keyBy('id');
         $items = [];
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+        $stock = $usePantry ? DB::table('pantry_items')->where('household_id', $household)->where('quantity', '>', 0)->orderByRaw('expires_on IS NULL')->orderBy('expires_on')->orderBy('id')->get() : collect();
         foreach ($plans as $plan) {
             foreach (json_decode($recipes[$plan->recipe_id]->ingredients, true) as $ingredient) {
                 $name = trim($ingredient['name']);
@@ -146,9 +149,22 @@ final class KitchenController
                 if (! isset($items[$key])) {
                     $items[$key] = ['name' => $name, 'unit' => $unit, 'quantity' => 0];
                 }
-                $items[$key]['quantity'] += (int) $ingredient['quantity'];
+                $needed = (int) $ingredient['quantity'];
+                foreach ($stock as $lot) {
+                    if (! $needed) {
+                        break;
+                    }
+                    if (! $lot->quantity || mb_strtolower(trim($lot->name)).'|'.$lot->unit !== $key || ($lot->expires_on && $lot->expires_on < max($today, $plan->day))) {
+                        continue;
+                    }
+                    $take = min($needed, $lot->quantity);
+                    $needed -= $take;
+                    $lot->quantity -= $take;
+                }
+                $items[$key]['quantity'] += $needed;
             }
         }
+        $items = array_filter($items, fn ($item) => $item['quantity'] > 0);
         abort_if(count($items) + DB::table('shopping_items')->where('household_id', $household)->where('week', $week)->where('manual', true)->count() > 500, 422);
         $old = DB::table('shopping_items')->where('household_id', $household)->where('week', $week)->where('manual', false);
         $checked = $old->get()->keyBy(fn ($item) => mb_strtolower($item->name).'|'.$item->unit);

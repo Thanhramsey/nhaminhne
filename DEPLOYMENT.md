@@ -31,3 +31,6 @@ Chạy migrations 000008 và 000009. Giữ storage/app/private ngoài document r
 
 ## M7a
 Không thêm dependency hoặc dịch vụ. Sao lưu và chạy migration 000011, build frontend theo lock. Kiểm tra quota món/nguyên liệu và danh sách đi chợ. API chỉ chạy trong hộ có membership. Không cần Cron cho căn bếp.
+
+## M7b
+Chạy migration 000012 và build lại frontend. Không thêm thư viện hoặc dịch vụ. Nhắc hạn dùng sự kiện và inbox M3 hiện có. Kiểm tra quota 500 lô mỗi hộ, không nhập dữ liệu thật hay bật gửi Push trong đợt local.

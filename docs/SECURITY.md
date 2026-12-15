@@ -22,3 +22,6 @@ Dữ liệu gia phả chia sẻ toàn đại gia đình, không nhập thông ti
 
 ## M7a
 Kho món, thực đơn và đi chợ chia sẻ cho thành viên hộ. Không có quyền từ Đại gia đình. Không cache API, web storage hoặc gửi dữ liệu sang dịch vụ AI. Audit chỉ lưu mã hành động, người thực hiện, hộ và ID. Thao tác xóa là xóa DB, bản sao lưu cũ có thể còn. Công thức được sử dụng trong thực đơn phải gỡ khỏi thực đơn trước khi xóa.
+
+## M7b
+Tồn kho và ghi chú chia sẻ với toàn hộ, member/owner quản lý chung, viewer chỉ đọc. API không nhận household_id trong body để đổi phạm vi. Version và transaction chặn trừ lặp hoặc tồn âm. Audit chỉ ghi action, người, hộ và ID. Không gửi nguyên liệu sang dịch vụ ngoài. Ngày hạn do người dùng nhập và trạng thái không thay cho việc kiểm tra thực phẩm.

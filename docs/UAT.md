@@ -47,3 +47,7 @@ Hoàn thiện M6 cần thử thêm nhiều hạn nhắc, sửa giữ/gỡ nhắc
 ## M7a
 Bổ sung 6 món hai lần vẫn là 6 món. Gõ nam trong nguyên liệu tìm món nấm. Chọn món từ kết quả, đưa vào thực đơn hôm nay. Xếp trứng sốt cà chua vào hai bữa, đi chợ có 6 quả trứng và 400g cà chua. Đánh dấu đã mua, tạo lại lượng không đổi vẫn giữ dấu. Mục tự thêm không bị mất. Đổi lượng phải bỏ dấu mua cho nguyên liệu đổi lượng.
 Kiểm tra hộ khác không thấy món, member không xóa món của owner, viewer không cập nhật danh sách. Thử sửa với version cũ. Xem tuần kế tiếp không thấy dữ liệu tuần trước. Thử thêm/sửa/xóa công thức và chặn xóa món đang có trong thực đơn.
+
+## M7b
+Tạo lô trứng 2 quả có hạn hôm nay, có lời nhắc. Lọc và tìm món trứng sốt cà chua (3 quả), xếp hôm nay. Tạo đi chợ có trừ kho thì còn thiếu 1 quả, tồn thật vẫn 2. Ghi dùng 1 quả hai lần thì về 0 và gỡ lời nhắc. Thử dùng quá tồn, version cũ, khác hộ và viewer.
+Kiểm tra ngày Việt Nam qua mốc UTC 17:00. Lô đã qua hạn không trừ vào mua thêm. Lô hết hạn trước ngày bữa tương lai không trừ dù hôm nay còn hạn. Lô cùng tên khác đơn vị không gộp. Tạo lại đi chợ không làm mất mục tự thêm. Xóa lô phải gỡ lịch nhắc.

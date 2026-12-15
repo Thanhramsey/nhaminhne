@@ -119,3 +119,16 @@ Sanctum session, CSRF khi ghi, private no-store. Member và owner đọc/ghi m�
 Thành công 200 khi đọc, 204 khi ghi. Lỗi 401/419 phiên hoặc CSRF, 403 thiếu quyền, 404 sai phạm vi/ID, 409 version cũ hoặc món đang dùng, 422 đầu vào/quota, 503 truy vấn. Tạo lại danh sách thay ID mục tự sinh, client phải đọc lại trước thao tác tiếp.
 
 Khi payment chuyển kỳ hóa đơn, sự kiện hạn thanh toán được đặt một lần tại kỳ kế tiếp. Không dùng lặp tháng từ ngày 28/2 để suy ra những kỳ sau. Các lời nhắc khác giữ quy tắc người dùng chọn.
+
+## M7b · /api/v1/households/{household}/kitchen/pantry
+Mọi thành viên có quyền ghi của hộ được cập nhật tồn dùng chung. Viewer chỉ đọc. Kiểm tra membership tại mỗi yêu cầu, Sanctum/CSRF và private no-store.
+
+| Phương thức | Dữ liệu và kết quả |
+|---|---|
+| GET / | items của hộ (tối đa 500), today Việt Nam. status là empty, expired, soon (trong 3 ngày kể cả hôm nay), fresh, undated |
+| POST / | name tối đa 80, quantity nguyên 0–1000000, unit như căn bếp, expires_on dạng YYYY-MM-DD hoặc null, location fridge/freezer/shelf, note tối đa 240 tùy chọn, remind boolean |
+| PUT /{id} | Dữ liệu như tạo, thêm version hiện tại |
+| DELETE /{id} | version, xóa lô và nhắc |
+| POST /{id}/consume | quantity nguyên dương không vượt tồn, version, trừ đúng một lần khi phiên bản khớp |
+
+POST shopping/generate của M7a thêm use_pantry boolean tùy chọn, mặc định false. Tính phần thiếu theo ngày bữa, ưu tiên lô gần hạn, không trừ tồn trong DB. Tệp nhập hoặc đọc tự động từ hóa đơn chưa có. Lỗi 401/419, 403, 404, 409, 422, 503 tương tự căn bếp.

@@ -37,3 +37,6 @@ Sổ gia đình có bộ chọn phân hệ Vuetify, danh sách và chi tiết ha
 
 ## M7a
 Căn bếp dùng màu xanh và biểu tượng món ăn, thẻ công thức, ba tab Kho món / Thực đơn tuần / Đi chợ. Bộ lọc không dấu, chọn món ngẫu nhiên, tuần 7 thẻ responsive. Dialog công thức dùng VDialog rộng tối đa 800px, DateField và VSelect thống nhất. Trạng thái đã mua thể hiện cả dấu kiểm và gạch chữ.
+
+## M7b
+Tab Tủ lạnh nằm trong Căn bếp, dùng thẻ lô, số lượng rõ, vị trí và hạn. Dấu nhắc và chữ trạng thái đi cùng màu. Form có DateField, VSelect cho đơn vị/vị trí, lọc trạng thái. Link tìm món chuyển về kho món có bộ lọc. Mọi thao tác ghi hiện trạng thái đang xử lý, chặn nút trong lúc gửi.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\PantryController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('households/{household}/kitchen')->name('kitchen.')->where(['household' => '[1-9][0-9]*', 'id' => '[1-9][0-9]*'])->group(function () {
@@ -13,4 +14,11 @@ Route::prefix('households/{household}/kitchen')->name('kitchen.')->where(['house
     Route::post('shopping/generate', KitchenController::class)->name('generate');
     Route::post('shopping', KitchenController::class)->name('shopping');
     Route::match(['put', 'delete'], 'shopping/{id}', KitchenController::class)->name('check');
+});
+
+Route::prefix('households/{household}/kitchen/pantry')->name('pantry.')->where(['household' => '[1-9][0-9]*', 'id' => '[1-9][0-9]*'])->group(function () {
+    Route::get('/', PantryController::class)->name('index');
+    Route::post('/', PantryController::class)->name('create');
+    Route::match(['put', 'delete'], '{id}', PantryController::class)->name('change');
+    Route::post('{id}/consume', PantryController::class)->name('consume');
 });
