@@ -41,7 +41,7 @@ class ToolExtensionTest extends TestCase
         $this->postJson($url, ['name' => 'Demo', 'details' => ['due' => '2026-01-31', 'period' => 1], 'reminder' => ['label' => 'Demo', 'date' => '2026-01-31', 'recurrence' => 'monthly']])->assertCreated();
         $data = ['day' => '2026-01-01', 'kind' => 'payment', 'amount' => 100, 'request_id' => (string) Str::uuid()];
         $this->postJson($url.'/1/logs', $data)->assertNoContent();
-        $this->getJson($url.'/1')->assertJsonPath('record.details.due', '2026-02-28')->assertJsonPath('reminder.starts_on', '2026-02-28');
+        $this->getJson($url.'/1')->assertJsonPath('record.details.due', '2026-02-28')->assertJsonPath('reminder.starts_on', '2026-02-28')->assertJsonPath('reminder.recurrence', 'once');
         $this->postJson($url.'/1/logs', $data)->assertConflict();
         $this->postJson($url.'/1/logs', ['request_id' => (string) Str::uuid()] + $data)->assertNoContent();
         $this->getJson($url.'/1')->assertJsonPath('record.details.due', '2026-03-31');

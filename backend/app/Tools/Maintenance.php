@@ -52,7 +52,7 @@ final class Maintenance
         if ($row->event_id) {
             $events[] = $row->event_id;
         }
-        DB::table('events')->whereIn('id', $events)->update(['starts_on' => $next, 'updated_at' => now()]);
+        DB::table('events')->whereIn('id', $events)->update(['starts_on' => $next, 'recurrence' => 'once', 'updated_at' => now()]);
         DB::table('reminder_states')->whereIn('event_id', $events)->delete();
         DB::table('inbox_items')->whereIn('event_id', $events)->delete();
     }
@@ -73,7 +73,7 @@ final class Maintenance
                 if ($row->event_id) {
                     $events[] = $row->event_id;
                 }
-                DB::table('events')->whereIn('id', $events)->update(['starts_on' => $log->cycle_due, 'updated_at' => now()]);
+                DB::table('events')->whereIn('id', $events)->update(['starts_on' => $log->cycle_due, 'recurrence' => 'once', 'updated_at' => now()]);
                 DB::table('inbox_items')->whereIn('event_id', $events)->delete();
                 DB::table('reminder_states')->whereIn('event_id', $events)->delete();
             }
