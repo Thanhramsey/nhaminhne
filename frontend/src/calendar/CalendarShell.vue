@@ -62,6 +62,9 @@ function toggleSidebar() {
 const ActivitiesView = defineAsyncComponent(
   () => import('../activities/ActivitiesView.vue'),
 )
+const KitchenView = defineAsyncComponent(
+  () => import('../kitchen/KitchenView.vue'),
+)
 const ToolsView = defineAsyncComponent(() => import('../tools/ToolsView.vue'))
 const Calculators = defineAsyncComponent(
   () => import('../tools/Calculators.vue'),
@@ -69,6 +72,7 @@ const Calculators = defineAsyncComponent(
 const BookView = defineAsyncComponent(() => import('../finance/BookView.vue'))
 const titles: Record<string, string> = {
   inbox: 'Thông báo',
+  kitchen: 'Căn bếp',
   registry: 'Sổ gia đình',
   calculator: 'Bộ tính toán',
   finance: 'Thu chi',
@@ -408,6 +412,9 @@ function go(key: string) {
             <MiniCalendar :now="now" @pick="pick" />
             <section class="shortcuts">
               <h2>Truy cập nhanh</h2>
+              <button v-if="active.type === 'household'" @click="go('kitchen')">
+                🍲 Căn bếp nhà mình<v-icon :icon="mdiChevronRight" />
+              </button>
               <button @click="go('registry')">
                 {{
                   active.type === 'family_group'
@@ -444,6 +451,9 @@ function go(key: string) {
       </template>
       <ActivitiesView
         v-else-if="tab === 'activities' && active.type === 'family_group'"
+      />
+      <KitchenView
+        v-else-if="tab === 'kitchen' && active.type === 'household'"
       />
       <ToolsView v-else-if="tab === 'registry'" />
       <Calculators v-else-if="tab === 'calculator'" />
@@ -586,10 +596,16 @@ function go(key: string) {
           >Lên kèo &amp; chia tiền</v-btn
         >
         <div class="actions mb-4">
+          <v-btn
+            v-if="active.type === 'household'"
+            color="primary"
+            variant="tonal"
+            @click="go('kitchen')"
+            >🍲 Căn bếp nhà mình</v-btn
+          >
           <v-btn color="primary" variant="tonal" @click="go('registry')">{{
             active.type === 'family_group' ? '🌳 Gia phả' : '🏡 Sổ gia đình'
-          }}</v-btn
-          ><v-btn variant="tonal" @click="go('calculator')"
+          }}</v-btn><v-btn variant="tonal" @click="go('calculator')"
             >🧮 Bộ tính toán</v-btn
           >
         </div>

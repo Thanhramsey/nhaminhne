@@ -34,3 +34,6 @@ Biểu tượng 12 con giáp kết hợp thẻ kiến thức Can Chi và năm â
 
 ## M6
 Sổ gia đình có bộ chọn phân hệ Vuetify, danh sách và chi tiết hai cột trên desktop, một cột trên mobile. Các ngày chưa biết bỏ chọn, không tự điền thành dữ liệu thật. Gia phả dùng liên kết cha/mẹ → con và nút tên để duyệt. Bộ tính có giả định ngay cạnh kết quả.
+
+## M7a
+Căn bếp dùng màu xanh và biểu tượng món ăn, thẻ công thức, ba tab Kho món / Thực đơn tuần / Đi chợ. Bộ lọc không dấu, chọn món ngẫu nhiên, tuần 7 thẻ responsive. Dialog công thức dùng VDialog rộng tối đa 800px, DateField và VSelect thống nhất. Trạng thái đã mua thể hiện cả dấu kiểm và gạch chữ.

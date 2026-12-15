@@ -19,3 +19,6 @@ Service worker chỉ lưu giao diện chung, icon và font. Không lưu API, CSR
 
 ## M6
 Dữ liệu gia phả chia sẻ toàn đại gia đình, không nhập thông tin nhạy cảm không muốn chia sẻ. Hóa đơn trong storage local ngoài public, tên ngẫu nhiên, kiểm MIME và quota, tải qua API auth. Không ghi tên tệp gốc vào metadata. File có thể còn trên bản sao lưu. Chủ hosting vẫn có thể đọc DB và storage. Không xóa dữ liệu tự động hoặc đồng bộ giao dịch khi ngoại tuyến.
+
+## M7a
+Kho món, thực đơn và đi chợ chia sẻ cho thành viên hộ. Không có quyền từ Đại gia đình. Không cache API, web storage hoặc gửi dữ liệu sang dịch vụ AI. Audit chỉ lưu mã hành động, người thực hiện, hộ và ID. Thao tác xóa là xóa DB, bản sao lưu cũ có thể còn. Công thức được sử dụng trong thực đơn phải gỡ khỏi thực đơn trước khi xóa.

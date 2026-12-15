@@ -43,3 +43,7 @@
 - Bộ tính tiết kiệm 10 triệu, 6%/năm, 12 tháng lãi đơn 600.000đ. Vay 12 triệu không lãi trong 12 tháng trả đều 1 triệu. Chia 101 đồng cho 3 người có hai phần thêm một đồng.
 
 Hoàn thiện M6 cần thử thêm nhiều hạn nhắc, sửa giữ/gỡ nhắc, xóa hồ sơ gỡ lịch, ngày 31 qua tháng 2 và hoàn kỳ mới nhất. Gia phả hiển thị thế hệ 1–2, nút phóng to/thu nhỏ và chọn người. Xóa chi phí không thay số km vật lý của xe.
+
+## M7a
+Bổ sung 6 món hai lần vẫn là 6 món. Gõ nam trong nguyên liệu tìm món nấm. Chọn món từ kết quả, đưa vào thực đơn hôm nay. Xếp trứng sốt cà chua vào hai bữa, đi chợ có 6 quả trứng và 400g cà chua. Đánh dấu đã mua, tạo lại lượng không đổi vẫn giữ dấu. Mục tự thêm không bị mất. Đổi lượng phải bỏ dấu mua cho nguyên liệu đổi lượng.
+Kiểm tra hộ khác không thấy món, member không xóa món của owner, viewer không cập nhật danh sách. Thử sửa với version cũ. Xem tuần kế tiếp không thấy dữ liệu tuần trước. Thử thêm/sửa/xóa công thức và chặn xóa món đang có trong thực đơn.

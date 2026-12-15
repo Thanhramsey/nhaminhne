@@ -98,3 +98,24 @@ Lỗi chung 401, 419, 403, 404, 409, 422 và 503 tương tự M4. M6 không có 
 
 ## Bổ sung M6
 POST/PUT hồ sơ nhận reminders tùy chọn, mảng tối đa 8 phần tử label, date, recurrence. Không truyền thì giữ các nhắc bổ sung, truyền [] để gỡ. GET chi tiết trả reminders. DELETE hồ sơ nhận version. PUT /{id}/logs/{log} nhận version, amount, note để sửa chi phí; DELETE cùng URL nhận version. Chỉ xóa payment có chuyển kỳ khi đó là nhật ký mới nhất và due chưa bị sửa. Khi có due và period, ghi payment tự tăng đúng một kỳ, không căn theo ngày gửi. Thanh toán nhiều kỳ là nhiều thao tác chủ động.
+
+## M7a · /api/v1/households/{household}/kitchen
+Sanctum session, CSRF khi ghi, private no-store. Member và owner đọc/ghi mới, sửa/xóa món và bữa do mình tạo, owner sửa mọi bản ghi trong hộ. Viewer chỉ đọc. Thành viên có quyền ghi được cập nhật chung danh sách đi chợ. Kiểm tra membership hiện tại mỗi thao tác.
+
+| Phương thức và đường dẫn | Dữ liệu |
+|---|---|
+| GET / | week YYYY-MM-DD, trả week thứ Hai, recipes, meals và shopping tuần đó |
+| POST presets | Thêm 6 món gợi ý chưa có. Không ghi đè món đã sửa |
+| POST recipes | name, minutes, servings, method tùy chọn, ingredients gồm name, quantity nguyên 1–100000, unit thuộc g/ml/quả/củ/bó/phần/miếng/thìa |
+| PUT recipes/{id} | Như tạo, thêm version |
+| DELETE recipes/{id} | version. 409 nếu món đang được dùng trong thực đơn |
+| PUT meals | day, slot breakfast/lunch/dinner, recipe_id. Thêm version khi thay bữa đã có |
+| DELETE meals/{id} | version |
+| POST shopping/generate | week, tính lại nguyên liệu tuần, giữ mục tự thêm |
+| POST shopping | week, name, quantity, unit, tạo mục manual |
+| PUT shopping/{id} | checked boolean, version |
+| DELETE shopping/{id} | version |
+
+Thành công 200 khi đọc, 204 khi ghi. Lỗi 401/419 phiên hoặc CSRF, 403 thiếu quyền, 404 sai phạm vi/ID, 409 version cũ hoặc món đang dùng, 422 đầu vào/quota, 503 truy vấn. Tạo lại danh sách thay ID mục tự sinh, client phải đọc lại trước thao tác tiếp.
+
+Khi payment chuyển kỳ hóa đơn, sự kiện hạn thanh toán được đặt một lần tại kỳ kế tiếp. Không dùng lặp tháng từ ngày 28/2 để suy ra những kỳ sau. Các lời nhắc khác giữ quy tắc người dùng chọn.

@@ -28,3 +28,6 @@ Giữ cấu hình M4, sao lưu và chạy php artisan migrate cho migration 0000
 
 ## M6
 Chạy migrations 000008 và 000009. Giữ storage/app/private ngoài document root và có quyền ghi. Backup cả DB lẫn hóa đơn riêng tư. Không tạo public symlink cho hóa đơn. Kiểm tra quota 2 MB mỗi tệp và 5 tệp mỗi tài sản. Lời nhắc dùng cấu hình M3 hiện tại. Không cần dịch vụ trả phí.
+
+## M7a
+Không thêm dependency hoặc dịch vụ. Sao lưu và chạy migration 000011, build frontend theo lock. Kiểm tra quota món/nguyên liệu và danh sách đi chợ. API chỉ chạy trong hộ có membership. Không cần Cron cho căn bếp.

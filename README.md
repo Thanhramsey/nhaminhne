@@ -76,3 +76,14 @@ Sao lưu rồi chạy composer install, php artisan migrate trong backend, build
 - Bộ tính từ Tiện ích có lãi đơn, lãi nhập gốc theo tháng, vay gốc cố định, trả đều và chia chi phí chuyến đi. Kết quả là ước tính theo giả định hiển thị, không lưu đầu vào.
 
 Hoàn thiện M6 bổ sung sơ đồ gia phả theo thế hệ có phóng to, thu nhỏ, chọn người và cuộn. Hồ sơ có tối đa 8 hạn nhắc bổ sung. Với hóa đơn có ngày đến hạn và chu kỳ, mỗi lần ghi đã trả tự chuyển một kỳ. Người dùng phải kiểm tra kỳ đang trả trước khi ghi. Có xóa hồ sơ và sửa chi phí/xóa nhật ký sau xác nhận. Số km hiện tại vẫn là chỉ số đồng hồ của xe khi xóa lịch sử.
+
+## M7a · Căn bếp nhà mình
+M7 bắt đầu bằng Hôm nay ăn gì, thực đơn và đi chợ. Các phần Tủ lạnh, Giá lần trước, Đồ cất đâu và Sổ tay chưa triển khai.
+Chạy php artisan migrate trong backend sau khi sao lưu, build lại frontend. Chọn Hộ gia đình rồi Trang chủ hoặc Tiện ích → 🍲 Căn bếp nhà mình.
+- Bấm Bổ sung món gợi ý hoặc Thêm món, ghi nguyên liệu, lượng, đơn vị, thời gian, khẩu phần và cách làm riêng. Món gợi ý chỉ có danh sách nguyên liệu minh họa, chưa có hướng dẫn nấu.
+- Lọc tên/ nguyên liệu không dấu và thời gian. Chọn món giúp tôi lấy ngẫu nhiên trong kết quả lọc. Xem nguyên liệu và đưa vào thực đơn.
+- Thực đơn tuần có 7 ngày × 3 bữa, mỗi ô một món chính. Chọn ngày trong tuần rồi Xem tuần. Thành viên sửa bữa của mình, chủ hộ sửa mọi bữa.
+- Đi chợ → Tạo từ thực đơn tuần. Lượng nguyên liệu dùng đúng khẩu phần gốc, không tự nhân theo số người hoặc đổi đơn vị. Thêm riêng gia vị và món kèm. Có đánh dấu đã mua, mục tự thêm và xóa. Khi thực đơn đổi cần tạo lại danh sách.
+Chỉ dùng dữ liệu giả khi thử. Không nhập thông tin sức khỏe hay dị ứng vào ghi chú dùng chung.
+
+Sau khi ghi thanh toán, hạn nhắc hóa đơn cập nhật cho đúng kỳ kế tiếp, kể cả tháng ngắn. Thanh toán kỳ sau tiếp tục dựa vào ngày gốc của hồ sơ.

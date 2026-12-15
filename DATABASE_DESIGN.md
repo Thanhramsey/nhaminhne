@@ -103,3 +103,7 @@ Quan hệ cha mẹ và vợ chồng lưu hai ID hồ sơ cùng đại gia đình
 
 ## Hoàn thiện M6
 Migration 000010 thêm tool_reminders liên kết tối đa 8 sự kiện bổ sung mỗi hồ sơ. cycle_due, next_due và version trên tool_logs cho phép hoàn tác kỳ thanh toán mới nhất. Hóa đơn giữ anchor_day nội bộ để ngày 31 quay lại sau tháng ngắn. Xóa hồ sơ xóa quan hệ, nhật ký, metadata hóa đơn và lịch nhắc, tệp riêng tư xóa sau khi DB commit.
+
+## M7a · Căn bếp
+Migration 000011 thêm recipes, meal_plans và shopping_items. Tất cả bắt buộc household_id. FK ghép household_id và recipe_id ngăn xếp món khác hộ. Công thức có ingredients JSON gồm name, quantity nguyên và unit, 1–40 nguyên liệu, thời gian 1–600 phút, 1–50 khẩu phần. Có version và preset duy nhất trong từng hộ, không ghi đè khi bổ sung gợi ý. Giới hạn 500 món mỗi hộ.
+Meal_plans duy nhất theo hộ, ngày và buổi (sáng/trưa/tối). Shopping_items theo hộ và tuần bắt đầu thứ Hai. Tạo từ thực đơn cộng các nguyên liệu cùng tên không phân biệt hoa thường và cùng đơn vị, không quy đổi đơn vị hay nhân khẩu phần. Giữ mục manual, giữ checked khi lượng không đổi. Cả chuỗi tạo lại chạy trong transaction có khóa hộ. Tối đa 500 mục mỗi tuần khi tạo tự động. UUID không cần cho thao tác chọn bữa có unique key, version bảo vệ cập nhật và xóa.
