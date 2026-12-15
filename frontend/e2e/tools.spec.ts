@@ -80,6 +80,9 @@ test('Sổ gia đình • bảo hành, xe, khoản định kỳ và gia phả', 
     await select('Người thứ hai', 'Con demo')
     await button('Tạo quan hệ').click()
     await expect(page.locator('.family-edge')).toContainText('cha/mẹ')
+    await expect(page.getByText('Thế hệ 2', { exact: true })).toBeVisible()
+    await button('Phóng to cây').click()
+    await expect(button('110%')).toBeVisible()
     await page.screenshot({ path: info.outputPath('tree.png'), fullPage: true })
     expect(
       await page.evaluate(

@@ -20,8 +20,8 @@ export function calculate(
     r > 0.025
   )
     return null
-  const compound=Math.round(p*Math.pow(1+r,n)-p)
-  if(!Number.isSafeInteger(compound))return null
+  const compound = Math.round(p * Math.pow(1 + r, n) - p)
+  if (!Number.isSafeInteger(compound)) return null
   const payment = r ? (p * r) / (1 - Math.pow(1 + r, -n)) : p / n
   return {
     simple: Math.round(p * r * n),

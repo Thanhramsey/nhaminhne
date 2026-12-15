@@ -95,3 +95,6 @@ module people chỉ nhận family_group, assets và vehicles chỉ household, bi
 - POST /{id}/logs dành cho vehicles hoặc bills. day, kind fuel, repair, maintenance hoặc payment, amount, UUID request_id. Xe yêu cầu odo, xăng yêu cầu millilitres, full tùy chọn. Nhật ký xe không được giảm odo hoặc ghi lùi trước ngày nhật ký hiện tại.
 - POST /{id}/attachments nhận multipart file PDF, JPEG, PNG tối đa 2 MB, 5 tệp mỗi tài sản. GET /{id}/attachments/{file} tải qua quyền hiện tại.
 Lỗi chung 401, 419, 403, 404, 409, 422 và 503 tương tự M4. M6 không có endpoint xóa hồ sơ hay lịch sử trong đợt này.
+
+## Bổ sung M6
+POST/PUT hồ sơ nhận reminders tùy chọn, mảng tối đa 8 phần tử label, date, recurrence. Không truyền thì giữ các nhắc bổ sung, truyền [] để gỡ. GET chi tiết trả reminders. DELETE hồ sơ nhận version. PUT /{id}/logs/{log} nhận version, amount, note để sửa chi phí; DELETE cùng URL nhận version. Chỉ xóa payment có chuyển kỳ khi đó là nhật ký mới nhất và due chưa bị sửa. Khi có due và period, ghi payment tự tăng đúng một kỳ, không căn theo ngày gửi. Thanh toán nhiều kỳ là nhiều thao tác chủ động.

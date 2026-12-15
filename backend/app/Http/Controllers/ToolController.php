@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Tools\Maintenance;
 use App\Tools\Registry;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -51,6 +52,7 @@ final class ToolController
                     $fields = $tools->fields($r);
                     $id = DB::table('tool_records')->insertGetId([$tools->tenant->key => $space, 'module' => $module, 'created_by' => auth()->id(), 'created_at' => now(), 'updated_at' => now()] + $fields);
                     $tools->reminder($r, $tools->record($id));
+                    Maintenance::reminders($tools, $tools->record($id), $r);
 
                     return response()->json(['id' => $id], 201);
                 }
@@ -75,7 +77,7 @@ final class ToolController
                     $row->details = json_decode($row->details, true);
                     $event = $row->event_id ? DB::table('events')->where('id', $row->event_id)->first(['starts_on', 'recurrence']) : null;
 
-                    return response()->json(['record' => $row, 'logs' => $logs, 'consumption' => $rate, 'reminder' => $event, 'attachments' => DB::table('tool_attachments')->where('tool_record_id', $row->id)->get(['id', 'mime', 'size'])]);
+                    return response()->json(['reminders' => DB::table('tool_reminders')->where('tool_record_id', $row->id)->join('events', 'events.id', '=', 'tool_reminders.event_id')->get(['label', 'starts_on as date', 'recurrence']), 'record' => $row, 'logs' => $logs, 'consumption' => $rate, 'reminder' => $event, 'attachments' => DB::table('tool_attachments')->where('tool_record_id', $row->id)->get(['id', 'mime', 'size'])]);
                 }
                 if ($action === 'tools.download') {
                     $file = DB::table('tool_attachments')->where('tool_record_id', $row->id)->where('id', $r->route('file'))->first() ?? abort(404);
@@ -84,6 +86,12 @@ final class ToolController
                 }
                 $tools->write($row);
                 switch ($action) {
+                    case 'tools.remove':
+                        Maintenance::delete($tools, $row);
+                        break;
+                    case 'tools.log-change':
+                        Maintenance::changeLog($tools, $row, $r);
+                        break;
                     case 'tools.change':
                         $version = $r->validate(['version' => 'required|integer|min:1'])['version'];
                         abort_if((int) $version !== $row->version, 409);
@@ -91,6 +99,7 @@ final class ToolController
                         $tools->rows()->where('id', $row->id)->update($fields + ['version' => $row->version + 1, 'updated_at' => now()]);
                         $row->name = $fields['name'];
                         $tools->reminder($r, $row);
+                        Maintenance::reminders($tools, $row, $r);
                         break;
                     case 'tools.log':
                         abort_unless(in_array($module, ['vehicles', 'bills'], true), 404);
@@ -102,6 +111,9 @@ final class ToolController
                             abort_if((int) $data['odo'] < ($details['odo'] ?? 0), 422);
                             $details['odo'] = (int) $data['odo'];
                             $tools->rows()->where('id', $row->id)->update(['details' => json_encode($details), 'version' => $row->version + 1, 'updated_at' => now()]);
+                        }
+                        if ($module === 'bills') {
+                            Maintenance::advance($row, $data);
                         }
                         DB::table('tool_logs')->insert(['tool_record_id' => $row->id, 'created_by' => auth()->id(), 'created_at' => now(), 'updated_at' => now()] + $data);
                         break;

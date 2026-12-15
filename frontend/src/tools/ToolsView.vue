@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FamilyTree from './FamilyTree.vue'
 import { ref, computed, onUnmounted } from 'vue'
 import { api, useAccount } from '../account/store'
 import axios from 'axios'
@@ -38,6 +39,7 @@ const rows = ref<RecordItem[]>([]),
 const id = ref<number>(),
   name = ref(''),
   values = ref<Record<string, string | number>>({})
+const extra = ref<{ label: string; date: string; recurrence: string }[]>([])
 const remind = ref(false),
   remindDay = ref(today()),
   recurrence = ref('once')
@@ -132,6 +134,8 @@ function edit(row?: RecordItem) {
   remind.value = !!detail.value?.reminder && !!row
   remindDay.value = detail.value?.reminder?.starts_on ?? today()
   recurrence.value = detail.value?.reminder?.recurrence ?? 'once'
+  extra.value =
+    (row ? detail.value?.reminders : [])?.map((r) => ({ ...r })) ?? []
   editing.value = true
 }
 function dateToggle(key: string, checked: boolean) {
@@ -141,6 +145,7 @@ function dateToggle(key: string, checked: boolean) {
 async function save() {
   await run(async () => {
     const body = {
+      reminders: extra.value,
       name: name.value,
       details: values.value,
       version: detail.value?.record.version,
@@ -156,6 +161,45 @@ async function save() {
     else id.value = (await api.post(base.value, body, { signal })).data.id
     editing.value = false
     await list()
+    await show(id.value!)
+  })
+}
+function remove() {
+  if (
+    !detail.value ||
+    !confirm(
+      'Xóa vĩnh viễn hồ sơ, quan hệ, nhật ký, hóa đơn và mọi nhắc lịch liên kết?',
+    )
+  )
+    return
+  run(async () => {
+    await api.delete(base.value + '/' + id.value, {
+      data: { version: detail.value!.record.version },
+      signal,
+    })
+    detail.value = undefined
+    id.value = undefined
+    await list()
+  })
+}
+function changeLog(item: Detail['logs'][number], drop = false) {
+  if (
+    !confirm(
+      drop
+        ? 'Xóa nhật ký? Chỉ hoàn kỳ hóa đơn mới nhất khi hạn chưa bị sửa.'
+        : 'Sửa số tiền và ghi chú?',
+    )
+  )
+    return
+  const cost = drop ? null : prompt('Số tiền nguyên VND', String(item.amount))
+  if (!drop && cost === null) return
+  run(async () => {
+    await api.request({
+      method: drop ? 'delete' : 'put',
+      url: base.value + '/' + id.value + '/logs/' + item.id,
+      data: { version: item.version, amount: cost, note: item.note },
+      signal,
+    })
     await show(id.value!)
   })
 }
@@ -328,6 +372,39 @@ load()
             Nhắc trước 3 ngày. Ngày nhắc là ngày dương đối chiếu, chọn lặp âm để
             giữ ngày âm tương ứng. Có thể tra bằng tiện ích đổi ngày.
           </p>
+          <h3>Các hạn nhắc bổ sung</h3>
+          <div v-for="(r, i) in extra" :key="i" class="tool-fields">
+            <v-text-field
+              v-model="r.label"
+              label="Tên hạn nhắc"
+              maxlength="30"
+            />
+            <DateField v-model="r.date" label="Ngày hạn" />
+            <v-select
+              v-model="r.recurrence"
+              label="Chu kỳ nhắc"
+              :items="[
+                { title: 'Một lần', value: 'once' },
+                { title: 'Hằng tháng', value: 'monthly' },
+                { title: 'Hằng năm', value: 'yearly' },
+                { title: 'Hằng năm âm', value: 'lunar' },
+              ]"
+            />
+            <v-btn @click="extra.splice(i, 1)" color="error" variant="text"
+              >Gỡ hạn nhắc</v-btn
+            >
+          </div>
+          <v-btn
+            :disabled="extra.length >= 8"
+            @click="
+              extra.push({
+                label: module === 'bills' ? 'Hạn thanh toán' : 'Hạn nhắc',
+                date: today(),
+                recurrence: 'once',
+              })
+            "
+            >Thêm hạn nhắc</v-btn
+          >
           <div class="actions">
             <v-btn type="submit" color="primary" :disabled="busy || !name"
               >Lưu hồ sơ</v-btn
@@ -339,6 +416,13 @@ load()
     <div class="tool-grid" v-else>
       <section>
         <h2>{{ module === 'people' ? '🌳 Cây gia đình' : modules[module] }}</h2>
+        <FamilyTree
+          v-if="module === 'people'"
+          :people="rows"
+          :edges="edges"
+          :selected="id"
+          @pick="run(() => show($event))"
+        />
         <p v-if="!rows.length">
           Chưa có dữ liệu. Chỉ nhập thông tin giả khi thử nghiệm.
         </p>
@@ -429,6 +513,17 @@ load()
           @click="edit(detail.record)"
           >Sửa hồ sơ</v-btn
         >
+        <v-btn
+          v-if="write"
+          color="error"
+          variant="text"
+          :disabled="busy"
+          @click="remove"
+          >Xóa hồ sơ</v-btn
+        >
+        <p v-for="r in detail.reminders" :key="r.label + r.date">
+          🔔 {{ r.label }} · {{ viDate(r.date) }}
+        </p>
         <template v-if="module === 'assets'">
           <h3>Hóa đơn riêng tư</h3>
           <p>PDF, PNG hoặc JPEG, tối đa 2 MB mỗi tệp và 5 tệp.</p>
@@ -482,6 +577,16 @@ load()
               {{ item.full ? ' · Đầy bình' : '' }}
             </p>
             <p>{{ item.note }}</p>
+            <div v-if="write" class="actions">
+              <v-btn :disabled="busy" @click="changeLog(item)"
+                >Sửa chi phí</v-btn
+              ><v-btn
+                :disabled="busy"
+                color="error"
+                @click="changeLog(item, true)"
+                >Xóa nhật ký</v-btn
+              >
+            </div>
           </article>
           <form v-if="write" @submit.prevent="log">
             <fieldset :disabled="busy" class="tool-fields">

@@ -57,6 +57,9 @@ export type Edge = {
   kind: 'parent' | 'spouse'
 }
 export type Log = {
+  version: number
+  cycle_due?: string
+  next_due?: string
   id: number
   day: string
   kind: string
@@ -67,6 +70,7 @@ export type Log = {
   note: string
 }
 export type Detail = {
+  reminders: { label: string; date: string; recurrence: string }[]
   record: RecordItem
   logs: Log[]
   consumption: number | null

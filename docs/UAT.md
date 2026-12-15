@@ -41,3 +41,5 @@
 - Xe bắt đầu 100 km, đổ đầy 10 L. Tiếp đến 200 km đổ đầy 10 L, kết quả 10 L/100km. Thử một lần đổ thiếu ở giữa, odo giảm, ngày lùi. Mốc bảo dưỡng km hiện trong hồ sơ.
 - Hóa đơn cá nhân hoặc hộ ghi chi phí dự kiến và lịch sử payment. Thử người khác sửa của mình, viewer ghi mới, người khác hộ đọc. Kiểm tra không tạo giao dịch M4.
 - Bộ tính tiết kiệm 10 triệu, 6%/năm, 12 tháng lãi đơn 600.000đ. Vay 12 triệu không lãi trong 12 tháng trả đều 1 triệu. Chia 101 đồng cho 3 người có hai phần thêm một đồng.
+
+Hoàn thiện M6 cần thử thêm nhiều hạn nhắc, sửa giữ/gỡ nhắc, xóa hồ sơ gỡ lịch, ngày 31 qua tháng 2 và hoàn kỳ mới nhất. Gia phả hiển thị thế hệ 1–2, nút phóng to/thu nhỏ và chọn người. Xóa chi phí không thay số km vật lý của xe.

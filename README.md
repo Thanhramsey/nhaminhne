@@ -74,3 +74,5 @@ Sao lưu rồi chạy composer install, php artisan migrate trong backend, build
 - Xe lưu odo, mốc bảo dưỡng theo km, hạn bảo hiểm/đăng kiểm và nhật ký. Đánh dấu đổ đầy để tính giữa hai mốc đầy. Các lần đổ thiếu ở giữa được cộng. Chỉ hiện kết quả khi số km tăng và đủ hai mốc.
 - Hóa đơn lưu kỳ dự kiến và lịch sử đã thanh toán. Không ghi vào ví M4. Kỳ hạn và lịch nhắc do người dùng lựa chọn, không tự thu tiền.
 - Bộ tính từ Tiện ích có lãi đơn, lãi nhập gốc theo tháng, vay gốc cố định, trả đều và chia chi phí chuyến đi. Kết quả là ước tính theo giả định hiển thị, không lưu đầu vào.
+
+Hoàn thiện M6 bổ sung sơ đồ gia phả theo thế hệ có phóng to, thu nhỏ, chọn người và cuộn. Hồ sơ có tối đa 8 hạn nhắc bổ sung. Với hóa đơn có ngày đến hạn và chu kỳ, mỗi lần ghi đã trả tự chuyển một kỳ. Người dùng phải kiểm tra kỳ đang trả trước khi ghi. Có xóa hồ sơ và sửa chi phí/xóa nhật ký sau xác nhận. Số km hiện tại vẫn là chỉ số đồng hồ của xe khi xóa lịch sử.

@@ -100,3 +100,6 @@ erDiagram
 ## M6 · Sổ gia đình
 Migration 000008 tạo tool_records, family_relationships, tool_logs, tool_attachments. Migration 000009 tạo tool_audits. tool_records có module và đúng một khóa phạm vi, CHECK trên MySQL. Gia phả chỉ thuộc đại gia đình, tài sản và xe thuộc hộ, hóa đơn thuộc hộ hoặc cá nhân. details JSON được kiểm tra theo danh sách trường riêng mỗi phân hệ. Version kiểm tra ghi đè hồ sơ cũ. tool_logs và tool_attachments tham chiếu hồ sơ, tải tệp luôn kiểm tra phạm vi và membership hiện tại.
 Quan hệ cha mẹ và vợ chồng lưu hai ID hồ sơ cùng đại gia đình. Khóa không gian trước khi duyệt đường đi con để chặn chu trình khi hai người đồng thời nối quan hệ. event_id duy nhất tham chiếu lịch có cùng phạm vi. Sửa lời nhắc thay sự kiện liên kết và các trạng thái nhắc cũ. tool_audits chỉ chứa mã hành động, tác giả, phạm vi và ID.
+
+## Hoàn thiện M6
+Migration 000010 thêm tool_reminders liên kết tối đa 8 sự kiện bổ sung mỗi hồ sơ. cycle_due, next_due và version trên tool_logs cho phép hoàn tác kỳ thanh toán mới nhất. Hóa đơn giữ anchor_day nội bộ để ngày 31 quay lại sau tháng ngắn. Xóa hồ sơ xóa quan hệ, nhật ký, metadata hóa đơn và lịch nhắc, tệp riêng tư xóa sau khi DB commit.

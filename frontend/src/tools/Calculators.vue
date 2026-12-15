@@ -66,7 +66,8 @@ const result = computed(() =>
       </div>
     </template>
     <p v-else role="alert">
-      Kiểm tra số tiền nguyên dương, lãi suất 0–30% và số tháng 1–600. Kết quả quá lớn sẽ không hiển thị.
+      Kiểm tra số tiền nguyên dương, lãi suất 0–30% và số tháng 1–600. Kết quả
+      quá lớn sẽ không hiển thị.
     </p>
     <p class="note">
       Ước tính làm tròn đến đồng, kỳ tháng bằng nhau, lãi suất giữ cố định. Chưa

@@ -62,6 +62,14 @@ final class Registry
         };
         $details = array_intersect_key($data['details'], array_flip($allowed));
 
+        if ($this->module === 'bills') {
+            $existing = $r->route('id') ? $this->record((int) $r->route('id')) : null;
+            $old = $existing ? json_decode($existing->details, true) : [];
+            if (isset($details['due'])) {
+                $details['anchor_day'] = ($old['due'] ?? null) === $details['due'] ? ($old['anchor_day'] ?? (int) substr($details['due'], 8)) : (int) substr($details['due'], 8);
+            }
+        }
+
         return ['name' => $data['name'], 'details' => json_encode($details, JSON_THROW_ON_ERROR)];
     }
 
