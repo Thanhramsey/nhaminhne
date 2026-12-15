@@ -41,3 +41,6 @@ Checklist chia sẻ cả hộ, UI báo rõ khi tạo/sửa. Backend kiểm tra m
 
 ## M7g · Countdown
 Dữ liệu chia sẻ toàn hộ, UI nói rõ trước lưu. Scope hộ và membership trước tìm kiếm/phân trang/ghi; owner không được quyền truy cập hộ khác qua nhóm. Owner/member tạo, owner/tác giả sửa/xóa, viewer chỉ đọc; khóa hộ/membership và version chặn ghi đè. Audit không có tên, ghi chú hoặc ngày cột mốc; API không cache PWA. Số ngày tính phía server theo ngày Việt Nam. Không gửi dữ liệu bên ngoài, không tự tạo lịch hoặc thông báo.
+
+## M7h · Quỹ riêng và hộ
+Mọi truy vấn quỹ và lịch sử đi qua Book, kiểm owner cá nhân hoặc membership hộ hiện hành; đại gia đình không kế thừa quyền. Sổ phải chủ động bật, sổ tắt không trả số liệu và chặn ghi. Không hiện số tiền trên hub/home. Owner/member tạo/góp, owner/tác giả quỹ sửa/rút/xóa quỹ trống, viewer chỉ đọc. Khóa sổ và goal, version chung, UUID duy nhất sổ và FK ghép chặn liên kết chéo tenant/ghi trùng. Không lưu số tiền hoặc nội dung vào audit/log, không cache API. Tiền nguyên, chặn rút âm và tràn giới hạn. Khoản ghi bất biến, giữ quỹ có lịch sử; điều chỉnh bằng khoản ngược chiều. Không ngân hàng/QR/chuyển tiền hoặc thay ví. Kiểm lịch sử sau lỗi mạng trước khi tạo yêu cầu mới.

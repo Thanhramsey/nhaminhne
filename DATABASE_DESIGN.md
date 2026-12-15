@@ -141,3 +141,14 @@ erDiagram
 ```
 Migration 000017 thêm countdowns, household_id → households và created_by → users (hai quan hệ 1—N). Gồm name≤100, target_on DATE, category celebration/travel/goal/other, note≤500, version và timestamps. Index hộ/ngày/ID, tối đa 500 mục/hộ, phân trang 24. Số ngày không lưu DB: tính từ đầu ngày Việt Nam đến target_on; dương là còn ngày, 0 hôm nay, âm đã qua. Không lặp năm hoặc đồng bộ sang events.
 Mọi truy vấn giới hạn hộ và membership hiện hành; dữ liệu chia sẻ cả hộ. Owner/member tạo; owner/tác giả sửa/xóa; viewer chỉ đọc. Ghi có khóa hộ/membership và version trong transaction, audit chỉ metadata, xóa thật. Bộ lọc upcoming mặc định (gồm hôm nay), past hoặc all, tìm theo tên.
+
+## M7h · Quỹ tiết kiệm
+```mermaid
+erDiagram
+ finance_books ||--o{ savings_goals : scopes
+ savings_goals ||--o{ savings_entries : records
+ users ||--o{ savings_goals : creates
+ users ||--o{ savings_entries : writes
+```
+Migration 000018 tạo savings_goals: book_id, created_by, name, target BIGINT nguyên, target_on DATE tùy chọn, note, version và timestamps. Unique(book_id,id), index sổ/ngày/ID. savings_entries gồm book_id, goal_id, created_by, kind deposit/withdraw, amount BIGINT dương, occurred_on DATE, note, request_id UUID và timestamps. FK ghép book_id/goal_id ngăn liên kết khác sổ; unique book_id/request_id chống ghi trùng. Tối đa 100 quỹ/sổ, 1000 khoản/quỹ, phân trang 24 mục và lịch sử.
+Số dư suy ra từ tổng góp trừ rút, không có số dư sửa tay hoặc liên kết ví. Target, amount và số dư tối đa 999.999.999.999 đồng, không âm, tính integer server/BigInt client. Sổ cá nhân chỉ chủ sở hữu; sổ hộ chia sẻ membership hiện hành, chỉ khi Book.enabled. Owner/member tạo và góp; owner/tác giả quỹ sửa mục tiêu và rút; viewer chỉ đọc. Mỗi ghi khóa sổ/quỹ và version tăng. Khoản ghi không sửa/xóa, điều chỉnh bằng khoản ngược chiều; chỉ xóa quỹ trống. Audit finance chỉ metadata.

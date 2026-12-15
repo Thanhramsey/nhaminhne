@@ -8,6 +8,13 @@ const emit = defineEmits<{ navigate: [key: string] }>()
 const cards = computed(() =>
   [
     {
+      key: 'savings',
+      icon: '🐷',
+      title: 'Quỹ tiết kiệm',
+      text: 'Mục tiêu và khoản góp/rút trong sổ đang bật.',
+      show: props.scope !== 'family_group',
+    },
+    {
       key: 'finance',
       icon: '👛',
       title: 'Sổ thu chi',

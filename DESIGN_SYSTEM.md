@@ -56,3 +56,6 @@ Module 📒 có thẻ liên hệ, nhãn 🔒 Riêng tôi / 🏠 Cả hộ, lọc
 ## Tiện ích rộng và M7g
 UtilityHub dùng toàn bộ vùng làm việc, không áp class editor giới hạn 600px. Thẻ công cụ lưới auto-fit với bề rộng tối thiểu 290px, khoảng cách 20px desktop/12px mobile, icon 52px, mô tả và mũi tên, bo góc 8px. Phạm vi quyết định module hiển thị; không hiển thị dữ liệu thu chi riêng trong hub. Bộ đổi ngày tách hai cột dương/âm từ 960px, xếp dọc trên mobile, giữ DateField và chức năng đổi ngày.
 Countdown có thẻ số ngày lớn, trạng thái Hôm nay/Đã qua bằng chữ, nhãn nhóm và ngày dương; dialog 800px, VSelect + DateField. Font Be Vietnam Pro và biến theme chung (--card, --line, --accent, --muted); hỗ trợ focus bàn phím. Cột mốc chia sẻ cả hộ được thông báo trước lưu.
+
+## M7h · Quỹ tiết kiệm
+🐷 Quỹ tiết kiệm xuất hiện ở hub trong cá nhân/hộ, không hiện số tiền tại hub/home. Card số dư, mục tiêu, tiến độ, ngày tùy chọn và lịch sử; dùng toàn chiều ngang lưới responsive. Nêu rõ phạm vi cá nhân hoặc chia sẻ hộ, đây là ghi chép độc lập với ví. Sổ tắt chỉ có hướng dẫn mở sổ, không hiện dữ liệu quỹ. Dialog 800px, VSelect loại góp/rút và DateField cho ngày; nhập tiền là chuỗi chữ số VND, có gợi ý định dạng. Lịch sử phân trang, không có nút xóa khoản đã ghi.

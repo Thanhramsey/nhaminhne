@@ -115,3 +115,8 @@ Chọn hộ → Trang chủ hoặc Tiện ích → 🧳 Checklist chuyến đi. 
 
 ## M7g · Tiện ích rộng và đếm ngược
 Trang Tiện ích nay là lưới thẻ tận dụng chiều ngang; phần đổi ngày âm dương riêng ở dưới, hai cột trên desktop. Chọn hộ → Tiện ích → ⏳ Đếm ngược ngày. Tạo cột mốc một lần theo ngày dương, chọn nhóm Kỷ niệm/Chuyến đi/Mục tiêu/Ngày khác. Mọi thành viên hộ xem, owner/member tạo, tác giả hoặc owner sửa/xóa. Lọc sắp tới/hôm nay, đã qua hoặc tất cả. Số ngày theo giờ Việt Nam phía server; bấm Làm mới khi qua ngày. Không tự tạo sự kiện, nhắc hoặc lặp năm, chưa có phạm vi cá nhân/đại gia đình cho countdown. Chưa thử điện thoại thật/hosting.
+
+## M7h · Quỹ tiết kiệm
+Cá nhân hoặc Hộ → Tiện ích → 🐷 Quỹ tiết kiệm. Chủ sổ chủ động bật thu chi trước khi dùng; sổ tắt ẩn và chặn ghi quỹ. Tạo mục tiêu VND và ngày tùy chọn, ghi góp/rút thủ công, xem tiến độ và lịch sử. Quỹ cá nhân chỉ bạn xem; quỹ hộ chia sẻ toàn hộ kể cả viewer. Member góp vào quỹ, owner hoặc người tạo quỹ rút/sửa; viewer chỉ đọc. Ghi quỹ không thay số dư ví và không thực hiện giao dịch tiền thật. Không rút quá số dư. Khoản ghi giữ nguyên, điều chỉnh bằng khoản ngược chiều có ghi chú; chỉ xóa quỹ chưa có khoản ghi. Nếu mất kết nối hoặc 409, làm mới và xem lịch sử trước khi ghi lại. Chưa thử thiết bị thật hoặc hosting.
+
+Giới hạn bản quỹ hiện tại: 100 quỹ/sổ, 1000 khoản ghi/quỹ; chưa có xuất/import hoặc đóng/xóa quỹ đã phát sinh. File xuất thu chi M4 không chứa khoản quỹ. Không tính lãi hoặc đưa khuyến nghị đầu tư.

@@ -21,3 +21,5 @@
 - M7f checklist chuyến đi dùng chung trong hộ. Owner/member được đánh dấu từng việc; chỉ owner hoặc người tạo sửa danh sách và xóa. Mọi lần ghi khóa hộ/membership, kiểm tra version và ID việc trong đúng checklist. Không tự tạo sự kiện hoặc gửi nhắc. Khi sửa chạy TripsTest và trips.spec.
 
 - Trang Tiện ích là lưới full-width, không dùng class editor hay max-width của form cho cả trang. Module mới bổ sung vào UtilityHub theo đúng phạm vi. M7g countdown dùng chung trong hộ; owner/member tạo, owner hoặc tác giả sửa/xóa, viewer chỉ đọc. Số ngày tính phía server theo Asia/Ho_Chi_Minh, không lấy đồng hồ client. Khi sửa chạy CountdownsTest và countdowns.spec, giữ test đổi ngày âm dương hiện có.
+
+- M7h quỹ tiết kiệm đi qua Book đã kiểm quyền và chỉ hoạt động khi sổ chủ động bật. Không tạo quỹ cho đại gia đình; không hiện số tiền ở hub/home. Tiền VND nguyên, tổng và target trả chuỗi. Góp/rút chỉ ghi chép độc lập với ví M4. Khóa sổ và goal, kiểm version, request_id chống trùng; không rút âm. Khoản ghi bất biến, không xóa quỹ có lịch sử. Chạy SavingsTest, FinanceTest và savings.spec khi sửa.
