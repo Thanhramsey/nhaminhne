@@ -13,3 +13,5 @@
 - M5 phải kiểm tra membership đại gia đình và danh sách nhóm chi riêng. Không đọc ví M4 để chia tiền. Phân bổ VND số nguyên, khóa nhóm và ghi trong transaction. Chỉ bên nhận xác nhận đã nhận. Không tự chuyển khoản hoặc suy đoán trạng thái thanh toán. Khi sửa chạy ActivitiesTest và E2E hai tài khoản giả.
 
 - M7b tồn nguyên liệu dùng chung trong hộ. Khi sửa tính tồn hoặc đi chợ, chạy PantryTest và pantry.spec. Không tự đổi đơn vị, không trừ kho khi chỉ tính danh sách cần mua. Duy trì kiểm tra version, khóa hộ, hạn theo ngày bữa và mốc ngày Việt Nam.
+
+- M7c OCR chạy cùng origin trên trình duyệt, không thêm CDN hay dịch vụ AI bên ngoài. Không gửi ảnh/OCR text lên API. Luôn duyệt các dòng trước lưu, hạn dùng mặc định trống. Chạy PricesTest, receipt.test và receipt.spec dùng ảnh giả trước khi sửa nhập hóa đơn. public/ocr sinh từ dependency khóa, không commit mô hình vào Git.

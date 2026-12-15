@@ -25,3 +25,7 @@ Kho món, thực đơn và đi chợ chia sẻ cho thành viên hộ. Không có
 
 ## M7b
 Tồn kho và ghi chú chia sẻ với toàn hộ, member/owner quản lý chung, viewer chỉ đọc. API không nhận household_id trong body để đổi phạm vi. Version và transaction chặn trừ lặp hoặc tồn âm. Audit chỉ ghi action, người, hộ và ID. Không gửi nguyên liệu sang dịch vụ ngoài. Ngày hạn do người dùng nhập và trạng thái không thay cho việc kiểm tra thực phẩm.
+
+## M7c
+OCR worker, core và ngôn ngữ phục vụ cùng origin. Không ảnh/chữ OCR trong API, web storage, audit hoặc PWA cache. Dừng worker khi rời component, ảnh xem trước dùng blob URL được thu hồi. cacheMethod none cho dữ liệu OCR. Chỉ các dòng xác nhận gửi vào transaction API hộ. Thành viên được ghi lần mua của mình, chủ hộ hủy mọi dòng, viewer đọc.
+Không suy ra thông tin tài chính từ ảnh hoặc tự ghi thu chi. Hash chỉ chống nhập lại cùng bytes trong hộ, không phải chứng từ xác thực. Lịch sử giá và tồn chia sẻ toàn hộ. Không thử bằng hóa đơn thật có thông tin người mua.

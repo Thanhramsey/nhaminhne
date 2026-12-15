@@ -11,7 +11,10 @@ export default defineConfig({
       filename: 'sw.ts',
       injectRegister: false,
       registerType: 'prompt',
-      injectManifest: { globPatterns: ['**/*.{js,css,html,png,woff2}'] },
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,png,woff2}'],
+        globIgnores: ['ocr/**'],
+      },
       manifest: {
         name: 'Nhà Mình Nè!',
         short_name: 'Nhà Mình',

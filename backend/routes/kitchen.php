@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\PantryController;
+use App\Http\Controllers\PriceController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('households/{household}/kitchen')->name('kitchen.')->where(['household' => '[1-9][0-9]*', 'id' => '[1-9][0-9]*'])->group(function () {
@@ -21,4 +22,10 @@ Route::prefix('households/{household}/kitchen/pantry')->name('pantry.')->where([
     Route::post('/', PantryController::class)->name('create');
     Route::match(['put', 'delete'], '{id}', PantryController::class)->name('change');
     Route::post('{id}/consume', PantryController::class)->name('consume');
+});
+
+Route::prefix('households/{household}/kitchen/prices')->where(['household' => '[1-9][0-9]*', 'id' => '[1-9][0-9]*'])->group(function () {
+    Route::get('/', PriceController::class);
+    Route::post('/', PriceController::class)->middleware('throttle:12,1');
+    Route::delete('{id}', PriceController::class);
 });

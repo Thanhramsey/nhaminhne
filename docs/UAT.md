@@ -51,3 +51,7 @@ Kiểm tra hộ khác không thấy món, member không xóa món của owner, v
 ## M7b
 Tạo lô trứng 2 quả có hạn hôm nay, có lời nhắc. Lọc và tìm món trứng sốt cà chua (3 quả), xếp hôm nay. Tạo đi chợ có trừ kho thì còn thiếu 1 quả, tồn thật vẫn 2. Ghi dùng 1 quả hai lần thì về 0 và gỡ lời nhắc. Thử dùng quá tồn, version cũ, khác hộ và viewer.
 Kiểm tra ngày Việt Nam qua mốc UTC 17:00. Lô đã qua hạn không trừ vào mua thêm. Lô hết hạn trước ngày bữa tương lai không trừ dù hôm nay còn hạn. Lô cùng tên khác đơn vị không gộp. Tạo lại đi chợ không làm mất mục tự thêm. Xóa lô phải gỡ lịch nhắc.
+
+## M7c
+Dùng ảnh giả trong receipt-image.ts, đọc thật bằng OCR. Trứng 2 quả 30.000đ và thịt 0,5kg 65.000đ phải tạo hai dòng, 2 quả và 500g. Bỏ tổng hóa đơn, sửa tên, kiểm tra đơn vị và giá, nút lưu khóa đến khi xác nhận. Không có POST giá trước xác nhận. Sau lưu có hai lô và hai dòng giá, thịt là 13.000đ/100g.
+Thử nhập cùng file lần nữa, UUID gửi lại, dòng âm hoặc ngày tương lai, khác hộ và viewer. Lần mua 2 quả giá 40.000đ so với 30.000đ hiển thị tăng khoảng 33,33%. Hủy dòng giá không xóa lô. Kiểm tra không gửi request HTTP ra khỏi loopback và không lưu tên hàng vào web storage. Chưa thử camera thật.

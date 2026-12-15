@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReceiptImport from './ReceiptImport.vue'
 import { ref, computed, onUnmounted } from 'vue'
 import axios from 'axios'
 import { api, useAccount } from '../account/store'
@@ -21,6 +22,11 @@ const emit = defineEmits<{ ingredient: [name: string] }>()
 const account = useAccount(),
   space = account.profile!.active,
   write = space.role !== 'viewer'
+const importing = ref(false)
+function imported() {
+  importing.value = false
+  load()
+}
 const root = '/households/' + space.id + '/kitchen/pantry'
 const rows = ref<Lot[]>([]),
   busy = ref(false),
@@ -165,6 +171,18 @@ load()
 </script>
 <template>
   <div class="pantry">
+    <div v-if="write" class="actions mb-4">
+      <v-btn
+        color="primary"
+        variant="tonal"
+        :disabled="busy"
+        @click="importing = !importing"
+        >{{
+          importing ? 'Đóng đọc hóa đơn' : '📷 Chụp hóa đơn để nhập tủ'
+        }}</v-btn
+      >
+    </div>
+    <ReceiptImport v-if="importing" @saved="imported" />
     <section class="pantry-banner">
       <span aria-hidden="true">🧊</span>
       <div>

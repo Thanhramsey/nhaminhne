@@ -40,3 +40,6 @@ Căn bếp dùng màu xanh và biểu tượng món ăn, thẻ công thức, ba 
 
 ## M7b
 Tab Tủ lạnh nằm trong Căn bếp, dùng thẻ lô, số lượng rõ, vị trí và hạn. Dấu nhắc và chữ trạng thái đi cùng màu. Form có DateField, VSelect cho đơn vị/vị trí, lọc trạng thái. Link tìm món chuyển về kho món có bộ lọc. Mọi thao tác ghi hiện trạng thái đang xử lý, chặn nút trong lúc gửi.
+
+## M7c
+Tab Giá lần trước có thẻ đơn giá, ngày mua, cửa hàng và giá trước theo cùng đơn vị. OCR có ảnh đối chiếu, chữ gốc, bảng dòng sửa được và dấu xác nhận. Dòng chưa rõ đơn vị có cảnh báo bằng chữ. Camera dùng file input có capture environment, không yêu cầu quyền camera lúc mở ứng dụng. Năm tab căn bếp xếp lưới trên màn hình nhỏ.

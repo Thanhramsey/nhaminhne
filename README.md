@@ -95,3 +95,9 @@ Sao lưu, chạy php artisan migrate, build lại frontend. Chọn Hộ → Căn
 - Tìm món với nguyên liệu này mở Kho món kèm bộ lọc. Tại Đi chợ, chọn Trừ lượng còn trong tủ trước khi tạo danh sách. Hệ thống xét theo ngày bữa, loại lô hết hạn trước ngày đó và ưu tiên lô gần hạn. Đây là dự tính mua thêm, kho chỉ giảm khi chủ động ghi đã dùng.
 - Không tự quy đổi đơn vị hoặc nhận diện tên gần giống. Gạo và gạo cùng đơn vị được gộp, tên có dấu và không dấu không tự coi là cùng một hàng trong tính tồn. Lô không ghi hạn vẫn được tính theo lựa chọn trừ tồn.
 Nhắc nền phụ thuộc cờ M3 hiện đang tắt. Inbox lịch hộ vẫn cập nhật khi mở ứng dụng. Chỉ dùng dữ liệu giả trong giai đoạn thử.
+
+## M7c · Giá lần trước và ảnh hóa đơn
+Nâng cấp chạy composer install và php artisan migrate sau khi sao lưu. Trong frontend chạy npm ci, npm run prepare:ocr, build và mở lại Vite. Giữ toàn bộ dist/ocr khi dùng bản build.
+Chọn Hộ → Căn bếp → Giá lần trước để xem giá theo mặt hàng, đơn vị và cửa hàng. Giá g/ml quy về 100g/100ml; lần trước có thể là cửa hàng khác, hiển thị tên để đối chiếu. Tỷ lệ chênh lệch làm tròn 2 chữ số.
+Tại Tủ lạnh có nút Chụp hóa đơn để nhập tủ. OCR trên thiết bị, cần kiểm tra rồi xác nhận trước khi lưu. Có thể thêm dòng thủ công nếu không nhận dạng được. [Hướng dẫn, nguồn và giới hạn OCR](docs/RECEIPTS.md).
+Chỉ thử ảnh hóa đơn giả. Không dịch vụ trả phí hoặc AI bên ngoài, không chuyển dữ liệu tự động vào sổ thu chi.

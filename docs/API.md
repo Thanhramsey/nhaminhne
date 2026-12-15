@@ -132,3 +132,9 @@ Mọi thành viên có quyền ghi của hộ được cập nhật tồn dùng 
 | POST /{id}/consume | quantity nguyên dương không vượt tồn, version, trừ đúng một lần khi phiên bản khớp |
 
 POST shopping/generate của M7a thêm use_pantry boolean tùy chọn, mặc định false. Tính phần thiếu theo ngày bữa, ưu tiên lô gần hạn, không trừ tồn trong DB. Tệp nhập hoặc đọc tự động từ hóa đơn chưa có. Lỗi 401/419, 403, 404, 409, 422, 503 tương tự căn bếp.
+
+## M7c · /api/v1/households/{household}/kitchen/prices
+GET nhận name (tìm chứa), unit và page tùy chọn. Trả items, last_page, count, 30 dòng/trang. Mỗi dòng có previous hoặc null, theo cùng tên và đơn vị qua toàn bộ lịch sử cùng hộ. Giá là tổng dòng, client tính đơn giá bằng số nguyên và so sánh theo đơn vị giống nhau.
+POST nhận request_id UUID, image_hash SHA-256 hoặc null, shop tùy chọn, purchased_on từ 2000 đến hôm nay Việt Nam và rows 1–60 dòng. Mỗi dòng có name, quantity 1–1000000, unit như tủ lạnh, total VND nguyên dương tối đa 12 chữ số, add_to_pantry boolean, expires_on ngày hoặc null và location fridge/freezer/shelf. Trả 201 với saved và lots. Nhập không tạo lời nhắc tự động và không ghi vào ví.
+DELETE /{id} đánh dấu hủy dòng giá, chỉ owner hoặc người tạo có quyền ghi. Tồn đã nhập giữ nguyên. GET bỏ dòng hủy khỏi cả danh sách và phép so sánh.
+Quyền xem/ghi theo membership hộ, viewer chỉ đọc. Chặn nhập cùng hash hoặc request_id trong hộ bằng 409. Các dòng sai làm rollback cả lô, 422. POST giới hạn 12 lần/phút. API không nhận ảnh hoặc OCR text. Mã lỗi auth, quyền, phạm vi và DB giống căn bếp.

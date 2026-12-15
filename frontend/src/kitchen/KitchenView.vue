@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PriceView from './PriceView.vue'
 import PantryView from './PantryView.vue'
 import { ref, computed, onUnmounted } from 'vue'
 import { VDialog } from 'vuetify/components'
@@ -199,6 +200,7 @@ load()
     <div class="calendar-tabs">
       <button
         v-for="(label, key) in {
+          prices: 'Giá lần trước',
           pantry: 'Tủ lạnh',
           recipes: 'Kho món',
           meals: 'Thực đơn tuần',
@@ -230,7 +232,8 @@ load()
         >Bổ sung món gợi ý</v-btn
       >
     </div>
-    <PantryView v-if="tab === 'pantry'" @ingredient="findIngredient" />
+    <PriceView v-if="tab === 'prices'" />
+    <PantryView v-else-if="tab === 'pantry'" @ingredient="findIngredient" />
     <template v-else-if="tab === 'recipes'">
       <section>
         <h2>Hôm nay ăn gì?</h2>
@@ -606,5 +609,12 @@ load()
   .ingredient-form {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   }
+}
+</style>
+
+<style>
+.kitchen > .calendar-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
 }
 </style>

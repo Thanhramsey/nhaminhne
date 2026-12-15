@@ -34,3 +34,6 @@ Không thêm dependency hoặc dịch vụ. Sao lưu và chạy migration 000011
 
 ## M7b
 Chạy migration 000012 và build lại frontend. Không thêm thư viện hoặc dịch vụ. Nhắc hạn dùng sự kiện và inbox M3 hiện có. Kiểm tra quota 500 lô mỗi hộ, không nhập dữ liệu thật hay bật gửi Push trong đợt local.
+
+## M7c
+Thêm migration 000013. Frontend npm ci sẽ chuẩn bị tài nguyên OCR, build chuẩn bị lại để bảo đảm đủ. Dùng cùng origin, giữ worker JS, core JS/WASM và traineddata.gz dưới /ocr. Không rewrite các file thiếu thành index.html. Kiểm tra Content-Type JS/WASM/gzip và quyền public chỉ cho mô hình. Không cache dữ liệu riêng, OCR không được SW precache. Dung lượng static tăng khoảng 25 MB. Không cần PHP OCR hoặc API bên ngoài.
