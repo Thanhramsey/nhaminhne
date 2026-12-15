@@ -29,6 +29,13 @@ const cards = computed(() =>
       show: props.scope === 'personal',
     },
     {
+      key: 'installments',
+      icon: '💳',
+      title: 'Quản lý trả góp',
+      text: 'Tích kỳ đã đóng, theo dõi tiền tháng và phần còn lại.',
+      show: props.scope !== 'family_group',
+    },
+    {
       key: 'savings',
       icon: '🐷',
       title: 'Quỹ tiết kiệm',

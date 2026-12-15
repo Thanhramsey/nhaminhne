@@ -73,6 +73,9 @@ const ReadinessView = defineAsyncComponent(
 const ChildrenView = defineAsyncComponent(
   () => import('../children/ChildrenView.vue'),
 )
+const InstallmentsView = defineAsyncComponent(
+  () => import('../installments/InstallmentsView.vue'),
+)
 const DebtView = defineAsyncComponent(() => import('../debts/DebtView.vue'))
 const SavingsView = defineAsyncComponent(
   () => import('../savings/SavingsView.vue'),
@@ -98,6 +101,7 @@ const titles: Record<string, string> = {
   countdowns: 'Đếm ngược ngày',
   savings: 'Quỹ tiết kiệm',
   debts: 'Sổ nợ riêng',
+  installments: 'Quản lý trả góp',
   children: 'Bé nhà mình',
   readiness: 'Kiểm tra ứng dụng',
   items: 'Đồ này cất đâu',
@@ -548,6 +552,10 @@ function go(key: string) {
       <ReadinessView v-else-if="tab === 'readiness'" />
       <ChildrenView
         v-else-if="tab === 'children' && active.type === 'personal'"
+      />
+      <InstallmentsView
+        v-else-if="tab === 'installments' && active.type !== 'family_group'"
+        @finance="go('finance')"
       />
       <DebtView
         v-else-if="tab === 'debts' && active.type === 'personal'"

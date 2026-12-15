@@ -20,7 +20,7 @@ test('Tiện ích rộng và đếm ngược • Vuetify, phạm vi hộ và CRU
     await button('Tiện ích').click()
     const hub = page.locator('.utility-hub')
     await expect(hub).toBeVisible()
-    await expect(page.locator('.utility-card')).toHaveCount(10)
+    await expect(page.locator('.utility-card')).toHaveCount(11)
     let box = await hub.boundingBox()
     expect(box!.width).toBeGreaterThan(
       info.project.name === 'desktop' ? 900 : 300,

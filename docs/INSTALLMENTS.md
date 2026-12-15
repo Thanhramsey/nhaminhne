@@ -1,0 +1,32 @@
+# Quản lý trả góp
+
+Cá nhân/Hộ → Tài chính → Trả góp (desktop), hoặc Tiện ích → 💳 Quản lý trả góp. Chủ sổ chủ động bật Thu chi trước. Khoản cá nhân chỉ chủ tài khoản xem; khoản hộ chia sẻ toàn hộ, kể cả viewer. Không có module này trong đại gia đình.
+
+## Quy trình
+
+1. Thêm khoản mua góp trong dialog 960px: tên món, đơn vị tùy chọn, giá trị gốc, số tháng và ngày đến hạn kỳ đầu.
+2. Mặc định tổng phải trả bằng giá trị gốc. Nếu hợp đồng có phí/lãi đã xác định, bật tổng khác giá trị gốc và nhập tổng qua các kỳ theo hợp đồng. Không tự tính lãi/phí.
+3. Chia đều bằng VND nguyên, dồn phần lẻ vào kỳ cuối; hoặc nhập số mỗi tháng và xem lại kỳ cuối trước lưu. Ví dụ giả 1.000.000 đồng / 3 kỳ = 333.333, 333.333, 333.334 đồng.
+4. Chọn tháng/năm bằng Vuetify rồi bấm Xem tháng. Tích kỳ của khoản đã đóng đủ, xác nhận ngày thực đóng và ghi chú tùy chọn. Có thể ghi đóng sớm hoặc muộn so với hạn, nhưng ngày ghi đóng không được ở tương lai.
+5. Mở Lịch các kỳ để tích các tháng cũ, xem toàn bộ kỳ và lịch sử. Bỏ tích có xác nhận, giữ dòng lịch sử Đã bỏ tích; có thể tích lại với lần ghi mới.
+6. Lọc Chưa đến kỳ/Đang trả/Đã trả đủ hoặc tìm tên/đơn vị. Quá hạn căn cứ kỳ chưa đóng sớm nhất và ngày Việt Nam phía server, không phải số kỳ liên tiếp đã trả.
+7. Chủ sổ có thể xuất JSON, đóng hồ sơ đã ghi đủ, mở lại. Xóa toàn bộ chỉ khi đã đóng, gõ đúng tên và mật khẩu hiện tại; không có thùng rác. Chỉ hồ sơ chưa từng có lịch sử mới xóa trực tiếp được.
+
+Tổng tháng gồm: tiền đến hạn trong tháng; đã ghi cho các kỳ tháng đó; còn phải ghi cho tháng đó; thực đóng trong tháng theo ngày thực đóng. Đóng kỳ tháng 1 vào tháng 2 làm giảm nghĩa vụ tháng 1 nhưng nằm trong thực đóng tháng 2. Không có kỳ của hợp đồng ở tháng đã hết lịch thì không cộng vào nghĩa vụ tháng đó. Bốn tổng tính toàn sổ, không thay theo tìm kiếm/lọc trạng thái bên dưới. Đây là ghi chép do người dùng xác nhận, không đối soát ngân hàng.
+
+Ngày cuối tháng neo theo ngày gốc: 31/1 → 28/2 → 31/3 trong năm không nhuận. Kỳ cuối điều chỉnh tiền lẻ, tổng luôn bằng tổng hợp đồng. Không suy ra lịch sử từ một số “đã trả N tháng”; người dùng tích đúng từng kỳ và chọn ngày ghi nhận.
+
+## Quyền và tính nhất quán
+
+- Mọi truy vấn/sửa/xuất đi qua Book, không nhận book_id hay created_by từ client. Owner hộ quản lý tất cả; member chỉ tạo/sửa/tích khoản mình tạo; viewer chỉ đọc. Cá nhân của A không đọc được bằng tài khoản B.
+- VND nguyên trên PHP 64-bit/BigInt; API tiền dạng chuỗi. Lịch kỳ do server sinh, client không chọn số tiền của lần tích.
+- Khóa sổ + hợp đồng + kỳ và kiểm version trong transaction; request_id UUID duy nhất theo sổ chống ghi trùng khi tích. Version cũ/đã tích/trùng UUID trả 409.
+- Sau bất kỳ lịch sử nào, kể cả bỏ tích, không sửa gốc/tổng/số kỳ/ngày kỳ đầu/tiền tháng. Vẫn sửa tên/đơn vị/ghi chú. Đã đóng chặn ghi và bỏ tích.
+- FK ghép ngăn liên kết kỳ/thanh toán khác sổ hoặc hợp đồng. Audit chỉ action/ID/người thực hiện, không log số tiền/ghi chú. API no-store, không lưu dữ liệu tài chính vào localStorage/PWA.
+- Nếu lỗi mạng hoặc 409: làm mới và xem lịch sử trước khi thử ghi lại. Không tự động gửi lại một thanh toán mới.
+
+## Phạm vi hiện tại
+
+Tối đa 100 hợp đồng/sổ, 120 kỳ/hợp đồng, 1000 dòng lịch sử/hợp đồng; lịch 2000–2099, lịch sử phân trang 24 dòng. Mỗi tích là đóng đủ một kỳ; chưa hỗ trợ đóng một phần kỳ, lịch số tiền biến đổi từng tháng, tái cơ cấu, trả trước giảm lãi, nhắc tự động hoặc import sheet/XLSX. Ghi trả góp không tạo giao dịch hay thay số dư ví M4. JSON xuất chứa toàn bộ kỳ/lịch sử nhưng chưa có nhập lại tự động.
+
+Sheet người dùng gửi chỉ tham khảo bố cục và thao tác tích; không sửa sheet, không nhập dữ liệu tài chính thật, không sao chép các khoản gốc vào seed/test. Kiểm thử chỉ dùng dữ liệu giả. Chưa nghiệm thu điện thoại vật lý hoặc hosting.

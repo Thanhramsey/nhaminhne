@@ -173,3 +173,8 @@ Dưới root savings/{scope}/{space} hoặc debts: GET /{id}/export trả attach
 
 ## M8a · Bảo vệ phản hồi
 API/Sanctum no-store cả lỗi, nosniff, DENY iframe, Referrer/Permissions Policy và CSP tối thiểu. QueryException trả 503 không SQL/bindings; log chỉ mã SQLSTATE. CORS không cho origin ngoài ứng dụng cùng origin. Disk private không phục vụ URL trực tiếp, endpoint file vẫn kiểm quyền như trước. Công cụ ops:check/backup/restore không có HTTP endpoint, operation_runs không lộ qua API người dùng. Trang kiểm tra thiết bị chỉ đọc health và cache local.
+
+## Trả góp
+Root `/api/v1/installments/{scope}/{space}`, scope personal|household. Sanctum/CSRF và Book đang bật bắt buộc. GET root (?month=YYYY-MM) trả enabled/items/today/month/summary{due,covered,remaining,actual}; tiền chuỗi. GET /{id} (?page) trả contract/periods/history/history_page/history_last_page. Mọi ID thuộc đúng sổ; kỳ thuộc đúng hợp đồng.
+POST root tạo và PUT /{id} sửa: name, provider nullable, principal, total, terms (1–120), first_due_on, monthly_amount (bắt buộc có key, nullable), note; PUT thêm version. DELETE /{id} version, chỉ chưa có lịch sử. PATCH /{id}/periods/{period}: version, paid boolean. Nếu true thêm paid_on không tương lai, request_id UUID, note tùy chọn; false giữ lịch sử qua voided_at. Server lấy tiền từ kỳ.
+GET /{id}/export (10/phút) JSON type installment, record/periods/entries; PUT /{id}/state {version,closed}; DELETE /{id}/purge (5/phút) {version,confirmation,password}. Ba endpoint này chỉ chủ sổ; đóng yêu cầu ghi đủ toàn hợp đồng, purge yêu cầu đã đóng. 403 sai vai trò, 404 sai tenant/hợp đồng/kỳ, 409 version/trùng/đã đóng hoặc sổ tắt, 422 dữ liệu/lịch sai. Xem docs/INSTALLMENTS.md; export M4 không bao gồm trả góp.

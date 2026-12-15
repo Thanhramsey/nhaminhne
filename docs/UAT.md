@@ -90,3 +90,7 @@ Operator đọc BACKUP_RESTORE, sao lưu mã hóa vào private mới, giữ key 
 
 ## Popup chọn không gian
 Mở bằng chuột/Enter, kiểm tra ba nhóm, icon, tên/vai trò và tick không gian hiện tại. Chuyển sang hộ rồi mở lại phải chọn đúng, Escape/click ngoài đóng. Kiểm tra 360/1366px sáng/tối, tên dài, cuộn popup nếu nhiều không gian và không tràn ngang. Không đổi quyền hoặc danh sách spaces được backend trả. Chỉ dữ liệu giả, thiết bị thật chưa nghiệm thu.
+
+## Trả góp
+Dùng món giả 1.000.000 đồng/3 kỳ, kiểm 333.333/333.333/333.334, neo 31/1 → 28/2 → 31/3. Chọn tháng không có kỳ phải có nghĩa vụ 0. Tích kỳ tháng 1 nhưng ngày đóng tháng 2: nghĩa vụ tháng 1 được ghi, thực đóng tháng 2 tăng. Bỏ tích giữ lịch sử, tích lại không nhân đôi số đang đóng. Mở lịch các kỳ tích những tháng cũ. Kiểm filter và tổng tháng vẫn toàn sổ.
+A cá nhân không lộ cho B; hộ member đọc khoản owner nhưng không sửa/tích, viewer không tạo/ghi; owner xử lý toàn hộ. Sau lịch sử không đổi lịch tiền, version cũ/trùng UUID/cross-period bị chặn. Đóng chỉ sau trả đủ, export có cả lần bỏ tích, đóng khóa ghi, mở lại và purge cần đúng tên/mật khẩu. Không đổi ví M4. Thử dialog ngày/select trên 360px/desktop, dark theme, keyboard; thử điện thoại vật lý/hosting còn pending.

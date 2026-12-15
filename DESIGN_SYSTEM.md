@@ -79,3 +79,6 @@ Mỗi nhóm mở/thu được, tự mở khi điều hướng vào mục con. Ac
 
 ## Menu chọn không gian
 Popup dùng danh sách native button gọn thay nút tonal khối xám. Chia Cá nhân/Hộ gia đình/Đại gia đình từ spaces đã được API cấp; mỗi dòng có icon, tên, vai trò và dấu tick/nền xanh khi đang chọn. Nhãn accessible vẫn là loại · tên để nhận biết đúng phạm vi. Rộng tối đa 360px, mobile còn lề 12px, box-sizing border-box cho popup và row để padding không gây tràn. Giữ Be Vietnam Pro, hỗ trợ theme tối, Enter mở, Escape/click ngoài đóng. Màu/icon chỉ minh họa, không thay quyền backend.
+
+## Trả góp
+Mục Trả góp nằm nhóm Tài chính cá nhân/hộ, shortcut 💳 tại Tiện ích. Lưới tận dụng chiều ngang, 4 thẻ tổng tháng và card khoản đáp ứng màn hình. Thể hiện trạng thái bằng chữ cùng tiến độ, không chỉ màu; checkbox Vuetify có nhãn kỳ + tên khoản. Tích/bỏ tích mở xác nhận, lịch các kỳ mở dialog cuộn, form 960px lề 12px. DateField/VSelect thống nhất, Be Vietnam Pro và theme hiện tại. Tổng toàn sổ ghi nhãn rõ để phân biệt kỳ đến hạn với ngày thực đóng. Không hiển thị tiền ở shortcut/home.

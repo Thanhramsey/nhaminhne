@@ -78,6 +78,7 @@ const navGroups = computed<NavGroup[]>(() => {
         ? []
         : [
             link('finance', 'Thu chi', mdiWalletOutline),
+            link('installments', 'Trả góp', mdiWalletOutline),
             link('savings', 'Quỹ tiết kiệm', mdiPiggyBankOutline),
             ...(personal
               ? [link('debts', 'Sổ nợ riêng', mdiNotebookOutline)]

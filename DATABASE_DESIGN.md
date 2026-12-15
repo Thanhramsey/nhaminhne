@@ -174,3 +174,18 @@ Migration 000021 thêm closed boolean default false vào savings_goals/private_d
 
 ## M8a · Vận hành local
 Migration 000022 tạo operation_runs chỉ cho CLI: kind, artifact_sha256, duration_ms, completed_at; không đường dẫn, tên người, nội dung hoặc secret, không expose API. Log backup/restore thành công ghi sau snapshot/verify, không đưa vào manifest của lần backup vừa tạo. Migration 000023 thêm transactions_balance_cover(book_id,wallet_id,kind,amount) và transactions_report_cover(book_id,occurred_on,kind,category_id,amount). Đổi report phân trang ID đã scope trước join và gộp query tổng; không đổi schema nghiệp vụ hoặc tiền. Hai index thêm chi phí lưu trữ/ghi, đo local trước khi áp dụng hosting.
+
+## Quản lý trả góp (migration 000024)
+`installment_contracts` thuộc finance_books, created_by → users; tên/đơn vị, principal/total BIGINT VND, terms, first_due_on, monthly_amount tùy chọn, note, version, closed. Một sổ có nhiều hợp đồng.
+`installment_periods` gồm book_id/contract_id, sequence, due_on, amount. FK ghép (book_id,contract_id) → hợp đồng, unique(contract_id,sequence).
+`installment_payments` thuộc kỳ bằng FK (book_id,contract_id,period_id); created_by → users, amount snapshot, paid_on, note, request_id UUID, voided_at. Mỗi kỳ có nhiều lần ghi lịch sử, chỉ một lần chưa void qua khóa transaction; unique(book_id,request_id). Có lịch sử khóa lịch tiền. Purge owner xóa payments → periods → contracts trong transaction, không cascade vô tình vào dữ liệu sổ khác.
+
+```mermaid
+erDiagram
+  finance_books ||--o{ installment_contracts : scopes
+  users ||--o{ installment_contracts : creates
+  installment_contracts ||--|{ installment_periods : schedules
+  installment_periods ||--o{ installment_payments : records
+  users ||--o{ installment_payments : confirms
+```
+Phân quyền kiểm ở server trước mọi đọc/ghi/xuất, cá nhân chỉ chủ; hộ owner mọi khoản/member khoản mình/viewer đọc. Tổng tháng due_on và paid_on tách riêng, không liên kết transactions M4. Xem docs/INSTALLMENTS.md.

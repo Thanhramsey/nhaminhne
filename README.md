@@ -140,3 +140,6 @@ Tiện ích → 🛡️ Kiểm tra ứng dụng để xem kết nối/cache và 
 
 ## Menu theo nhóm
 Desktop có nhóm Hằng ngày, Tài chính, Gia đình & nhà cửa, Kế hoạch & gặp gỡ, Công cụ và Quản lý. Mục hiển thị theo không gian; có nút mở/thu nhóm và thu gọn toàn sidebar. Menu mở thẳng Bảo hành, Xe cộ, Khoản định kỳ/Gia phả, đồng bộ với lựa chọn phân hệ. Thanh dưới điện thoại giữ nguyên 5 đích. Chỉ chỉnh frontend, không migration hoặc đổi quyền/backend.
+
+## Quản lý trả góp
+Cá nhân/Hộ → Tài chính → Trả góp, hoặc Tiện ích → 💳 Quản lý trả góp. Bật Thu chi trước, thêm món và lịch tháng, tích từng kỳ đã đóng, chọn ngày thực đóng; mở Lịch các kỳ để ghi tháng cũ hoặc bỏ tích ghi nhầm. Theo dõi đã đóng/còn lại, kỳ quá hạn, tổng nghĩa vụ tháng và thực đóng theo ngày. VND nguyên, phần lẻ điều chỉnh kỳ cuối; không cộng tháng ngoài hợp đồng. Form rộng, ngày/select Vuetify. Không tự đổi ví hoặc nhập dữ liệu sheet thật. Hướng dẫn/quyền/giới hạn tại [docs/INSTALLMENTS.md](docs/INSTALLMENTS.md); migration 000024. Chưa hỗ trợ đóng một phần kỳ hay import sheet.

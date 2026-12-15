@@ -40,7 +40,7 @@ async function run(work: () => Promise<void>) {
       code === 409
         ? 'Phiên đã cũ hoặc hồ sơ chưa đóng. Làm mới rồi thử lại.'
         : code === 422
-          ? 'Kiểm tra tên và mật khẩu. Khoản nợ cần trả đủ trước khi đóng.'
+          ? 'Kiểm tra tên và mật khẩu. Khoản nợ/trả góp cần ghi đủ trước khi đóng.'
           : 'Không xử lý được. Kiểm tra kết nối và quyền.'
   } finally {
     busy.value = false
@@ -55,7 +55,11 @@ function exportFile() {
       a = document.createElement('a')
     a.href = url
     a.download =
-      (props.root.startsWith('/debts') ? 'so-no' : 'quy') +
+      (props.root.startsWith('/debts')
+        ? 'so-no'
+        : props.root.startsWith('/installments')
+          ? 'tra-gop'
+          : 'quy') +
       '-' +
       props.id +
       '.json'
