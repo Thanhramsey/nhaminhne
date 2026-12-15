@@ -46,3 +46,7 @@ Tab Giá lần trước có thẻ đơn giá, ngày mua, cửa hàng và giá tr
 
 ## M7d
 Trang Đồ này cất đâu có tìm kiếm, lọc phòng/trạng thái, thẻ vị trí và khối đang cho mượn. Dialog Vuetify tối đa 700px, DateField cho ngày mượn, hẹn và trả. Quá hẹn có chữ rõ ràng, lịch sử trong details, nút xóa vô hiệu khi đang mượn.
+
+
+## Sổ tay gia đình
+Module 📒 có thẻ liên hệ, nhãn 🔒 Riêng tôi / 🏠 Cả hộ, lọc Vuetify VSelect và tìm kiếm. Dialog tối đa 800px, cuộn dọc và còn lề 12px ở mobile. Nhóm sửa chữa, gara, cửa hàng, dịch vụ, khác. Mặc định riêng; xác nhận trước chia sẻ toàn nội dung và ghi chú. Nút gọi/soạn thư chỉ mở trình xử lý tel/mailto khi người dùng bấm. Giữ Be Vietnam Pro, màu theme và card responsive.

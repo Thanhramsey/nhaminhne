@@ -119,3 +119,8 @@ Giá lưu tổng dòng VND nguyên, quantity nguyên theo unit, ngày mua DATE, 
 ## M7d · Đồ cất đâu
 Migration 000014 thêm household_items và item_loans. Đồ bắt buộc household_id, người tạo, tên, room, cabinet, compartment, note và version. Index hộ/phòng/ID. Lịch sử mượn gồm người mượn dạng nhãn tự nhập, ngày mượn, hẹn trả tùy chọn và ngày trả. FK xóa cascade lịch sử khi xóa đồ.
 Khóa hộ và dòng đồ trong transaction cho mọi lần ghi. Chỉ một lượt mượn chưa trả mỗi đồ qua kiểm tra trong khóa, version tăng cả khi cho mượn/nhận lại để chặn lặp. Xóa đồ đang mượn bị chặn. Chỉ mục và truy vấn luôn giới hạn hộ trước tìm kiếm, lọc và lịch sử.
+
+
+## M7e · Sổ tay gia đình
+Migration 000015 tạo contacts: ID, household_id → households, created_by → users, visibility private/household mặc định private, category repair/garage/shop/service/other, tên, đơn vị, điện thoại, email, website, địa chỉ, ghi chú, version và timestamps. Quan hệ households 1—N contacts, users 1—N contacts; index hộ/phạm vi/tên/ID. Tối đa 1000 liên hệ/hộ, phân trang 24.
+Mọi thao tác khóa hộ và membership trong transaction. Phải còn membership; truy vấn chỉ gồm liên hệ chia sẻ trong hộ hoặc do chính mình tạo. Owner cũng không được đọc liên hệ private của người khác. Owner sửa/xóa liên hệ được chia sẻ, member sửa/xóa của mình, viewer chỉ đọc. Chỉ tác giả đổi visibility; version chặn ghi đè. Private thuộc sổ của hộ này, không phải danh bạ cá nhân toàn hệ thống và không truy cập được sau khi rời hộ. Xóa liên hệ là xóa thật. Audit chỉ ID, hành động, người thực hiện và hộ.

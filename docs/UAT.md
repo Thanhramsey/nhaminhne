@@ -58,3 +58,7 @@ Thử nhập cùng file lần nữa, UUID gửi lại, dòng âm hoặc ngày t�
 
 ## M7d
 Thêm Máy khoan demo, Kho → Kệ A → Hộp 2. Tìm Hộp 2 phải thấy đồ. Cho Bạn demo mượn, nút xóa bị khóa. Ghi nhận đã trả thì trạng thái về ở nhà và còn lịch sử. Lọc quá hẹn chỉ các lượt mượn chưa trả có due_on trước hôm nay. Thử cho mượn lặp, ngày trả trước ngày mượn, version cũ, member sửa đồ của owner, viewer và ID khác hộ.
+
+
+## M7e · Sổ tay gia đình
+Dùng dữ liệu giả, vào không gian hộ → 📒 Sổ tay gia đình. Thêm thợ demo private, kiểm tra tài khoản thứ hai cùng hộ và owner khác tác giả không thấy. Tác giả chọn Cả hộ, xác nhận rồi kiểm tra member/viewer thấy; member không được sửa mục người khác, viewer không ghi. Owner được sửa shared nhưng không đổi phạm vi của tác giả khác. Thu hồi về private rồi làm mới tài khoản kia, không còn thấy. Kiểm tra tìm kiếm và lọc nhóm/phạm vi, sửa/xóa, hai tab version cũ trả 409, hộ khác không đọc/ghi được. Kiểm tra dialog 360px/1366px, bàn phím và theme tối; xác nhận tel/mailto href với số/email giả, không thực hiện gọi/gửi thật. Điện thoại thật và hosting chưa nghiệm thu.

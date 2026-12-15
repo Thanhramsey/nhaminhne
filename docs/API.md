@@ -144,3 +144,8 @@ GET nhận q (tên, phòng, tủ, ngăn), room, status all/home/lent/overdue và
 POST nhận name (100), room (60), cabinet/compartment tùy chọn (60), note tùy chọn (240). Tối đa 1000 đồ mỗi hộ. PUT /{id} nhận cùng dữ liệu và version. DELETE /{id} nhận version, chặn nếu đang mượn.
 POST /{id}/lend nhận version, borrower (100), lent_on đến hôm nay, due_on ngày từ ngày mượn trở đi hoặc null, note tùy chọn. POST /{id}/return nhận version và returned_on từ ngày mượn đến hôm nay.
 Member tạo đồ và quản lý đồ do mình tạo. Owner quản lý mọi đồ trong hộ. Viewer chỉ đọc. Sai phạm vi 404, thiếu quyền 403, phiên bản cũ hoặc trạng thái không phù hợp 409, dữ liệu sai/quota 422. Auth/CSRF, no-store, audit chỉ mã hành động, người, hộ và ID.
+
+
+## M7e · Contacts
+Sanctum + CSRF, /api/v1/households/{household}/contacts. GET trả items, count, last_page; q tối đa 100 ký tự tìm tên/đơn vị/điện thoại/địa chỉ/ghi chú, category, visibility và page; 24 mục/trang. POST tạo, PUT /{id} sửa, DELETE /{id} xóa trả 204. Ghi yêu cầu owner/member; member chỉ ghi liên hệ mình tạo. Người dùng phải còn trong hộ, chỉ thấy shared hoặc của mình; owner không có ngoại lệ đọc private. Chỉ tác giả thay visibility.
+POST/PUT yêu cầu name≤100, category repair|garage|shop|service|other, visibility private|household; organization≤100, phone≤30, email≤100, website≤250 chỉ http/https, address≤240, note≤500 tùy chọn. PUT/DELETE bắt buộc version hiện hành. 404 ngoài hộ hoặc liên hệ không nhìn thấy; 403 không đủ quyền; 409 version cũ; 422 dữ liệu sai hoặc đủ 1000 mục/hộ; 503 lỗi DB đã lược nội dung. Cache-Control private,no-store. Không upload, import/export hoặc API gọi/gửi thư.

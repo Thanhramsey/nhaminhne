@@ -15,3 +15,5 @@
 - M7b tồn nguyên liệu dùng chung trong hộ. Khi sửa tính tồn hoặc đi chợ, chạy PantryTest và pantry.spec. Không tự đổi đơn vị, không trừ kho khi chỉ tính danh sách cần mua. Duy trì kiểm tra version, khóa hộ, hạn theo ngày bữa và mốc ngày Việt Nam.
 
 - M7c OCR chạy cùng origin trên trình duyệt, không thêm CDN hay dịch vụ AI bên ngoài. Không gửi ảnh/OCR text lên API. Luôn duyệt các dòng trước lưu, hạn dùng mặc định trống. Chạy PricesTest, receipt.test và receipt.spec dùng ảnh giả trước khi sửa nhập hóa đơn. public/ocr sinh từ dependency khóa, không commit mô hình vào Git.
+
+- M7e sổ tay luôn lọc hộ và (visibility household hoặc created_by hiện tại) trước tìm kiếm/phân trang/ghi. Owner không được đọc liên hệ riêng của người khác; chỉ tác giả đổi phạm vi chia sẻ. Member sửa/xóa của mình, viewer chỉ đọc. Khi sửa chạy ContactsTest và contacts.spec. Không log nội dung liên hệ, không tự đồng bộ danh bạ hoặc gọi/gửi thư.

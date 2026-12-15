@@ -32,3 +32,7 @@ Không suy ra thông tin tài chính từ ảnh hoặc tự ghi thu chi. Hash ch
 
 ## M7d
 Vị trí và tên người mượn chia sẻ toàn hộ, không hiện trong đại gia đình hoặc hộ khác. Chưa có liên kết tài khoản người mượn hay xác minh việc giao trả. API kiểm tra membership, tác giả và version trong transaction. Xóa đồ xóa lịch sử trong DB, bản sao lưu cũ có thể còn. Không ghi tên đồ, vị trí hay người mượn vào audit.
+
+
+## M7e · Riêng tư danh bạ
+Bắt buộc membership hiện hành và phạm vi hộ trước mọi truy vấn contacts. Private chỉ tác giả xem được, kể cả owner cũng bị chặn. Chỉ tác giả thay visibility; owner có thể sửa/xóa liên hệ đang chia sẻ, member chỉ của mình, viewer chỉ đọc. Rời hộ mất quyền cả mục private. UI xác nhận chia sẻ toàn nội dung/ghi chú; audit không ghi số điện thoại, email hoặc nội dung. HTTP(S) website được validate, Vue escape nội dung, liên kết ngoài noopener noreferrer. API không vào cache PWA; không sync hệ thống, không gọi hoặc gửi thư tự động. Phiên đang mở cần Làm mới để nhận việc thu hồi chia sẻ; không thể thu hồi bản đã đọc/sao chép.

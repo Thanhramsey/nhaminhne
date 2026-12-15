@@ -40,3 +40,7 @@ Thêm migration 000013. Frontend npm ci sẽ chuẩn bị tài nguyên OCR, buil
 
 ## M7d
 Migration 000014, không thêm dependency hoặc storage ảnh. Build frontend và kiểm tra cập nhật PWA. Không cần Cron hoặc dịch vụ bên ngoài.
+
+
+## M7e · Sổ tay
+Không có dependency hoặc dịch vụ mới. Laragon chạy php artisan migrate bổ sung 000015 rồi build frontend như README; dữ liệu hiện có được giữ nguyên. InfinityFree/AZDIGI dùng cùng migration và bản build theo hướng dẫn ở trên, chưa kiểm thử hosting thực tế. Không cache API contacts trong PWA. Sau cập nhật kiểm tra hai tài khoản giả: private bị ẩn, shared xuất hiện đúng hộ, thu hồi chia sẻ và viewer không ghi được. Không đưa danh bạ thật vào môi trường thử.
