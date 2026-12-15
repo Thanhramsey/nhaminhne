@@ -17,3 +17,5 @@
 - M7c OCR chạy cùng origin trên trình duyệt, không thêm CDN hay dịch vụ AI bên ngoài. Không gửi ảnh/OCR text lên API. Luôn duyệt các dòng trước lưu, hạn dùng mặc định trống. Chạy PricesTest, receipt.test và receipt.spec dùng ảnh giả trước khi sửa nhập hóa đơn. public/ocr sinh từ dependency khóa, không commit mô hình vào Git.
 
 - M7e sổ tay luôn lọc hộ và (visibility household hoặc created_by hiện tại) trước tìm kiếm/phân trang/ghi. Owner không được đọc liên hệ riêng của người khác; chỉ tác giả đổi phạm vi chia sẻ. Member sửa/xóa của mình, viewer chỉ đọc. Khi sửa chạy ContactsTest và contacts.spec. Không log nội dung liên hệ, không tự đồng bộ danh bạ hoặc gọi/gửi thư.
+
+- M7f checklist chuyến đi dùng chung trong hộ. Owner/member được đánh dấu từng việc; chỉ owner hoặc người tạo sửa danh sách và xóa. Mọi lần ghi khóa hộ/membership, kiểm tra version và ID việc trong đúng checklist. Không tự tạo sự kiện hoặc gửi nhắc. Khi sửa chạy TripsTest và trips.spec.

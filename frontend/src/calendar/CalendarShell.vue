@@ -65,6 +65,7 @@ const ActivitiesView = defineAsyncComponent(
 const KitchenView = defineAsyncComponent(
   () => import('../kitchen/KitchenView.vue'),
 )
+const TripView = defineAsyncComponent(() => import('../trips/TripView.vue'))
 const ContactsView = defineAsyncComponent(
   () => import('../contacts/ContactsView.vue'),
 )
@@ -78,6 +79,7 @@ const titles: Record<string, string> = {
   inbox: 'Thông báo',
   kitchen: 'Căn bếp',
   contacts: 'Sổ tay gia đình',
+  trips: 'Checklist chuyến đi',
   items: 'Đồ này cất đâu',
   registry: 'Sổ gia đình',
   calculator: 'Bộ tính toán',
@@ -418,6 +420,9 @@ function go(key: string) {
             <MiniCalendar :now="now" @pick="pick" />
             <section class="shortcuts">
               <h2>Truy cập nhanh</h2>
+              <button v-if="active.type === 'household'" @click="go('trips')">
+                🧳 Checklist chuyến đi<v-icon :icon="mdiChevronRight" />
+              </button>
               <button
                 v-if="active.type === 'household'"
                 @click="go('contacts')"
@@ -470,6 +475,7 @@ function go(key: string) {
       <KitchenView
         v-else-if="tab === 'kitchen' && active.type === 'household'"
       />
+      <TripView v-else-if="tab === 'trips' && active.type === 'household'" />
       <ContactsView
         v-else-if="tab === 'contacts' && active.type === 'household'"
       />
@@ -615,6 +621,13 @@ function go(key: string) {
           >Lên kèo &amp; chia tiền</v-btn
         >
         <div class="actions mb-4">
+          <v-btn
+            v-if="active.type === 'household'"
+            color="primary"
+            variant="tonal"
+            @click="go('trips')"
+            >🧳 Checklist chuyến đi</v-btn
+          >
           <v-btn
             v-if="active.type === 'household'"
             color="primary"

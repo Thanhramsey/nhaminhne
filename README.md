@@ -107,6 +107,8 @@ Sao lưu rồi chạy php artisan migrate, build frontend. Chọn Hộ → Trang
 Thêm một đồ hoặc bộ đồ, ghi phòng/khu vực → tủ/kệ → ngăn/hộp. Tìm theo tên hoặc vị trí, lọc phòng và trạng thái. Cho mượn ghi tên người, ngày mượn và ngày hẹn nếu có. Ghi nhận đã trả giữ lịch sử. Muốn đổi nơi cất sau khi nhận lại, chọn Sửa chỗ cất.
 Chỉ chủ hộ hoặc người tạo được sửa, cho mượn, nhận lại và xóa đồ. Xóa đồ xóa cả lịch sử, cần xác nhận. Đồ đang cho mượn phải nhận lại trước khi xóa. Chỉ dùng dữ liệu giả, không có gửi tin nhắn hay thông báo tự động cho người mượn.
 
-
 ## M7e · Sổ tay gia đình
 Chọn không gian hộ → Trang chủ hoặc Tiện ích → 📒 Sổ tay gia đình. Thêm liên hệ thợ sửa chữa, gara, cửa hàng và dịch vụ; tìm theo tên, đơn vị, số điện thoại, địa chỉ hoặc ghi chú, lọc nhóm và chia sẻ. Liên hệ mặc định riêng trong sổ hộ, chủ động chọn Cả hộ và xác nhận để chia sẻ. Chỉ tác giả đổi chia sẻ; chủ hộ không xem được liên hệ riêng của người khác. Có nút gọi, soạn email và mở website do người dùng bấm; không tự gửi hoặc đồng bộ danh bạ. Chưa thử thiết bị thật hay hosting.
+
+## M7f · Checklist du lịch / về quê
+Chọn hộ → Trang chủ hoặc Tiện ích → 🧳 Checklist chuyến đi. Tạo tên, ngày khởi hành, điểm đến và việc chuẩn bị; có mẫu Du lịch, Về quê, Tự soạn. Mẫu là gợi ý có thể sửa. Chủ động xác nhận khi áp dụng mẫu vì sẽ thay việc đang soạn. Cả hộ xem; owner/member cùng đánh dấu đã chuẩn bị, người tạo và owner sửa/xóa chuyến đi. Viewer chỉ đọc. Tiến độ tính theo số việc được đánh dấu. Không liên kết chi phí hoặc tự tạo sự kiện, không tự gửi nhắc. Nếu có người sửa trước, Làm mới rồi mở lại để tránh ghi đè. Chưa thử thiết bị thật hoặc hosting.

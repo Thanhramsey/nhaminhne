@@ -120,7 +120,15 @@ Giá lưu tổng dòng VND nguyên, quantity nguyên theo unit, ngày mua DATE, 
 Migration 000014 thêm household_items và item_loans. Đồ bắt buộc household_id, người tạo, tên, room, cabinet, compartment, note và version. Index hộ/phòng/ID. Lịch sử mượn gồm người mượn dạng nhãn tự nhập, ngày mượn, hẹn trả tùy chọn và ngày trả. FK xóa cascade lịch sử khi xóa đồ.
 Khóa hộ và dòng đồ trong transaction cho mọi lần ghi. Chỉ một lượt mượn chưa trả mỗi đồ qua kiểm tra trong khóa, version tăng cả khi cho mượn/nhận lại để chặn lặp. Xóa đồ đang mượn bị chặn. Chỉ mục và truy vấn luôn giới hạn hộ trước tìm kiếm, lọc và lịch sử.
 
-
 ## M7e · Sổ tay gia đình
 Migration 000015 tạo contacts: ID, household_id → households, created_by → users, visibility private/household mặc định private, category repair/garage/shop/service/other, tên, đơn vị, điện thoại, email, website, địa chỉ, ghi chú, version và timestamps. Quan hệ households 1—N contacts, users 1—N contacts; index hộ/phạm vi/tên/ID. Tối đa 1000 liên hệ/hộ, phân trang 24.
 Mọi thao tác khóa hộ và membership trong transaction. Phải còn membership; truy vấn chỉ gồm liên hệ chia sẻ trong hộ hoặc do chính mình tạo. Owner cũng không được đọc liên hệ private của người khác. Owner sửa/xóa liên hệ được chia sẻ, member sửa/xóa của mình, viewer chỉ đọc. Chỉ tác giả đổi visibility; version chặn ghi đè. Private thuộc sổ của hộ này, không phải danh bạ cá nhân toàn hệ thống và không truy cập được sau khi rời hộ. Xóa liên hệ là xóa thật. Audit chỉ ID, hành động, người thực hiện và hộ.
+
+## M7f · Checklist chuyến đi
+```mermaid
+erDiagram
+ households ||--o{ trip_checklists : contains
+ users ||--o{ trip_checklists : creates
+```
+Migration 000016 tạo trip_checklists: household_id, created_by, name(100), starts_on DATE, destination(160), note(500), items JSON, version và timestamps. Index hộ/ngày/ID; tối đa 200 checklist/hộ, mỗi checklist 1–80 việc. Mỗi việc có UUID riêng trong danh sách, text≤160 và checked boolean, không có FK trỏ sang module khác. JSON giúp thay cả danh sách nguyên tử; UUID ổn định phục vụ đánh dấu đúng việc.
+Mọi truy vấn giới hạn hộ và membership hiện hành; dữ liệu chia sẻ toàn hộ. Owner/member đánh dấu từng việc, owner hoặc tác giả sửa/xóa danh sách, viewer chỉ đọc. Khóa hộ và membership trong transaction, version chung tăng khi sửa hoặc đánh dấu để ngăn ghi đè giữa hai phiên. Xóa thật cả danh sách. Audit không lưu tên chuyến đi, điểm đến, ghi chú hoặc nội dung việc. Không tạo lịch/nhắc tự động.
