@@ -7,17 +7,11 @@ import {
   mdiWalletOutline,
   mdiHomeHeart,
   mdiMenu,
-  mdiChevronDoubleLeft,
-  mdiChevronDoubleRight,
   mdiChevronDown,
-  mdiAccountGroupOutline,
   mdiCalendarCheckOutline,
   mdiCalendarSearch,
   mdiStarFourPointsOutline,
   mdiCalendarPlus,
-  mdiHomeOutline,
-  mdiCalendarMonthOutline,
-  mdiPlusCircle,
   mdiSwapHorizontal,
   mdiChevronLeft,
   mdiChevronRight,
@@ -64,6 +58,9 @@ const ActivitiesView = defineAsyncComponent(
 )
 const KitchenView = defineAsyncComponent(
   () => import('../kitchen/KitchenView.vue'),
+)
+const SideNavigation = defineAsyncComponent(
+  () => import('./SideNavigation.vue'),
 )
 const UtilityHub = defineAsyncComponent(() => import('./UtilityHub.vue'))
 const ReadinessView = defineAsyncComponent(
@@ -148,17 +145,23 @@ const timer = setInterval(() => {
   now.value = today()
 }, 60000)
 onUnmounted(() => clearInterval(timer))
-const nav = computed(() => [
-  ['home', 'Trang chủ', mdiHomeOutline],
-  ['month', 'Lịch', mdiCalendarMonthOutline],
-  ['add', 'Thêm nhanh', mdiPlusCircle],
-  ...(active.value.type === 'family_group'
-    ? [['activities', 'Lên kèo', mdiCalendarMultipleCheck]]
-    : [['finance', 'Thu chi', mdiWalletOutline]]),
-  ['tools', 'Tiện ích', mdiSwapHorizontal],
-  ['account', 'Cá nhân', mdiAccountGroupOutline],
-])
+const registryModule = ref<import('../tools/config').Module>()
+const registryVisit = ref(0)
+const activeNavigation = computed(() =>
+  tab.value === 'registry'
+    ? 'registry:' +
+      (registryModule.value ??
+        (active.value.type === 'personal'
+          ? 'bills'
+          : active.value.type === 'family_group'
+            ? 'people'
+            : 'assets'))
+    : ['profile', 'password'].includes(tab.value)
+      ? 'account'
+      : tab.value,
+)
 const month = computed(() => monthDays(selected.value))
+
 const viewing = computed(() => tab.value === 'month')
 const { rows, loading, error, load, path, mark } = useEvents(
   () => (viewing.value ? month.value[0].day : plus(now.value, -7)),
@@ -240,7 +243,17 @@ function go(key: string) {
   }
   showDay.value = false
   view.value = 'month'
-  tab.value = key
+  if (key.startsWith('registry:')) {
+    registryVisit.value++
+    registryModule.value = key.split(':')[1] as import('../tools/config').Module
+    tab.value = 'registry'
+  } else {
+    if (key === 'registry') {
+      registryModule.value = undefined
+      registryVisit.value++
+    }
+    tab.value = key
+  }
   if (key === 'inbox' && !inbox.busy.value) inbox.sync()
   if (key === 'home' && !loading.value) load()
   window.scrollTo(0, 0)
@@ -248,39 +261,17 @@ function go(key: string) {
 </script>
 <template>
   <div class="calendar-shell" :class="{ collapsed }">
-    <nav aria-label="Điều hướng chính" id="side-navigation">
-      <div class="brand">
-        <v-icon :icon="mdiHomeHeart" size="32" /><strong>Nhà Mình Nè!</strong>
-      </div>
-      <span class="nav-caption">Không gian nhà mình</span>
-      <button
-        v-for="[key, name, icon] in nav"
-        :key="key"
-        :class="{ bookLink: key === 'finance' || key === 'activities' }"
-        :title="name"
-        :aria-label="name"
-        :aria-current="key === tab ? 'page' : undefined"
-        :disabled="
-          key === 'add' &&
-          (!writable ||
-            (view === 'day' && (lookupDate < min || lookupDate > max)))
-        "
-        @click="go(key)"
-      >
-        <v-icon :icon="icon" size="23" /><span>{{ name }}</span>
-      </button>
-
-      <button
-        class="collapse-bottom"
-        @click="toggleSidebar"
-        :aria-expanded="!collapsed"
-        :title="collapsed ? 'Mở rộng' : 'Thu gọn'"
-      >
-        <v-icon
-          :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft"
-        /><span>Thu gọn</span>
-      </button>
-    </nav>
+    <SideNavigation
+      :space="active"
+      :active-navigation="activeNavigation"
+      :current-tab="tab"
+      :collapsed="collapsed"
+      :can-add="
+        writable && !(view === 'day' && (lookupDate < min || lookupDate > max))
+      "
+      @navigate="go"
+      @toggle="toggleSidebar"
+    />
     <header class="topbar">
       <button
         class="menu-toggle"
@@ -514,7 +505,12 @@ function go(key: string) {
         v-else-if="tab === 'contacts' && active.type === 'household'"
       />
       <ItemsView v-else-if="tab === 'items' && active.type === 'household'" />
-      <ToolsView v-else-if="tab === 'registry'" />
+      <ToolsView
+        v-else-if="tab === 'registry'"
+        :key="registryVisit"
+        :initial-module="registryModule"
+        @module-change="registryModule = $event"
+      />
       <Calculators v-else-if="tab === 'calculator'" />
       <BookView
         v-else-if="tab === 'finance' && active.type !== 'family_group'"

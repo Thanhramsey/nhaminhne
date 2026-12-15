@@ -32,6 +32,15 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/@mdi/js/')) return 'icons'
+        },
+      },
+    },
+  },
   server: {
     host: '127.0.0.1',
     strictPort: true,

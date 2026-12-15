@@ -72,3 +72,7 @@ RecordLifecycle dùng chung Quỹ/Sổ nợ: Xuất JSON, Đóng/Mở lại, xó
 
 ## M8a · Kiểm tra ứng dụng
 🛡️ ở hub mọi không gian, không lộ trạng thái backup/số liệu tenant khác. Card full-width responsive hiển thị API, HTTPS/local, service worker, chế độ ứng dụng và cache chứa API hay không. Nút Kiểm tra lại không sửa/xóa cache hoặc dữ liệu. Phân biệt kiểm tra thiết bị hiện tại với nghiệm thu hosting/backup do người vận hành. PWA chỉ cập nhật sau xác nhận, hoãn giữ nội dung nhập. Cùng Be Vietnam Pro/theme.
+
+## Menu trái theo nhóm
+SideNavigation tách riêng, sidebar desktop 264px (224px từ 960–1250), compact 76px; brand và footer giữ cố định, phần nhóm cuộn riêng. Hằng ngày: Trang chủ/Lịch/Thêm nhanh. Tài chính: Thu chi/Quỹ/Khoản định kỳ và Sổ nợ chỉ cá nhân. Gia đình & nhà cửa: Bé chỉ cá nhân, Bếp/Đồ cất đâu/Bảo hành/Xe/Sổ tay chỉ hộ, Gia phả chỉ đại gia đình. Kế hoạch & gặp gỡ: chuyến đi/ngày đáng nhớ ở hộ, lên kèo ở đại gia đình. Công cụ và Quản lý ở mọi phạm vi. Nhóm rỗng không hiện.
+Mỗi nhóm mở/thu được, tự mở khi điều hướng vào mục con. Active có nền xanh ngọc chuyển sắc, vạch trái và chấm; icon MDI, nhãn gọn và tooltip khi compact. Chỉ trạng thái compact lưu localStorage như trước, nhóm mở nằm trong phiên component. Be Vietnam Pro, màu sidebar xanh đậm hiện có, góc 7–10px. Mobile vẫn 5 nút, không đưa danh sách nhóm dài xuống bottom nav. M6 mở thẳng đúng phân hệ và khi đổi dropdown phải cập nhật mục active; tách key lần điều hướng khỏi tên module để không tạo lại component/request hai lần khi đổi nội bộ.

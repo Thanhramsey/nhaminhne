@@ -2,6 +2,8 @@
 import FamilyTree from './FamilyTree.vue'
 import { VDialog } from 'vuetify/components'
 import { ref, computed, onUnmounted } from 'vue'
+const props = defineProps<{ initialModule?: Module }>()
+const emit = defineEmits<{ 'module-change': [module: Module] }>()
 import { api, useAccount } from '../account/store'
 import axios from 'axios'
 import DateField from '../calendar/DateField.vue'
@@ -27,7 +29,11 @@ const choices = (Object.keys(modules) as Module[]).filter((m) =>
       ? m !== 'people'
       : m === 'bills',
 )
-const module = ref<Module>(choices[0])
+const module = ref<Module>(
+  props.initialModule && choices.includes(props.initialModule)
+    ? props.initialModule
+    : choices[0],
+)
 const base = computed(
   () => '/tools/' + space.type + '/' + space.id + '/' + module.value,
 )
@@ -125,6 +131,7 @@ function switchModule(m: Module) {
   if (busy.value) return
   logEditing.value = false
   module.value = m
+  emit('module-change', m)
   detail.value = undefined
   id.value = undefined
   editing.value = false

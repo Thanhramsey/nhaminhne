@@ -137,3 +137,6 @@ Thay thế giới hạn chưa export/đóng/xóa lịch sử ở mô tả M7h/M7
 ## M8a · Hardening và vận hành local
 Tiện ích → 🛡️ Kiểm tra ứng dụng để xem kết nối/cache và khả năng PWA trên thiết bị hiện tại. Backend migrate 000022/000023, giữ dữ liệu/env/APP_KEY; frontend npm ci rồi build theo quy trình ở trên. CLI php artisan ops:check trả bool và exit 1 khi còn điều kiện chưa đạt; local HTTP/root DB/cookie không Secure là các điểm chưa đạt production, không phải đã nghiệm thu hosting.
 Đọc docs/BACKUP_RESTORE.md trước ops:backup hoặc ops:restore-sandbox. Diễn tập lặp lại bằng php tools/m8-rehearsal.php chỉ tạo schema mới giả lập, không reset DB app. Xem docs/M8_LOCAL_REPORT.md cho số đo 100.000 giao dịch và việc còn thiếu. M8 tổng thể chưa hoàn thành; không bật gửi thật hoặc production. npm lock có override build glob/minimatch đã audit/test, cần Node tương thích theo README và không dùng npm audit fix --force tự hạ PWA plugin.
+
+## Menu theo nhóm
+Desktop có nhóm Hằng ngày, Tài chính, Gia đình & nhà cửa, Kế hoạch & gặp gỡ, Công cụ và Quản lý. Mục hiển thị theo không gian; có nút mở/thu nhóm và thu gọn toàn sidebar. Menu mở thẳng Bảo hành, Xe cộ, Khoản định kỳ/Gia phả, đồng bộ với lựa chọn phân hệ. Thanh dưới điện thoại giữ nguyên 5 đích. Chỉ chỉnh frontend, không migration hoặc đổi quyền/backend.
