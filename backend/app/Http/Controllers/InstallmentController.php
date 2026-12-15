@@ -101,7 +101,7 @@ final class InstallmentController
                     $to = CarbonImmutable::parse($from)->endOfMonth()->toDateString();
                     $actual = $book->rows('installment_payments')->whereNull('voided_at')->whereBetween('paid_on', [$from, $to])->sum('amount');
 
-                    return response()->json(['enabled' => true, 'items' => $items, 'today' => $today, 'month' => $month, 'summary' => ['due' => (string) $due, 'covered' => (string) $covered, 'remaining' => (string) ($due - $covered), 'actual' => (string) $actual]]);
+                    return response()->json(['enabled' => true, 'items' => $items, 'today' => $today, 'month' => $month, 'summary' => ['due' => (string) $due, 'covered' => (string) $covered, 'remaining' => (string) ($due - $covered), 'actual' => (string) $actual, 'undated' => (string) $book->rows('installment_payments')->whereNull('voided_at')->whereNull('paid_on')->sum('amount')]]);
                 }
                 $book->write($row?->created_by);
                 abort_if($row && $row->closed, 409, 'Hồ sơ đã đóng.');

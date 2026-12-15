@@ -189,3 +189,6 @@ erDiagram
   users ||--o{ installment_payments : confirms
 ```
 Phân quyền kiểm ở server trước mọi đọc/ghi/xuất, cá nhân chỉ chủ; hộ owner mọi khoản/member khoản mình/viewer đọc. Tổng tháng due_on và paid_on tách riêng, không liên kết transactions M4. Xem docs/INSTALLMENTS.md.
+
+## Lịch sử trả góp nhập thiếu ngày
+Migration 000025 chỉ đổi installment_payments.paid_on thành nullable; NULL nghĩa là nguồn đã xác nhận tích nhưng không có ngày thanh toán. Không giả định ngày đến hạn là ngày trả. Báo cáo thực đóng theo ngày loại NULL, summary.undated trả tổng riêng. Không đổi FK, sổ, version hoặc quy tắc paid_id. API tích mới vẫn required paid_on. Rollback chặn khi còn lịch sử NULL. Dữ liệu do người dùng yêu cầu nhập nằm trong DB local, không đưa vào migration/seed/test.

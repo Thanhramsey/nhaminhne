@@ -224,3 +224,23 @@ Kiểm thử thực tế:
 - Không chạy lại toàn bộ backend hoặc E2E thu chi/bếp không liên quan vì không đổi backend/DB; kết quả bộ chung 73 backend/48 E2E của bước trả góp ghi riêng, không tính là lượt mới. git diff --check đạt.
 
 Giới hạn: chưa có luận giải vận hạn theo ngày/tháng/năm, sao hạn, cung mệnh hoặc lá số Tử Vi Đẩu Số có nguồn/quyền sử dụng phù hợp. Không sinh dự đoán ngẫu nhiên. Tháng lễ là danh mục phổ biến, không lịch nghỉ chính thức; tiết khí gần đúng và không phải dự báo thời tiết. Chưa nghiệm thu điện thoại vật lý/hosting. Không còn lỗi kiểm thử trong các lượt cuối. Bước tiếp là người dùng xem lại nội dung/độ dài trên thiết bị; chỉ bổ sung luận giải khi đã xác minh nguồn và quyền sử dụng.
+
+## Thiết lập dữ liệu gia đình local và lịch sử trả góp thiếu ngày · 15/12/2026
+Theo yêu cầu trực tiếp mới của người dùng, đã thêm dữ liệu được cung cấp vào DB local, tách khỏi seed/test/Git: 1 đại gia đình, 3 hộ, 10 tài khoản mới, 11 hồ sơ gia phả, 14 quan hệ, 1 hồ sơ bé và 4 hợp đồng trả góp. Bố/mẹ quản lý hộ mình; tài khoản con và bà trong hộ chỉ xem. Đại gia đình có một chủ quản lý, thành viên không được đọc hộ khác. Ba bố đại diện ba hộ qua family_delegates. Không đổi tài khoản Bạn A/B/C, các hộ cũ hoặc số liệu cũ.
+
+Hồ sơ bé giữ ngày sinh/ghi chú giới tính trong Cá nhân của tài khoản bố đã tạo; gia phả có tên/quan hệ, không sao chép đầy đủ ngày sinh từ hồ sơ riêng. Không tạo thêm tài khoản cho bé chưa được yêu cầu. Thông tin đăng nhập ngẫu nhiên lưu .local/family-logins.txt ngoài Git; email đăng nhập là địa chỉ mẫu .test, không gửi thư hoặc đặt mật khẩu dùng chung. Tệp nguồn, báo cáo ID và ảnh kiểm tra chỉ trong .local. Không đưa dữ liệu tên/ngày sinh/số tiền thật vào code/fixture/tài liệu Git.
+
+Nhập 4 khoản từ nguồn người dùng chỉ định, giữ đúng 21 ô đã tích; ngày đến hạn 21 theo câu trả lời, không lấy ngày sao kê làm ngày đã thanh toán. Tổng VND nguyên theo giá trị gốc, tiền kỳ làm tròn và điều chỉnh kỳ cuối giữ tổng. Không đánh dấu thêm tháng nguồn chưa tích, không thay ví. Nguồn chỉ có trạng thái đã đóng, không có ngày thực đóng.
+
+Để thể hiện trung thực, migration 000025 cho phép paid_on NULL với lịch sử nhập riêng; API tích mới vẫn yêu cầu ngày. UI vẫn đánh dấu đã đóng dựa payment_id, ghi rõ chưa xác định ngày; summary.undated tách tiền chưa rõ ngày khỏi actual tháng. Không có endpoint import mới. Migration rollback bị chặn khi còn NULL thay vì bịa ngày hoặc làm mất dữ liệu.
+
+File code sửa: InstallmentController.php, InstallmentsTest.php, InstallmentsView.vue; mới migration 2026_12_15_000025_allow_undated_installment_history.php. Tài liệu AGENTS.md, DATABASE_DESIGN.md, DEPLOYMENT.md, docs/API.md, docs/INSTALLMENTS.md, docs/UAT.md và trạng thái. Script dữ liệu/credential không commit.
+
+Kiểm tra thực tế:
+- Backend php artisan test **74 passed / 1257 assertions**, SQLite memory; Pint đạt. Bổ sung test đã tích nhưng NULL ngày: covered/remaining đúng, actual không cộng, undated có tổng, API mới từ chối ngày NULL.
+- Migration MySQL đạt, tổng **28 migration**. Giao dịch onboarding có kiểm trùng/tổng bản ghi và quyền; lần đầu helper chưa bắt riêng AuthorizationException cho kiểm 403 nên rollback toàn bộ, sửa helper rồi tạo một lần thành công. Chạy lại bị chặn bởi file/bản ghi đã có, không ghi đè.
+- Xác minh bằng controller thật trên MySQL: đủ hợp đồng/kỳ/tích, khác hộ và hồ sơ bé bị 404, viewer đọc được nhưng ghi bị 403, owner đại gia đình không kế thừa quyền hộ khác. 21 khoản ghi paid_on NULL; không dữ liệu thanh toán giả.
+- ESLint, vue-tsc, build PWA đạt; installments.spec **2/2 đạt** trên mobile/desktop, kiểm tích/bỏ tích/quyền riêng tư. Không chạy lại các E2E không liên quan.
+- Đăng nhập tài khoản mới và xem ảnh thực tế ở trả góp/lịch sử và hồ sơ bé trên DB local. Helper UI riêng ban đầu vướng selector có icon/note và chờ chuyển scope (PUT xong còn GET me), dữ liệu được đối chiếu trực tiếp qua ảnh và controller; không coi helper đó là bài E2E đã đạt. Bộ E2E chuẩn ở trên đạt. Không có lỗi nghiệp vụ được xác nhận từ dữ liệu nhập.
+
+Hạn chế: chưa biết ngày thực thanh toán của các kỳ cũ nên chưa phân bổ vào thực đóng theo tháng; có thể bỏ tích rồi tích lại với ngày đúng khi bổ sung. Hồ sơ bé chỉ tài khoản bố xem theo thiết kế hiện tại, chưa đồng phụ huynh. Tài khoản mẫu đăng nhập local cần dùng thông tin trong tệp riêng, dữ liệu không được coi là fixture để reset. Chưa production hoặc thử thiết bị vật lý. Bước tiếp: người dùng đăng nhập từng hộ và đối chiếu tên, quyền và số kỳ với nguồn; bổ sung ngày thực đóng nếu muốn báo cáo dòng tiền theo tháng.

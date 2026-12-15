@@ -40,3 +40,6 @@
 
 ## Nội dung lịch và tử vi 2.0
 Giữ tách dữ liệu lịch/quy ước dân gian/câu hỏi tự nhìn lại. Nạp âm ngày không gọi là Nhật chủ hay mệnh năm sinh; riêng con giáp không xác định nạp âm. napAm.ts lấy bảng MIT vietnamese-lunar 2.3.0, phải giữ license và kiểm đủ chu kỳ khi nâng phiên bản. Hợp/xung chỉ ghi quan hệ chi, không dự báo vận hạn hoặc chấm điểm con người. CalendarFacts dùng ngày dân sự, tháng nhuận và cận 2099, chỉ tối đa 4 lễ/60 ngày; không gọi API ngoài hoặc lưu năm sinh. Chạy calculate/knowledge/dates tests và almanac.spec/access.spec khi sửa. Xem docs/ALMANAC.md.
+
+## Dữ liệu local do người dùng cung cấp
+DB local hiện có dữ liệu người dùng đã yêu cầu nhập, không còn là DB demo trống. Không seed/reset/restore đè hoặc dùng bản ghi này làm fixture, không chép tên/ngày sinh/tài chính/tệp đăng nhập vào Git, log hay artifacts công khai. Chỉ RefreshDatabase SQLite cho test. Tệp onboarding/credentials/source riêng trong .local đã ignore; không đọc/in mật khẩu. Các lần nhập mới phải có quyền rõ ràng, kiểm trùng và transaction, không suy diễn ngày sinh hoặc ngày thanh toán. Lịch sử trả góp có paid_on NULL phải giữ trạng thái đã tích, báo riêng undated và không gán vào thực đóng tháng; chạy InstallmentsTest/FinancialLifecycleTest và installments.spec khi sửa.

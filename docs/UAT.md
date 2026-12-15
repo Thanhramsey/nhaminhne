@@ -97,3 +97,6 @@ A cá nhân không lộ cho B; hộ member đọc khoản owner nhưng không s�
 
 ## Nội dung lịch/tử vi 2.0
 Dùng năm giả 1984 và năm xem 2026: Giáp Tý/Hải Trung Kim, Bính Ngọ/Thiên Hà Thủy, tuổi mụ 43; chi Tý–Ngọ ghi Lục xung nhưng không kết luận tai họa. Riêng con giáp không hiện nạp âm sinh khi chưa nhập năm. Kiểm năm trước sinh, 1900/2099/2100, đổi tab xóa năm sinh, URL/storage/request không chứa năm nhập. Tháng 6 nhuận 2025 bắt đầu 25/7, có 29 ngày, hết 22/8. Lễ tối đa 4/60 ngày, không vượt 2099, mở ngày bằng nút lễ đúng chọn lịch. Thử nội dung ngày, nhóm 12 giờ, DateField/VSelect, sáng/tối, 360/1366px, link nguồn và không tràn ngang. Luận giải thiếu nguồn vẫn ghi chưa có dữ liệu; câu hỏi tự nhìn lại không được hiểu là dự đoán. Thiết bị vật lý còn pending.
+
+## Lịch sử trả góp nhập
+Dùng dữ liệu giả để kiểm paid_on NULL: kỳ vẫn đã tích, lịch sử ghi chưa xác định ngày, còn phải đóng giảm, actual tháng không tăng và undated toàn sổ tăng. Bỏ tích rồi tích lại với ngày thực giảm undated và đưa vào actual đúng tháng. API không cho tích mới không ngày. Khi kiểm DB người dùng chỉ đọc đúng tài khoản/hộ, không đưa ảnh/nội dung thật vào test-results hoặc Git.

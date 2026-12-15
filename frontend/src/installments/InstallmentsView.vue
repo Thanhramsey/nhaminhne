@@ -48,7 +48,7 @@ type Payment = {
   id: number
   sequence: number
   due_on: string
-  paid_on: string
+  paid_on: string | null
   amount: string
   voided_at: string | null
   note: string | null
@@ -75,7 +75,13 @@ const monthLabel = computed(
 )
 const enabled = ref<boolean>(),
   rows = ref<Contract[]>([]),
-  summary = ref({ due: '0', covered: '0', remaining: '0', actual: '0' }),
+  summary = ref({
+    due: '0',
+    covered: '0',
+    remaining: '0',
+    actual: '0',
+    undated: '0',
+  }),
   busy = ref(false),
   error = ref(''),
   notice = ref(''),
@@ -371,6 +377,10 @@ load()
           ><small>Theo ngày đóng, có thể khác tháng đến hạn</small>
         </section>
       </div>
+      <p v-if="summary.undated && BigInt(summary.undated) > 0n" class="note">
+        Có {{ money(summary.undated) }} đã tích từ lịch sử chưa rõ ngày thực
+        đóng trong toàn sổ; chưa tính vào tổng thực đóng theo tháng.
+      </p>
       <section>
         <div class="installments-filters">
           <v-text-field
@@ -441,8 +451,10 @@ load()
               <p>
                 Hạn {{ viDate(r.month_period.due_on)
                 }}{{
-                  r.month_period.paid_on
-                    ? ' · Đã ghi ngày ' + viDate(r.month_period.paid_on)
+                  r.month_period.payment_id
+                    ? r.month_period.paid_on
+                      ? ' · Đã ghi ngày ' + viDate(r.month_period.paid_on)
+                      : ' · Đã đóng, chưa rõ ngày thực đóng'
                     : ' · Chưa tích'
                 }}
               </p>
@@ -523,7 +535,9 @@ load()
               <p>
                 {{
                   p.payment_id
-                    ? 'Đã ghi đóng ' + viDate(p.paid_on!)
+                    ? p.paid_on
+                      ? 'Đã ghi đóng ' + viDate(p.paid_on)
+                      : 'Đã đóng, chưa rõ ngày thực đóng'
                     : p.due_on < now
                       ? 'Chưa đóng · quá hạn'
                       : 'Chưa đóng'
@@ -545,7 +559,9 @@ load()
             {{ h.voided_at ? 'Đã bỏ tích' : 'Đã tích đóng' }}</strong
           >
           <p>
-            Ngày đóng {{ viDate(h.paid_on) }}{{ h.note ? ' · ' + h.note : '' }}
+            Ngày đóng
+            {{ h.paid_on ? viDate(h.paid_on) : 'chưa xác định (lịch sử nhập)'
+            }}{{ h.note ? ' · ' + h.note : '' }}
           </p>
         </article>
         <div class="actions">

@@ -70,6 +70,17 @@ class InstallmentsTest extends TestCase
         $this->assertStringNotContainsString('Ghi thử', DB::table('finance_audits')->get()->toJson());
     }
 
+    public function test_imported_paid_period_without_actual_date_is_not_a_monthly_cash_entry(): void
+    {
+        $u = self::URL;
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $this->patchJson($u.'/1/periods/1', $this->pay())->assertNoContent();
+        DB::table('installment_payments')->where('id', 1)->update(['paid_on' => null]);
+        $this->getJson($u.'?month=2026-01')->assertJsonPath('items.0.paid_count', 1)->assertJsonPath('summary.covered', '333333')->assertJsonPath('summary.actual', '0')->assertJsonPath('summary.undated', '333333');
+        $this->getJson($u.'/1')->assertJsonPath('periods.0.paid_on', null)->assertJsonPath('history.0.paid_on', null);
+        $this->patchJson($u.'/1/periods/2', $this->pay(['version' => 2, 'paid_on' => null]))->assertUnprocessable();
+    }
+
     public function test_personal_household_creator_viewer_and_cross_tenant(): void
     {
         $u = self::URL;

@@ -67,3 +67,6 @@ Local backup yêu cầu maintenance và dừng mọi writer, secret key ngoài a
 ## Bổ sung trả góp
 Laragon: giữ env/APP_KEY/DB, chạy php artisan migrate --no-interaction tại backend để thêm 000024 (ba bảng), không seed/reset dữ liệu đang có. Frontend npm ci, npm run lint, npm run typecheck, npm test và npm run build từ lock; phục vụ lại dist theo cấu hình hiện tại. Sau migrate kiểm trạng thái 27 migration và thử bằng dữ liệu giả. Chưa có cron hoặc dịch vụ ngoài mới.
 InfinityFree/AZDIGI vẫn theo hướng dẫn hiện có, cần kiểm MySQL FK ghép và quy trình migration/backup trên hosting riêng trước phát hành; không tuyên bố đã triển khai. Không nhập dữ liệu sheet thật hoặc restore đè schema app. Module mới đi theo backup toàn DB hiện tại; đọc docs/INSTALLMENTS.md và UAT trước dùng.
+
+## Migration 000025
+Sao lưu theo quy trình hiện có rồi chạy migrate để cho phép paid_on NULL của lịch sử trả góp nhập thiếu ngày; local hiện 28 migration. Không dùng migration down khi có dòng thiếu ngày: thao tác bị chặn, không tự điền ngày giả. Không upload .local/credentials/source/ảnh kiểm tra chứa dữ liệu người dùng. Không triển khai production trong lượt nhập local này.

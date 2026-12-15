@@ -30,3 +30,6 @@ Ngày cuối tháng neo theo ngày gốc: 31/1 → 28/2 → 31/3 trong năm khô
 Tối đa 100 hợp đồng/sổ, 120 kỳ/hợp đồng, 1000 dòng lịch sử/hợp đồng; lịch 2000–2099, lịch sử phân trang 24 dòng. Mỗi tích là đóng đủ một kỳ; chưa hỗ trợ đóng một phần kỳ, lịch số tiền biến đổi từng tháng, tái cơ cấu, trả trước giảm lãi, nhắc tự động hoặc import sheet/XLSX. Ghi trả góp không tạo giao dịch hay thay số dư ví M4. JSON xuất chứa toàn bộ kỳ/lịch sử nhưng chưa có nhập lại tự động.
 
 Sheet người dùng gửi chỉ tham khảo bố cục và thao tác tích; không sửa sheet, không nhập dữ liệu tài chính thật, không sao chép các khoản gốc vào seed/test. Kiểm thử chỉ dùng dữ liệu giả. Chưa nghiệm thu điện thoại vật lý hoặc hosting.
+
+## Lịch sử nhập chưa rõ ngày (000025)
+paid_on cho phép NULL trong dữ liệu nhập có kiểm soát nếu nguồn chỉ có ô đã đóng. API tích mới vẫn bắt buộc ngày thanh toán hợp lệ; không được tự lấy ngày nhập/ngày đến hạn làm ngày đã thanh toán. Kỳ có payment_id vẫn là đã đóng dù paid_on NULL. Những dòng này được tính đã đóng/còn lại nhưng không tính thực đóng của tháng. summary.undated là tổng active chưa có ngày trong toàn sổ và UI có chú thích. Để bổ sung ngày qua UI: bỏ tích lần cũ, tích lại với ngày thực đóng; giữ dấu lịch sử. Ngày đến hạn có thể khác ngày thực thanh toán. Migration down chặn nếu còn NULL để tránh mất ý nghĩa dữ liệu. Không có endpoint import công khai.
