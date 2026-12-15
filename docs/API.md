@@ -138,3 +138,9 @@ GET nhận name (tìm chứa), unit và page tùy chọn. Trả items, last_page
 POST nhận request_id UUID, image_hash SHA-256 hoặc null, shop tùy chọn, purchased_on từ 2000 đến hôm nay Việt Nam và rows 1–60 dòng. Mỗi dòng có name, quantity 1–1000000, unit như tủ lạnh, total VND nguyên dương tối đa 12 chữ số, add_to_pantry boolean, expires_on ngày hoặc null và location fridge/freezer/shelf. Trả 201 với saved và lots. Nhập không tạo lời nhắc tự động và không ghi vào ví.
 DELETE /{id} đánh dấu hủy dòng giá, chỉ owner hoặc người tạo có quyền ghi. Tồn đã nhập giữ nguyên. GET bỏ dòng hủy khỏi cả danh sách và phép so sánh.
 Quyền xem/ghi theo membership hộ, viewer chỉ đọc. Chặn nhập cùng hash hoặc request_id trong hộ bằng 409. Các dòng sai làm rollback cả lô, 422. POST giới hạn 12 lần/phút. API không nhận ảnh hoặc OCR text. Mã lỗi auth, quyền, phạm vi và DB giống căn bếp.
+
+## M7d · /api/v1/households/{household}/items
+GET nhận q (tên, phòng, tủ, ngăn), room, status all/home/lent/overdue và page tùy chọn. Trả items, rooms, count, last_page, today Việt Nam. Mỗi đồ có loan hiện tại hoặc null và loans lịch sử. 24 đồ/trang.
+POST nhận name (100), room (60), cabinet/compartment tùy chọn (60), note tùy chọn (240). Tối đa 1000 đồ mỗi hộ. PUT /{id} nhận cùng dữ liệu và version. DELETE /{id} nhận version, chặn nếu đang mượn.
+POST /{id}/lend nhận version, borrower (100), lent_on đến hôm nay, due_on ngày từ ngày mượn trở đi hoặc null, note tùy chọn. POST /{id}/return nhận version và returned_on từ ngày mượn đến hôm nay.
+Member tạo đồ và quản lý đồ do mình tạo. Owner quản lý mọi đồ trong hộ. Viewer chỉ đọc. Sai phạm vi 404, thiếu quyền 403, phiên bản cũ hoặc trạng thái không phù hợp 409, dữ liệu sai/quota 422. Auth/CSRF, no-store, audit chỉ mã hành động, người, hộ và ID.

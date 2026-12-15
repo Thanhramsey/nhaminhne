@@ -115,3 +115,7 @@ Khi trừ tồn khỏi danh sách đi chợ, xét bữa theo ngày và các lô 
 ## M7c · Giá mua và nhập hóa đơn đã duyệt
 Migration 000013 thêm purchase_batches và purchase_prices. Batch có household_id, người tạo, request_id UUID và hash ảnh tùy chọn. Unique theo hộ + request_id và hộ + image_hash. Giá tham chiếu batch bằng FK ghép hộ, pantry_item_id nullOnDelete để lịch sử độc lập khi xóa tồn. Không có cột ảnh, đường dẫn ảnh hoặc OCR text.
 Giá lưu tổng dòng VND nguyên, quantity nguyên theo unit, ngày mua DATE, cửa hàng và người tạo. Index hộ/tên/đơn vị/ngày/ID. Giá lần trước chọn bản ghi trước theo ngày rồi ID, cùng hộ, tên và đơn vị, bỏ các dòng đã hủy. Hủy giá giữ dấu thời điểm và không giảm tồn đã tạo. Mỗi lần nhập 1–60 dòng, toàn bộ tạo batch, giá và lô trong transaction có khóa hộ.
+
+## M7d · Đồ cất đâu
+Migration 000014 thêm household_items và item_loans. Đồ bắt buộc household_id, người tạo, tên, room, cabinet, compartment, note và version. Index hộ/phòng/ID. Lịch sử mượn gồm người mượn dạng nhãn tự nhập, ngày mượn, hẹn trả tùy chọn và ngày trả. FK xóa cascade lịch sử khi xóa đồ.
+Khóa hộ và dòng đồ trong transaction cho mọi lần ghi. Chỉ một lượt mượn chưa trả mỗi đồ qua kiểm tra trong khóa, version tăng cả khi cho mượn/nhận lại để chặn lặp. Xóa đồ đang mượn bị chặn. Chỉ mục và truy vấn luôn giới hạn hộ trước tìm kiếm, lọc và lịch sử.

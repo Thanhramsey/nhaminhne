@@ -55,3 +55,6 @@ Kiểm tra ngày Việt Nam qua mốc UTC 17:00. Lô đã qua hạn không trừ
 ## M7c
 Dùng ảnh giả trong receipt-image.ts, đọc thật bằng OCR. Trứng 2 quả 30.000đ và thịt 0,5kg 65.000đ phải tạo hai dòng, 2 quả và 500g. Bỏ tổng hóa đơn, sửa tên, kiểm tra đơn vị và giá, nút lưu khóa đến khi xác nhận. Không có POST giá trước xác nhận. Sau lưu có hai lô và hai dòng giá, thịt là 13.000đ/100g.
 Thử nhập cùng file lần nữa, UUID gửi lại, dòng âm hoặc ngày tương lai, khác hộ và viewer. Lần mua 2 quả giá 40.000đ so với 30.000đ hiển thị tăng khoảng 33,33%. Hủy dòng giá không xóa lô. Kiểm tra không gửi request HTTP ra khỏi loopback và không lưu tên hàng vào web storage. Chưa thử camera thật.
+
+## M7d
+Thêm Máy khoan demo, Kho → Kệ A → Hộp 2. Tìm Hộp 2 phải thấy đồ. Cho Bạn demo mượn, nút xóa bị khóa. Ghi nhận đã trả thì trạng thái về ở nhà và còn lịch sử. Lọc quá hẹn chỉ các lượt mượn chưa trả có due_on trước hôm nay. Thử cho mượn lặp, ngày trả trước ngày mượn, version cũ, member sửa đồ của owner, viewer và ID khác hộ.

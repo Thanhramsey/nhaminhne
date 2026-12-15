@@ -29,3 +29,6 @@ Tồn kho và ghi chú chia sẻ với toàn hộ, member/owner quản lý chung
 ## M7c
 OCR worker, core và ngôn ngữ phục vụ cùng origin. Không ảnh/chữ OCR trong API, web storage, audit hoặc PWA cache. Dừng worker khi rời component, ảnh xem trước dùng blob URL được thu hồi. cacheMethod none cho dữ liệu OCR. Chỉ các dòng xác nhận gửi vào transaction API hộ. Thành viên được ghi lần mua của mình, chủ hộ hủy mọi dòng, viewer đọc.
 Không suy ra thông tin tài chính từ ảnh hoặc tự ghi thu chi. Hash chỉ chống nhập lại cùng bytes trong hộ, không phải chứng từ xác thực. Lịch sử giá và tồn chia sẻ toàn hộ. Không thử bằng hóa đơn thật có thông tin người mua.
+
+## M7d
+Vị trí và tên người mượn chia sẻ toàn hộ, không hiện trong đại gia đình hoặc hộ khác. Chưa có liên kết tài khoản người mượn hay xác minh việc giao trả. API kiểm tra membership, tác giả và version trong transaction. Xóa đồ xóa lịch sử trong DB, bản sao lưu cũ có thể còn. Không ghi tên đồ, vị trí hay người mượn vào audit.

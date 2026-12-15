@@ -101,3 +101,8 @@ Nâng cấp chạy composer install và php artisan migrate sau khi sao lưu. Tr
 Chọn Hộ → Căn bếp → Giá lần trước để xem giá theo mặt hàng, đơn vị và cửa hàng. Giá g/ml quy về 100g/100ml; lần trước có thể là cửa hàng khác, hiển thị tên để đối chiếu. Tỷ lệ chênh lệch làm tròn 2 chữ số.
 Tại Tủ lạnh có nút Chụp hóa đơn để nhập tủ. OCR trên thiết bị, cần kiểm tra rồi xác nhận trước khi lưu. Có thể thêm dòng thủ công nếu không nhận dạng được. [Hướng dẫn, nguồn và giới hạn OCR](docs/RECEIPTS.md).
 Chỉ thử ảnh hóa đơn giả. Không dịch vụ trả phí hoặc AI bên ngoài, không chuyển dữ liệu tự động vào sổ thu chi.
+
+## M7d · Đồ này cất đâu
+Sao lưu rồi chạy php artisan migrate, build frontend. Chọn Hộ → Trang chủ hoặc Tiện ích → 🔎 Đồ này cất đâu.
+Thêm một đồ hoặc bộ đồ, ghi phòng/khu vực → tủ/kệ → ngăn/hộp. Tìm theo tên hoặc vị trí, lọc phòng và trạng thái. Cho mượn ghi tên người, ngày mượn và ngày hẹn nếu có. Ghi nhận đã trả giữ lịch sử. Muốn đổi nơi cất sau khi nhận lại, chọn Sửa chỗ cất.
+Chỉ chủ hộ hoặc người tạo được sửa, cho mượn, nhận lại và xóa đồ. Xóa đồ xóa cả lịch sử, cần xác nhận. Đồ đang cho mượn phải nhận lại trước khi xóa. Chỉ dùng dữ liệu giả, không có gửi tin nhắn hay thông báo tự động cho người mượn.

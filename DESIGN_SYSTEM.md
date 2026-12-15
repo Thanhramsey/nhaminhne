@@ -43,3 +43,6 @@ Tab Tủ lạnh nằm trong Căn bếp, dùng thẻ lô, số lượng rõ, vị
 
 ## M7c
 Tab Giá lần trước có thẻ đơn giá, ngày mua, cửa hàng và giá trước theo cùng đơn vị. OCR có ảnh đối chiếu, chữ gốc, bảng dòng sửa được và dấu xác nhận. Dòng chưa rõ đơn vị có cảnh báo bằng chữ. Camera dùng file input có capture environment, không yêu cầu quyền camera lúc mở ứng dụng. Năm tab căn bếp xếp lưới trên màn hình nhỏ.
+
+## M7d
+Trang Đồ này cất đâu có tìm kiếm, lọc phòng/trạng thái, thẻ vị trí và khối đang cho mượn. Dialog Vuetify tối đa 700px, DateField cho ngày mượn, hẹn và trả. Quá hẹn có chữ rõ ràng, lịch sử trong details, nút xóa vô hiệu khi đang mượn.

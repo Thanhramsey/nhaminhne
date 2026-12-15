@@ -1,0 +1,48 @@
+import { test, expect } from '@playwright/test'
+import { withSandbox } from './sandbox'
+test('Đồ cất đâu • tìm vị trí và theo dõi cho mượn', async ({ page }, info) => {
+  test.setTimeout(90000)
+  await withSandbox(page, async (password) => {
+    const button = (name: string) =>
+      page.getByRole('button', { name, exact: true })
+    page.on('dialog', (d) => d.accept())
+    await page.goto('http://127.0.0.1:4173/')
+    await expect(button('Đăng nhập')).toBeEnabled()
+    await page.getByLabel('Email').fill('a@example.test')
+    await page.getByLabel('Mật khẩu').fill(password('a'))
+    await button('Đăng nhập').click()
+    await page.locator('.switcher summary').click()
+    await page.getByRole('button', { name: /Hộ gia đình · Nhà Mây/ }).click()
+    await expect(page.locator('.switcher summary')).toContainText('Nhà Mây')
+    await expect(page.getByText('Đang tải lịch…')).toHaveCount(0)
+    await button('🔎 Đồ này cất đâu').click()
+    await button('Thêm đồ dùng').click()
+    await page.getByLabel('Tên đồ dùng', { exact: true }).fill('Máy khoan demo')
+    await page.getByLabel('Phòng / khu vực').fill('Kho')
+    await page.getByLabel('Tủ / kệ').fill('Kệ A')
+    await page.getByLabel('Ngăn / hộp').fill('Hộp 2')
+    await button('Lưu đồ dùng').click()
+    const card = page.locator('.item-card')
+    await expect(card).toContainText('Kho → Kệ A → Hộp 2')
+    await page.getByLabel('Tìm đồ hoặc vị trí').fill('Hộp 2')
+    await button('Tìm đồ').click()
+    await expect(card).toHaveCount(1)
+    await button('Cho mượn').click()
+    await page.getByLabel('Người mượn', { exact: true }).fill('Bạn demo')
+    await button('Lưu đồ dùng').click()
+    await expect(card).toContainText('Bạn demo đang mượn')
+    await expect(button('Xóa đồ')).toBeDisabled()
+    await page.screenshot({
+      path: info.outputPath('items.png'),
+      fullPage: true,
+    })
+    await button('Ghi nhận đã trả').click()
+    await button('Lưu đồ dùng').click()
+    await expect(card).toContainText('Đang ở nhà')
+    await expect(card.locator('.item-loan')).toHaveCount(0)
+    await card.locator('summary').click()
+    await expect(card).toContainText('Đã trả')
+    await button('Xóa đồ').click()
+    await expect(card).toHaveCount(0)
+  })
+})

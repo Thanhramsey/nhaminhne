@@ -37,3 +37,6 @@ Chạy migration 000012 và build lại frontend. Không thêm thư viện hoặ
 
 ## M7c
 Thêm migration 000013. Frontend npm ci sẽ chuẩn bị tài nguyên OCR, build chuẩn bị lại để bảo đảm đủ. Dùng cùng origin, giữ worker JS, core JS/WASM và traineddata.gz dưới /ocr. Không rewrite các file thiếu thành index.html. Kiểm tra Content-Type JS/WASM/gzip và quyền public chỉ cho mô hình. Không cache dữ liệu riêng, OCR không được SW precache. Dung lượng static tăng khoảng 25 MB. Không cần PHP OCR hoặc API bên ngoài.
+
+## M7d
+Migration 000014, không thêm dependency hoặc storage ảnh. Build frontend và kiểm tra cập nhật PWA. Không cần Cron hoặc dịch vụ bên ngoài.
