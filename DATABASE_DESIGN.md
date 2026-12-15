@@ -132,3 +132,12 @@ erDiagram
 ```
 Migration 000016 tạo trip_checklists: household_id, created_by, name(100), starts_on DATE, destination(160), note(500), items JSON, version và timestamps. Index hộ/ngày/ID; tối đa 200 checklist/hộ, mỗi checklist 1–80 việc. Mỗi việc có UUID riêng trong danh sách, text≤160 và checked boolean, không có FK trỏ sang module khác. JSON giúp thay cả danh sách nguyên tử; UUID ổn định phục vụ đánh dấu đúng việc.
 Mọi truy vấn giới hạn hộ và membership hiện hành; dữ liệu chia sẻ toàn hộ. Owner/member đánh dấu từng việc, owner hoặc tác giả sửa/xóa danh sách, viewer chỉ đọc. Khóa hộ và membership trong transaction, version chung tăng khi sửa hoặc đánh dấu để ngăn ghi đè giữa hai phiên. Xóa thật cả danh sách. Audit không lưu tên chuyến đi, điểm đến, ghi chú hoặc nội dung việc. Không tạo lịch/nhắc tự động.
+
+## M7g · Đếm ngược ngày
+```mermaid
+erDiagram
+ households ||--o{ countdowns : contains
+ users ||--o{ countdowns : creates
+```
+Migration 000017 thêm countdowns, household_id → households và created_by → users (hai quan hệ 1—N). Gồm name≤100, target_on DATE, category celebration/travel/goal/other, note≤500, version và timestamps. Index hộ/ngày/ID, tối đa 500 mục/hộ, phân trang 24. Số ngày không lưu DB: tính từ đầu ngày Việt Nam đến target_on; dương là còn ngày, 0 hôm nay, âm đã qua. Không lặp năm hoặc đồng bộ sang events.
+Mọi truy vấn giới hạn hộ và membership hiện hành; dữ liệu chia sẻ cả hộ. Owner/member tạo; owner/tác giả sửa/xóa; viewer chỉ đọc. Ghi có khóa hộ/membership và version trong transaction, audit chỉ metadata, xóa thật. Bộ lọc upcoming mặc định (gồm hôm nay), past hoặc all, tìm theo tên.

@@ -38,3 +38,6 @@ Bắt buộc membership hiện hành và phạm vi hộ trước mọi truy vấ
 
 ## M7f · Checklist chuyến đi
 Checklist chia sẻ cả hộ, UI báo rõ khi tạo/sửa. Backend kiểm tra membership hiện tại và household_id trước tìm kiếm/ghi. Owner/member cùng đánh dấu, chỉ owner/tác giả sửa toàn bộ hoặc xóa; viewer không được ghi. UUID việc chỉ có hiệu lực bên trong checklist đã cấp quyền. Transaction khóa hộ/membership và version ngăn phiên cũ ghi đè kết quả người khác. Không lưu nội dung chuyến đi trong audit hoặc cache PWA; không dùng API ngoài hoặc tự gửi nhắc. Thu hồi membership có hiệu lực ở lần gọi API kế tiếp, không thu hồi bản đã xem. Chỉ dùng dữ liệu giả khi UAT.
+
+## M7g · Countdown
+Dữ liệu chia sẻ toàn hộ, UI nói rõ trước lưu. Scope hộ và membership trước tìm kiếm/phân trang/ghi; owner không được quyền truy cập hộ khác qua nhóm. Owner/member tạo, owner/tác giả sửa/xóa, viewer chỉ đọc; khóa hộ/membership và version chặn ghi đè. Audit không có tên, ghi chú hoặc ngày cột mốc; API không cache PWA. Số ngày tính phía server theo ngày Việt Nam. Không gửi dữ liệu bên ngoài, không tự tạo lịch hoặc thông báo.

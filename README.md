@@ -112,3 +112,6 @@ Chọn không gian hộ → Trang chủ hoặc Tiện ích → 📒 Sổ tay gia
 
 ## M7f · Checklist du lịch / về quê
 Chọn hộ → Trang chủ hoặc Tiện ích → 🧳 Checklist chuyến đi. Tạo tên, ngày khởi hành, điểm đến và việc chuẩn bị; có mẫu Du lịch, Về quê, Tự soạn. Mẫu là gợi ý có thể sửa. Chủ động xác nhận khi áp dụng mẫu vì sẽ thay việc đang soạn. Cả hộ xem; owner/member cùng đánh dấu đã chuẩn bị, người tạo và owner sửa/xóa chuyến đi. Viewer chỉ đọc. Tiến độ tính theo số việc được đánh dấu. Không liên kết chi phí hoặc tự tạo sự kiện, không tự gửi nhắc. Nếu có người sửa trước, Làm mới rồi mở lại để tránh ghi đè. Chưa thử thiết bị thật hoặc hosting.
+
+## M7g · Tiện ích rộng và đếm ngược
+Trang Tiện ích nay là lưới thẻ tận dụng chiều ngang; phần đổi ngày âm dương riêng ở dưới, hai cột trên desktop. Chọn hộ → Tiện ích → ⏳ Đếm ngược ngày. Tạo cột mốc một lần theo ngày dương, chọn nhóm Kỷ niệm/Chuyến đi/Mục tiêu/Ngày khác. Mọi thành viên hộ xem, owner/member tạo, tác giả hoặc owner sửa/xóa. Lọc sắp tới/hôm nay, đã qua hoặc tất cả. Số ngày theo giờ Việt Nam phía server; bấm Làm mới khi qua ngày. Không tự tạo sự kiện, nhắc hoặc lặp năm, chưa có phạm vi cá nhân/đại gia đình cho countdown. Chưa thử điện thoại thật/hosting.

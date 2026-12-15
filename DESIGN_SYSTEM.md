@@ -52,3 +52,7 @@ Module 📒 có thẻ liên hệ, nhãn 🔒 Riêng tôi / 🏠 Cả hộ, lọc
 
 ## Checklist chuyến đi
 🧳 mở module checklist dùng chung trong hộ. Card thể hiện ngày, điểm đến, tiến độ dạng số và thanh, các việc có vùng chạm ít nhất 48px. Dùng Be Vietnam Pro và biến theme chung; thẻ giãn theo chiều rộng màn hình. Dialog tối đa 800px, cuộn dọc, DateField/VDatePicker cho ngày khởi hành và VSelect cho mẫu du lịch/về quê/tự soạn. Nêu rõ toàn hộ được xem trước lưu. Áp dụng mẫu phải xác nhận thay nội dung đang soạn và đặt lại đánh dấu; sửa nội dung bình thường giữ đánh dấu.
+
+## Tiện ích rộng và M7g
+UtilityHub dùng toàn bộ vùng làm việc, không áp class editor giới hạn 600px. Thẻ công cụ lưới auto-fit với bề rộng tối thiểu 290px, khoảng cách 20px desktop/12px mobile, icon 52px, mô tả và mũi tên, bo góc 8px. Phạm vi quyết định module hiển thị; không hiển thị dữ liệu thu chi riêng trong hub. Bộ đổi ngày tách hai cột dương/âm từ 960px, xếp dọc trên mobile, giữ DateField và chức năng đổi ngày.
+Countdown có thẻ số ngày lớn, trạng thái Hôm nay/Đã qua bằng chữ, nhãn nhóm và ngày dương; dialog 800px, VSelect + DateField. Font Be Vietnam Pro và biến theme chung (--card, --line, --accent, --muted); hỗ trợ focus bàn phím. Cột mốc chia sẻ cả hộ được thông báo trước lưu.

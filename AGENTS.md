@@ -19,3 +19,5 @@
 - M7e sổ tay luôn lọc hộ và (visibility household hoặc created_by hiện tại) trước tìm kiếm/phân trang/ghi. Owner không được đọc liên hệ riêng của người khác; chỉ tác giả đổi phạm vi chia sẻ. Member sửa/xóa của mình, viewer chỉ đọc. Khi sửa chạy ContactsTest và contacts.spec. Không log nội dung liên hệ, không tự đồng bộ danh bạ hoặc gọi/gửi thư.
 
 - M7f checklist chuyến đi dùng chung trong hộ. Owner/member được đánh dấu từng việc; chỉ owner hoặc người tạo sửa danh sách và xóa. Mọi lần ghi khóa hộ/membership, kiểm tra version và ID việc trong đúng checklist. Không tự tạo sự kiện hoặc gửi nhắc. Khi sửa chạy TripsTest và trips.spec.
+
+- Trang Tiện ích là lưới full-width, không dùng class editor hay max-width của form cho cả trang. Module mới bổ sung vào UtilityHub theo đúng phạm vi. M7g countdown dùng chung trong hộ; owner/member tạo, owner hoặc tác giả sửa/xóa, viewer chỉ đọc. Số ngày tính phía server theo Asia/Ho_Chi_Minh, không lấy đồng hồ client. Khi sửa chạy CountdownsTest và countdowns.spec, giữ test đổi ngày âm dương hiện có.

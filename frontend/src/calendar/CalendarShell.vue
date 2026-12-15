@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UtilityHub from './UtilityHub.vue'
 import { VDialog } from 'vuetify/components'
 import DateField from './DateField.vue'
 import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
@@ -65,6 +66,9 @@ const ActivitiesView = defineAsyncComponent(
 const KitchenView = defineAsyncComponent(
   () => import('../kitchen/KitchenView.vue'),
 )
+const CountdownView = defineAsyncComponent(
+  () => import('../countdowns/CountdownView.vue'),
+)
 const TripView = defineAsyncComponent(() => import('../trips/TripView.vue'))
 const ContactsView = defineAsyncComponent(
   () => import('../contacts/ContactsView.vue'),
@@ -80,6 +84,7 @@ const titles: Record<string, string> = {
   kitchen: 'Căn bếp',
   contacts: 'Sổ tay gia đình',
   trips: 'Checklist chuyến đi',
+  countdowns: 'Đếm ngược ngày',
   items: 'Đồ này cất đâu',
   registry: 'Sổ gia đình',
   calculator: 'Bộ tính toán',
@@ -475,6 +480,9 @@ function go(key: string) {
       <KitchenView
         v-else-if="tab === 'kitchen' && active.type === 'household'"
       />
+      <CountdownView
+        v-else-if="tab === 'countdowns' && active.type === 'household'"
+      />
       <TripView v-else-if="tab === 'trips' && active.type === 'household'" />
       <ContactsView
         v-else-if="tab === 'contacts' && active.type === 'household'"
@@ -601,103 +609,64 @@ function go(key: string) {
           </article>
         </section>
       </div>
-      <section v-else-if="tab === 'tools'" class="editor">
-        <v-btn
-          class="mb-4"
-          v-if="active.type !== 'family_group'"
-          :prepend-icon="mdiWalletOutline"
-          color="primary"
-          variant="tonal"
-          @click="go('finance')"
-          >Sổ thu chi</v-btn
-        >
-        <v-btn
-          class="mb-4"
-          v-if="active.type === 'family_group'"
-          :prepend-icon="mdiCalendarMultipleCheck"
-          color="primary"
-          variant="tonal"
-          @click="go('activities')"
-          >Lên kèo &amp; chia tiền</v-btn
-        >
-        <div class="actions mb-4">
-          <v-btn
-            v-if="active.type === 'household'"
-            color="primary"
-            variant="tonal"
-            @click="go('trips')"
-            >🧳 Checklist chuyến đi</v-btn
-          >
-          <v-btn
-            v-if="active.type === 'household'"
-            color="primary"
-            variant="tonal"
-            @click="go('contacts')"
-            >📒 Sổ tay gia đình</v-btn
-          >
-          <v-btn
-            v-if="active.type === 'household'"
-            color="primary"
-            variant="tonal"
-            @click="go('items')"
-            >🔎 Đồ này cất đâu</v-btn
-          >
-          <v-btn
-            v-if="active.type === 'household'"
-            color="primary"
-            variant="tonal"
-            @click="go('kitchen')"
-            >🍲 Căn bếp nhà mình</v-btn
-          >
-          <v-btn color="primary" variant="tonal" @click="go('registry')">{{
-            active.type === 'family_group' ? '🌳 Gia phả' : '🏡 Sổ gia đình'
-          }}</v-btn><v-btn variant="tonal" @click="go('calculator')"
-            >🧮 Bộ tính toán</v-btn
-          >
-        </div>
+      <UtilityHub
+        v-else-if="tab === 'tools'"
+        :scope="active.type"
+        :name="active.name"
+        @navigate="go"
+      >
         <h2>Đổi ngày âm dương</h2>
-        <DateField v-model="selected" label="Ngày dương lịch" />
-        <p>Âm lịch · {{ lunarLabel(selected) }}</p>
-        <v-btn class="my-3" variant="tonal" @click="pick(selected)"
-          >Mở ngày dương</v-btn
-        >
-        <div class="trio">
-          <label
-            >Ngày âm<input
-              v-model.number="convert.date"
-              type="number"
-              min="1"
-              max="30"
-          /></label>
-          <label
-            >Tháng<input
-              v-model.number="convert.month"
-              type="number"
-              min="1"
-              max="12"
-          /></label>
-          <label
-            >Năm<input
-              v-model.number="convert.year"
-              type="number"
-              min="1999"
-              max="2099"
-          /></label>
+        <div class="converter-solar">
+          <DateField v-model="selected" label="Ngày dương lịch" />
+          <p>Âm lịch · {{ lunarLabel(selected) }}</p>
+          <v-btn class="my-3" variant="tonal" @click="pick(selected)"
+            >Mở ngày dương</v-btn
+          >
         </div>
-        <label
-          ><input v-model="convert.isLeap" type="checkbox" /> Tháng nhuận</label
-        >
-        <p>
-          {{
-            result
-              ? 'Dương lịch · ' + viDate(result)
-              : 'Ngày không tồn tại hoặc ngoài khoảng 2000–2099.'
-          }}
-        </p>
-        <v-btn v-if="result" class="mt-3" color="primary" @click="pick(result)"
-          >Mở ngày âm</v-btn
-        >
-      </section>
+        <div class="converter-lunar">
+          <div class="trio">
+            <label
+              >Ngày âm<input
+                v-model.number="convert.date"
+                type="number"
+                min="1"
+                max="30"
+            /></label>
+            <label
+              >Tháng<input
+                v-model.number="convert.month"
+                type="number"
+                min="1"
+                max="12"
+            /></label>
+            <label
+              >Năm<input
+                v-model.number="convert.year"
+                type="number"
+                min="1999"
+                max="2099"
+            /></label>
+          </div>
+          <label
+            ><input v-model="convert.isLeap" type="checkbox" /> Tháng
+            nhuận</label
+          >
+          <p>
+            {{
+              result
+                ? 'Dương lịch · ' + viDate(result)
+                : 'Ngày không tồn tại hoặc ngoài khoảng 2000–2099.'
+            }}
+          </p>
+          <v-btn
+            v-if="result"
+            class="mt-3"
+            color="primary"
+            @click="pick(result)"
+            >Mở ngày âm</v-btn
+          >
+        </div>
+      </UtilityHub>
       <div v-else-if="tab === 'profile'" class="settings"><ProfileForm /></div>
       <div v-else-if="tab === 'password'" class="settings"><AccountForm /></div>
       <div v-else class="panels">
