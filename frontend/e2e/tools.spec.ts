@@ -3,7 +3,7 @@ import { withSandbox } from './sandbox'
 test('Sổ gia đình • bảo hành, xe, khoản định kỳ và gia phả', async ({
   page,
 }, info) => {
-  test.setTimeout(60000)
+  test.setTimeout(90000)
   page.setDefaultTimeout(10000)
   page.on('pageerror', (error) => console.log(error.message))
   await withSandbox(page, async (password) => {
@@ -23,7 +23,27 @@ test('Sổ gia đình • bảo hành, xe, khoản định kỳ và gia phả', 
     await expect(page.getByText('Đang tải lịch…')).toHaveCount(0)
     await button('🏡 Sổ gia đình').click()
 
+    const listBox = await page
+      .locator('.tool-grid > section')
+      .first()
+      .boundingBox()
+    expect(listBox!.width).toBeGreaterThan(
+      info.project.name === 'desktop' ? 900 : 300,
+    )
     await button('Thêm mới').click()
+    const formDialog = page.getByRole('dialog', {
+      name: 'Biểu mẫu hồ sơ',
+      exact: true,
+    })
+    await expect(formDialog).toBeVisible()
+    const dialogBox = await formDialog.boundingBox()
+    expect(dialogBox!.width).toBeGreaterThan(
+      info.project.name === 'desktop' ? 900 : 300,
+    )
+    await page.screenshot({
+      path: info.outputPath('record-dialog.png'),
+      fullPage: true,
+    })
     await page.getByLabel('Tên', { exact: true }).fill('Máy giặt demo')
 
     await page.getByLabel('Số serial').fill('DEMO-001')
@@ -32,17 +52,25 @@ test('Sổ gia đình • bảo hành, xe, khoản định kỳ và gia phả', 
     await expect(
       page.getByRole('heading', { name: 'Máy giặt demo' }),
     ).toBeVisible()
+    await button('Thêm mới').click()
+    await button('Hủy').click()
+    await expect(formDialog).toBeHidden()
+    await expect(
+      page.locator('.tool-person[aria-pressed="true"]'),
+    ).toContainText('Máy giặt demo')
     await select('Phân hệ', 'Xe cộ')
     await button('Thêm mới').click()
     await page.getByLabel('Tên', { exact: true }).fill('Xe demo')
     await page.getByLabel('Số km hiện tại', { exact: true }).fill('100')
     await button('Lưu hồ sơ').click()
+    await button('Ghi nhật ký xe').click()
     await page.getByLabel('Chi phí').fill('100000')
     await page.getByLabel('Số lít', { exact: true }).fill('10')
     await page.getByLabel('Đổ đầy bình', { exact: true }).check()
     await button('Lưu nhật ký').click()
     await expect(page.getByText('Đang xử lý…')).toHaveCount(0)
     await expect(page.locator('.tool-grid article')).toHaveCount(1)
+    await button('Ghi nhật ký xe').click()
     await page.getByLabel('Số km', { exact: true }).fill('200')
     await button('Lưu nhật ký').click()
     await expect(
@@ -58,6 +86,7 @@ test('Sổ gia đình • bảo hành, xe, khoản định kỳ và gia phả', 
     await page.getByLabel('Số tiền dự kiến').fill('200000')
     await page.getByLabel('Chu kỳ').fill('1')
     await button('Lưu hồ sơ').click()
+    await button('Ghi nhận thanh toán').click()
     await page.getByLabel('Chi phí').fill('200000')
     await button('Lưu nhật ký').click()
     await expect(page.getByText(/Đã thanh toán · 200.000/)).toBeVisible()

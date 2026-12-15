@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FamilyTree from './FamilyTree.vue'
+import { VDialog } from 'vuetify/components'
 import { ref, computed, onUnmounted } from 'vue'
 import { api, useAccount } from '../account/store'
 import axios from 'axios'
@@ -36,6 +37,8 @@ const rows = ref<RecordItem[]>([]),
   busy = ref(false),
   error = ref(''),
   editing = ref(false)
+const editingId = ref<number>(),
+  logEditing = ref(false)
 const id = ref<number>(),
   name = ref(''),
   values = ref<Record<string, string | number>>({})
@@ -86,6 +89,7 @@ async function run(work: () => Promise<void>) {
       detail.value = undefined
       rows.value = []
       editing.value = false
+      logEditing.value = false
     }
   } finally {
     busy.value = false
@@ -119,6 +123,7 @@ async function show(key: number) {
 }
 function switchModule(m: Module) {
   if (busy.value) return
+  logEditing.value = false
   module.value = m
   detail.value = undefined
   id.value = undefined
@@ -128,7 +133,7 @@ function switchModule(m: Module) {
 }
 function edit(row?: RecordItem) {
   if (busy.value) return
-  id.value = row?.id
+  editingId.value = row?.id
   name.value = row?.name ?? ''
   values.value = { ...(row?.details ?? {}) }
   remind.value = !!detail.value?.reminder && !!row
@@ -157,8 +162,10 @@ async function save() {
           }
         : null,
     }
-    if (id.value) await api.put(base.value + '/' + id.value, body, { signal })
-    else id.value = (await api.post(base.value, body, { signal })).data.id
+    if (editingId.value) {
+      await api.put(base.value + '/' + editingId.value, body, { signal })
+      id.value = editingId.value
+    } else id.value = (await api.post(base.value, body, { signal })).data.id
     editing.value = false
     await list()
     await show(id.value!)
@@ -244,6 +251,7 @@ function log() {
       },
       { signal },
     )
+    logEditing.value = false
     logId.value = crypto.randomUUID()
     await show(id.value!)
   })
@@ -288,132 +296,154 @@ load()
 </script>
 <template>
   <div class="tool-module">
-    <p>{{ space.name }} · {{ modules[module] }}</p>
-    <v-select
-      :model-value="module"
-      label="Phân hệ"
-      :items="choices.map((value) => ({ value, title: modules[value] }))"
-      :disabled="busy"
-      @update:model-value="switchModule"
-    />
-    <div class="actions">
-      <v-btn :disabled="busy" @click="load">Làm mới</v-btn
-      ><v-btn
-        v-if="space.role !== 'viewer'"
-        color="primary"
-        :disabled="busy"
-        @click="edit()"
-        >Thêm mới</v-btn
-      >
+    <div class="tool-toolbar">
+      <div class="tool-toolbar-heading">
+        <h2>🏡 {{ modules[module] }}</h2>
+        <p>{{ space.name }} · Hồ sơ và những điều cần nhớ.</p>
+      </div>
+      <div class="tool-picker">
+        <v-select
+          :model-value="module"
+          label="Phân hệ"
+          :items="choices.map((value) => ({ value, title: modules[value] }))"
+          :disabled="busy"
+          @update:model-value="switchModule"
+        />
+        <div class="actions">
+          <v-btn :disabled="busy" @click="load">Làm mới</v-btn
+          ><v-btn
+            v-if="space.role !== 'viewer'"
+            color="primary"
+            :disabled="busy"
+            @click="edit()"
+            >Thêm mới</v-btn
+          >
+        </div>
+      </div>
     </div>
-    <v-alert v-if="error" type="error">{{ error }}</v-alert>
+    <v-alert v-if="error && !editing && !logEditing" type="error">{{
+      error
+    }}</v-alert>
     <p v-if="busy" role="status">Đang xử lý…</p>
-    <section v-if="editing" class="tools-form">
-      <h2>{{ id ? 'Chỉnh sửa' : 'Thêm mới' }} · {{ modules[module] }}</h2>
-      <form @submit.prevent="save">
-        <fieldset :disabled="busy" class="tool-fields">
-          <v-text-field
-            v-model.trim="name"
-            required
-            maxlength="100"
-            :label="module === 'people' ? 'Họ tên' : 'Tên'"
-          />
-          <template v-for="(label, key) in fields[module]" :key="key">
-            <template v-if="dates.includes(key)">
-              <label
-                ><input
-                  type="checkbox"
-                  :checked="key in values"
-                  @change="
-                    dateToggle(key, ($event.target as HTMLInputElement).checked)
-                  "
+    <v-dialog
+      v-model="editing"
+      class="tool-dialog"
+      attach=".v-application"
+      :persistent="busy"
+      aria-label="Biểu mẫu hồ sơ"
+      ><section class="tools-form">
+        <h2>
+          {{ editingId ? 'Chỉnh sửa' : 'Thêm mới' }} · {{ modules[module] }}
+        </h2>
+        <form @submit.prevent="save">
+          <fieldset :disabled="busy" class="tool-fields">
+            <v-text-field
+              v-model.trim="name"
+              required
+              maxlength="100"
+              :label="module === 'people' ? 'Họ tên' : 'Tên'"
+            />
+            <template v-for="(label, key) in fields[module]" :key="key">
+              <template v-if="dates.includes(key)">
+                <label
+                  ><input
+                    type="checkbox"
+                    :checked="key in values"
+                    @change="
+                      dateToggle(
+                        key,
+                        ($event.target as HTMLInputElement).checked,
+                      )
+                    "
+                  />
+                  {{ label }}</label
+                >
+                <DateField
+                  v-if="key in values"
+                  v-model="values[key] as string"
+                  :label="label"
+                  :earliest="module === 'people' ? '1900-01-01' : '2000-01-01'"
                 />
-                {{ label }}</label
-              >
-              <DateField
-                v-if="key in values"
-                v-model="values[key] as string"
+              </template>
+              <v-text-field
+                v-else
+                v-model="values[key]"
                 :label="label"
-                :earliest="module === 'people' ? '1900-01-01' : '2000-01-01'"
+                :inputmode="
+                  ['odo', 'amount', 'period', 'next_km'].includes(key)
+                    ? 'numeric'
+                    : 'text'
+                "
               />
             </template>
             <v-text-field
-              v-else
-              v-model="values[key]"
-              :label="label"
-              :inputmode="
-                ['odo', 'amount', 'period', 'next_km'].includes(key)
-                  ? 'numeric'
-                  : 'text'
-              "
+              v-model="values.note"
+              label="Ghi chú chia sẻ trong không gian này"
+              maxlength="240"
             />
-          </template>
-          <v-text-field
-            v-model="values.note"
-            label="Ghi chú chia sẻ trong không gian này"
-            maxlength="240"
-          />
-          <label
-            ><input type="checkbox" v-model="remind" /> Liên kết lời nhắc vào
-            lịch chung</label
-          >
-          <template v-if="remind"
-            ><DateField v-model="remindDay" label="Ngày nhắc" /><v-select
-              v-model="recurrence"
-              label="Lặp nhắc"
-              :items="[
-                { title: 'Một lần', value: 'once' },
-                { title: 'Hằng tháng', value: 'monthly' },
-                { title: 'Hằng năm dương', value: 'yearly' },
-                { title: 'Hằng năm âm (tháng thường)', value: 'lunar' },
-              ]"
-          /></template>
-          <p v-if="remind">
-            Nhắc trước 3 ngày. Ngày nhắc là ngày dương đối chiếu, chọn lặp âm để
-            giữ ngày âm tương ứng. Có thể tra bằng tiện ích đổi ngày.
-          </p>
-          <h3>Các hạn nhắc bổ sung</h3>
-          <div v-for="(r, i) in extra" :key="i" class="tool-fields">
-            <v-text-field
-              v-model="r.label"
-              label="Tên hạn nhắc"
-              maxlength="30"
-            />
-            <DateField v-model="r.date" label="Ngày hạn" />
-            <v-select
-              v-model="r.recurrence"
-              label="Chu kỳ nhắc"
-              :items="[
-                { title: 'Một lần', value: 'once' },
-                { title: 'Hằng tháng', value: 'monthly' },
-                { title: 'Hằng năm', value: 'yearly' },
-                { title: 'Hằng năm âm', value: 'lunar' },
-              ]"
-            />
-            <v-btn @click="extra.splice(i, 1)" color="error" variant="text"
-              >Gỡ hạn nhắc</v-btn
+            <label
+              ><input type="checkbox" v-model="remind" /> Liên kết lời nhắc vào
+              lịch chung</label
             >
-          </div>
-          <v-btn
-            :disabled="extra.length >= 8"
-            @click="
-              extra.push({
-                label: module === 'bills' ? 'Hạn thanh toán' : 'Hạn nhắc',
-                date: today(),
-                recurrence: 'once',
-              })
-            "
-            >Thêm hạn nhắc</v-btn
-          >
-          <div class="actions">
-            <v-btn type="submit" color="primary" :disabled="busy || !name"
-              >Lưu hồ sơ</v-btn
-            ><v-btn @click="editing = false">Hủy</v-btn>
-          </div>
-        </fieldset>
-      </form>
-    </section>
-    <div class="tool-grid" v-else>
+            <template v-if="remind"
+              ><DateField v-model="remindDay" label="Ngày nhắc" /><v-select
+                v-model="recurrence"
+                label="Lặp nhắc"
+                :items="[
+                  { title: 'Một lần', value: 'once' },
+                  { title: 'Hằng tháng', value: 'monthly' },
+                  { title: 'Hằng năm dương', value: 'yearly' },
+                  { title: 'Hằng năm âm (tháng thường)', value: 'lunar' },
+                ]"
+            /></template>
+            <p v-if="remind">
+              Nhắc trước 3 ngày. Ngày nhắc là ngày dương đối chiếu, chọn lặp âm
+              để giữ ngày âm tương ứng. Có thể tra bằng tiện ích đổi ngày.
+            </p>
+            <h3>Các hạn nhắc bổ sung</h3>
+            <div v-for="(r, i) in extra" :key="i" class="tool-fields">
+              <v-text-field
+                v-model="r.label"
+                label="Tên hạn nhắc"
+                maxlength="30"
+              />
+              <DateField v-model="r.date" label="Ngày hạn" />
+              <v-select
+                v-model="r.recurrence"
+                label="Chu kỳ nhắc"
+                :items="[
+                  { title: 'Một lần', value: 'once' },
+                  { title: 'Hằng tháng', value: 'monthly' },
+                  { title: 'Hằng năm', value: 'yearly' },
+                  { title: 'Hằng năm âm', value: 'lunar' },
+                ]"
+              />
+              <v-btn @click="extra.splice(i, 1)" color="error" variant="text"
+                >Gỡ hạn nhắc</v-btn
+              >
+            </div>
+            <v-btn
+              :disabled="extra.length >= 8"
+              @click="
+                extra.push({
+                  label: module === 'bills' ? 'Hạn thanh toán' : 'Hạn nhắc',
+                  date: today(),
+                  recurrence: 'once',
+                })
+              "
+              >Thêm hạn nhắc</v-btn
+            >
+            <v-alert v-if="error" type="error">{{ error }}</v-alert>
+            <div class="actions">
+              <v-btn type="submit" color="primary" :disabled="busy || !name"
+                >Lưu hồ sơ</v-btn
+              ><v-btn @click="editing = false">Hủy</v-btn>
+            </div>
+          </fieldset>
+        </form>
+      </section></v-dialog
+    >
+    <div class="tool-grid" :class="{ 'has-detail': !!detail }">
       <section>
         <h2>{{ module === 'people' ? '🌳 Cây gia đình' : modules[module] }}</h2>
         <FamilyTree
@@ -426,24 +456,26 @@ load()
         <p v-if="!rows.length">
           Chưa có dữ liệu. Chỉ nhập thông tin giả khi thử nghiệm.
         </p>
-        <button
-          v-for="row in rows"
-          :key="row.id"
-          class="tool-person"
-          :aria-pressed="id === row.id"
-          @click="run(() => show(row.id))"
-        >
-          {{
-            module === 'people'
-              ? '👤'
-              : module === 'vehicles'
-                ? '🚗'
-                : module === 'assets'
-                  ? '🏡'
-                  : '🧾'
-          }}
-          {{ row.name }}
-        </button>
+        <div class="tool-record-list">
+          <button
+            v-for="row in rows"
+            :key="row.id"
+            class="tool-person"
+            :aria-pressed="id === row.id"
+            @click="run(() => show(row.id))"
+          >
+            {{
+              module === 'people'
+                ? '👤'
+                : module === 'vehicles'
+                  ? '🚗'
+                  : module === 'assets'
+                    ? '🏡'
+                    : '🧾'
+            }}
+            {{ row.name }}
+          </button>
+        </div>
         <template v-if="module === 'people'">
           <div v-for="edge in relatives" :key="edge.id" class="family-edge">
             <button @click="run(() => show(edge.from_person_id))">
@@ -588,56 +620,80 @@ load()
               >
             </div>
           </article>
-          <form v-if="write" @submit.prevent="log">
-            <fieldset :disabled="busy" class="tool-fields">
-              <h3>
-                {{
-                  module === 'bills' ? 'Ghi nhận thanh toán' : 'Ghi nhật ký xe'
-                }}
-              </h3>
-              <DateField v-model="day" label="Ngày ghi nhận" />
-              <v-select
-                v-if="module === 'vehicles'"
-                v-model="kind"
-                label="Loại nhật ký"
-                :items="
-                  Object.entries(logKinds)
-                    .filter(([k]) => k !== 'payment')
-                    .map(([value, title]) => ({ value, title }))
-                "
-              />
-              <v-text-field
-                v-model="amount"
-                label="Chi phí (₫)"
-                inputmode="numeric"
-                required
-              />
-              <template v-if="module === 'vehicles'"
-                ><v-text-field
-                  v-model="odo"
-                  label="Số km"
-                  inputmode="numeric"
-                  required
-                /><v-text-field
-                  v-if="kind === 'fuel'"
-                  v-model="litres"
-                  label="Số lít"
-                  inputmode="decimal"
-                  required
-                /><label v-if="kind === 'fuel'"
-                  ><input type="checkbox" v-model="full" /> Đổ đầy bình</label
-                ></template
-              >
-              <v-text-field
-                v-model="note"
-                label="Ghi chú nhật ký"
-                maxlength="240"
-              />
-              <v-btn type="submit" color="primary" :disabled="busy"
-                >Lưu nhật ký</v-btn
-              >
-            </fieldset>
-          </form></template
+          <v-btn
+            v-if="write"
+            color="primary"
+            :disabled="busy"
+            @click="logEditing = true"
+            >{{
+              module === 'bills' ? 'Ghi nhận thanh toán' : 'Ghi nhật ký xe'
+            }}</v-btn
+          >
+          <v-dialog
+            v-model="logEditing"
+            class="tool-dialog"
+            attach=".v-application"
+            :persistent="busy"
+            aria-label="Biểu mẫu nhật ký"
+            ><section>
+              <form @submit.prevent="log">
+                <fieldset :disabled="busy" class="tool-fields">
+                  <h3>
+                    {{
+                      module === 'bills'
+                        ? 'Ghi nhận thanh toán'
+                        : 'Ghi nhật ký xe'
+                    }}
+                  </h3>
+                  <DateField v-model="day" label="Ngày ghi nhận" />
+                  <v-select
+                    v-if="module === 'vehicles'"
+                    v-model="kind"
+                    label="Loại nhật ký"
+                    :items="
+                      Object.entries(logKinds)
+                        .filter(([k]) => k !== 'payment')
+                        .map(([value, title]) => ({ value, title }))
+                    "
+                  />
+                  <v-text-field
+                    v-model="amount"
+                    label="Chi phí (₫)"
+                    inputmode="numeric"
+                    required
+                  />
+                  <template v-if="module === 'vehicles'"
+                    ><v-text-field
+                      v-model="odo"
+                      label="Số km"
+                      inputmode="numeric"
+                      required
+                    /><v-text-field
+                      v-if="kind === 'fuel'"
+                      v-model="litres"
+                      label="Số lít"
+                      inputmode="decimal"
+                      required
+                    /><label v-if="kind === 'fuel'"
+                      ><input type="checkbox" v-model="full" /> Đổ đầy
+                      bình</label
+                    ></template
+                  >
+                  <v-text-field
+                    v-model="note"
+                    label="Ghi chú nhật ký"
+                    maxlength="240"
+                  />
+                  <v-alert v-if="error" type="error">{{ error }}</v-alert>
+                  <div class="actions">
+                    <v-btn type="submit" color="primary" :disabled="busy"
+                      >Lưu nhật ký</v-btn
+                    ><v-btn @click="logEditing = false">Hủy</v-btn>
+                  </div>
+                </fieldset>
+              </form>
+            </section></v-dialog
+          ></template
         >
       </section>
     </div>
@@ -650,7 +706,7 @@ load()
   grid-template-columns: minmax(0, 1fr);
 }
 .tools-form {
-  max-width: 760px;
+  max-width: none;
 }
 .tool-module form {
   display: grid;
@@ -685,7 +741,7 @@ load()
   overflow-wrap: anywhere;
 }
 @media (min-width: 960px) {
-  .tool-grid {
+  .tool-grid.has-detail {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   }
 }
@@ -697,5 +753,81 @@ load()
   display: grid;
   gap: 14px;
   min-width: 0;
+}
+</style>
+
+<style>
+.tool-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.tool-toolbar-heading h2 {
+  margin-bottom: 8px;
+}
+.tool-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.tool-picker > .v-input {
+  width: 300px;
+  max-width: 100%;
+}
+.tool-picker .actions {
+  margin: 0;
+}
+.tool-grid > section {
+  min-width: 0;
+  margin: 0;
+}
+.tool-record-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.tool-record-list .tool-person {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 56px;
+  overflow-wrap: anywhere;
+}
+.tool-dialog.v-dialog > .v-overlay__content {
+  width: min(960px, 100% - 24px);
+  max-width: none;
+  margin: 12px;
+  max-height: calc(100dvh - 24px);
+}
+.tool-dialog section {
+  margin: 0;
+  overflow: auto;
+}
+.tool-dialog form {
+  margin: 18px 0 0;
+}
+.tool-dialog .tool-fields {
+  border: 0;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.tool-dialog input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@media (max-width: 599px) {
+  .tool-picker {
+    width: 100%;
+  }
+  .tool-picker > .v-input {
+    width: 100%;
+  }
 }
 </style>

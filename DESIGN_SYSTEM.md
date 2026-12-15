@@ -59,3 +59,6 @@ Countdown có thẻ số ngày lớn, trạng thái Hôm nay/Đã qua bằng ch�
 
 ## M7h · Quỹ tiết kiệm
 🐷 Quỹ tiết kiệm xuất hiện ở hub trong cá nhân/hộ, không hiện số tiền tại hub/home. Card số dư, mục tiêu, tiến độ, ngày tùy chọn và lịch sử; dùng toàn chiều ngang lưới responsive. Nêu rõ phạm vi cá nhân hoặc chia sẻ hộ, đây là ghi chép độc lập với ví. Sổ tắt chỉ có hướng dẫn mở sổ, không hiện dữ liệu quỹ. Dialog 800px, VSelect loại góp/rút và DateField cho ngày; nhập tiền là chuỗi chữ số VND, có gợi ý định dạng. Lịch sử phân trang, không có nút xóa khoản đã ghi.
+
+## Tối ưu Bộ tính và Sổ gia đình
+Bộ tính toán không dùng giới hạn tools-form 760px: desktop từ 960px gồm cột nhập và cột kết quả, lưới metric có số lớn; mobile xếp dọc, không tràn ngang. Giữ nguyên thuật toán/giả định, không lưu dữ liệu nhập. Sổ gia đình có toolbar gọn, module selector và hành động; danh sách toàn chiều ngang khi chưa chọn hồ sơ, khi chọn mới chia hai cột. Thêm/sửa hồ sơ và thêm nhật ký xe/thanh toán nằm trong Vuetify VDialog tối đa 960px, có Hủy, khóa lúc gửi, lỗi trong dialog và cuộn dọc trên mobile. Chọn ngày và danh sách vẫn dùng DateField/VSelect. Dialog đóng bằng Hủy không thay hồ sơ đang chọn.

@@ -120,3 +120,6 @@ Trang Tiện ích nay là lưới thẻ tận dụng chiều ngang; phần đổ
 Cá nhân hoặc Hộ → Tiện ích → 🐷 Quỹ tiết kiệm. Chủ sổ chủ động bật thu chi trước khi dùng; sổ tắt ẩn và chặn ghi quỹ. Tạo mục tiêu VND và ngày tùy chọn, ghi góp/rút thủ công, xem tiến độ và lịch sử. Quỹ cá nhân chỉ bạn xem; quỹ hộ chia sẻ toàn hộ kể cả viewer. Member góp vào quỹ, owner hoặc người tạo quỹ rút/sửa; viewer chỉ đọc. Ghi quỹ không thay số dư ví và không thực hiện giao dịch tiền thật. Không rút quá số dư. Khoản ghi giữ nguyên, điều chỉnh bằng khoản ngược chiều có ghi chú; chỉ xóa quỹ chưa có khoản ghi. Nếu mất kết nối hoặc 409, làm mới và xem lịch sử trước khi ghi lại. Chưa thử thiết bị thật hoặc hosting.
 
 Giới hạn bản quỹ hiện tại: 100 quỹ/sổ, 1000 khoản ghi/quỹ; chưa có xuất/import hoặc đóng/xóa quỹ đã phát sinh. File xuất thu chi M4 không chứa khoản quỹ. Không tính lãi hoặc đưa khuyến nghị đầu tư.
+
+## Bố cục Bộ tính và Sổ gia đình
+Bộ tính tận dụng chiều ngang với hai cột nhập/kết quả trên desktop, một cột trên mobile. Sổ gia đình dùng danh sách đầy chiều ngang khi chưa chọn; thêm/sửa hồ sơ, ghi nhật ký xe hoặc thanh toán mở bằng dialog rộng cuộn được. Bấm Ghi nhật ký xe hoặc Ghi nhận thanh toán ở chi tiết để mở biểu mẫu. Hủy thêm mới giữ hồ sơ trước đó. Thay đổi chỉ frontend, không cần migration hoặc sửa dữ liệu hiện có.
