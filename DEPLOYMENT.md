@@ -52,3 +52,6 @@ Không thêm dependency. Laragon chạy php artisan migrate (000017) và build f
 
 ## M7h · Quỹ
 Laragon chạy php artisan migrate (000018) rồi build frontend; giữ env/APP_KEY và DB hiện tại, không cài dependency mới. InfinityFree/AZDIGI cùng migration/static build theo hướng dẫn, chưa thử hosting. Quỹ chỉ chạy khi sổ cá nhân/hộ đã chủ động bật; tắt thu chi cũng ẩn/chặn ghi quỹ. Không Cron, thanh toán, chuyển khoản hay đồng bộ ví. Không cache API quỹ, kiểm tra personal/household và phiên version cũ trước dùng thử. Chỉ dữ liệu giả.
+
+## M7i · Sổ nợ
+Laragon chạy php artisan migrate bổ sung 000019 và build frontend, không thêm dependency hoặc dịch vụ. Giữ env/APP_KEY/DB. InfinityFree/AZDIGI dùng cùng migration và static build theo hướng dẫn; chưa thử hosting. Chỉ sổ cá nhân đã bật được dùng; tắt ẩn/chặn ghi. Không Cron hoặc thông báo thật. UAT bằng dữ liệu giả, kiểm tra B không đọc nợ A dù biết ID. API không cache PWA.

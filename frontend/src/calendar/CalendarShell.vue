@@ -66,6 +66,7 @@ const ActivitiesView = defineAsyncComponent(
 const KitchenView = defineAsyncComponent(
   () => import('../kitchen/KitchenView.vue'),
 )
+const DebtView = defineAsyncComponent(() => import('../debts/DebtView.vue'))
 const SavingsView = defineAsyncComponent(
   () => import('../savings/SavingsView.vue'),
 )
@@ -89,6 +90,7 @@ const titles: Record<string, string> = {
   trips: 'Checklist chuyến đi',
   countdowns: 'Đếm ngược ngày',
   savings: 'Quỹ tiết kiệm',
+  debts: 'Sổ nợ riêng',
   items: 'Đồ này cất đâu',
   registry: 'Sổ gia đình',
   calculator: 'Bộ tính toán',
@@ -483,6 +485,10 @@ function go(key: string) {
       />
       <KitchenView
         v-else-if="tab === 'kitchen' && active.type === 'household'"
+      />
+      <DebtView
+        v-else-if="tab === 'debts' && active.type === 'personal'"
+        @finance="go('finance')"
       />
       <SavingsView
         v-else-if="tab === 'savings' && active.type !== 'family_group'"

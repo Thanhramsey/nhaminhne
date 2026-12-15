@@ -152,3 +152,12 @@ erDiagram
 ```
 Migration 000018 tạo savings_goals: book_id, created_by, name, target BIGINT nguyên, target_on DATE tùy chọn, note, version và timestamps. Unique(book_id,id), index sổ/ngày/ID. savings_entries gồm book_id, goal_id, created_by, kind deposit/withdraw, amount BIGINT dương, occurred_on DATE, note, request_id UUID và timestamps. FK ghép book_id/goal_id ngăn liên kết khác sổ; unique book_id/request_id chống ghi trùng. Tối đa 100 quỹ/sổ, 1000 khoản/quỹ, phân trang 24 mục và lịch sử.
 Số dư suy ra từ tổng góp trừ rút, không có số dư sửa tay hoặc liên kết ví. Target, amount và số dư tối đa 999.999.999.999 đồng, không âm, tính integer server/BigInt client. Sổ cá nhân chỉ chủ sở hữu; sổ hộ chia sẻ membership hiện hành, chỉ khi Book.enabled. Owner/member tạo và góp; owner/tác giả quỹ sửa mục tiêu và rút; viewer chỉ đọc. Mỗi ghi khóa sổ/quỹ và version tăng. Khoản ghi không sửa/xóa, điều chỉnh bằng khoản ngược chiều; chỉ xóa quỹ trống. Audit finance chỉ metadata.
+
+## M7i · Sổ nợ riêng
+```mermaid
+erDiagram
+ finance_books ||--o{ private_debts : personal_only
+ private_debts ||--o{ debt_payments : tracks
+```
+Migration 000019 tạo private_debts: book_id, counterparty≤100, direction lend/borrow, principal BIGINT, started_on DATE, due_on nullable DATE, note≤240, version, timestamps. Unique(book_id,id), index sổ/hạn/ID. debt_payments có book_id/debt_id FK ghép, amount BIGINT, paid_on DATE, note, request_id UUID duy nhất trong sổ, voided_at nullable và timestamps. Index sổ/nợ/ngày/ID. Chỉ dùng book personal theo auth, không có cấp quyền hộ/đại gia đình; sổ phải đang bật.
+Tiền 1–999999999999 đồng, số còn lại = gốc − tổng khoản trả chưa hủy, không âm. Hủy chỉ đặt voided_at để giữ dấu và hoàn lại số còn nợ; không thay giá trị gốc của khoản trả. Khóa sổ/nợ và version tăng khi ghi/hủy; UUID vẫn duy nhất cả sau hủy. Sau khi có bất kỳ lịch sử không đổi gốc/chiều vay/ngày bắt đầu hoặc xóa khoản nợ; được sửa tên, hạn và ghi chú. Tối đa 100 nợ/sổ, 1000 khoản trả/nợ, phân trang 24. Không tham chiếu ví hoặc tạo transactions; audit chỉ metadata.

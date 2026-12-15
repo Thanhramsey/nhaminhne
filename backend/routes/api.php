@@ -28,6 +28,7 @@ Route::prefix('v1')->middleware('web')->group(function () {
         require __DIR__.'/trips.php';
         require __DIR__.'/countdowns.php';
         require __DIR__.'/savings.php';
+        require __DIR__.'/debts.php';
         Route::post('calendar/{scope}/{space}/notifications', [InboxController::class, 'sync'])->whereNumber('space');
         Route::put('calendar/{scope}/{space}/notifications/{item}', [InboxController::class, 'read'])->whereNumber(['space', 'item']);
         Route::get('push-subscriptions', [PushController::class, 'index']);

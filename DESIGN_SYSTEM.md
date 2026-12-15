@@ -62,3 +62,6 @@ Countdown có thẻ số ngày lớn, trạng thái Hôm nay/Đã qua bằng ch�
 
 ## Tối ưu Bộ tính và Sổ gia đình
 Bộ tính toán không dùng giới hạn tools-form 760px: desktop từ 960px gồm cột nhập và cột kết quả, lưới metric có số lớn; mobile xếp dọc, không tràn ngang. Giữ nguyên thuật toán/giả định, không lưu dữ liệu nhập. Sổ gia đình có toolbar gọn, module selector và hành động; danh sách toàn chiều ngang khi chưa chọn hồ sơ, khi chọn mới chia hai cột. Thêm/sửa hồ sơ và thêm nhật ký xe/thanh toán nằm trong Vuetify VDialog tối đa 960px, có Hủy, khóa lúc gửi, lỗi trong dialog và cuộn dọc trên mobile. Chọn ngày và danh sách vẫn dùng DateField/VSelect. Dialog đóng bằng Hủy không thay hồ sơ đang chọn.
+
+## M7i · Sổ nợ riêng
+📓 chỉ hiện trong hub cá nhân, không hiển thị số tiền ở hub/home. Card lưới tận dụng chiều ngang, phân biệt Bạn cho vay/Bạn đi vay, số còn lại lớn, gốc/đã trả và trạng thái quá hạn/đã trả đủ bằng chữ. Tạo/sửa và ghi trả dùng dialog 960px, VSelect chiều vay, DateField các ngày; lịch sử có trạng thái Đã hủy và xác nhận hủy khoản trả. Nêu rõ riêng tư và không chuyển tiền/nhắc đòi nợ. Be Vietnam Pro/theme chung, mobile một cột và cuộn dialog.

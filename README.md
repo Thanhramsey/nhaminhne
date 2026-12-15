@@ -123,3 +123,7 @@ Giới hạn bản quỹ hiện tại: 100 quỹ/sổ, 1000 khoản ghi/quỹ; c
 
 ## Bố cục Bộ tính và Sổ gia đình
 Bộ tính tận dụng chiều ngang với hai cột nhập/kết quả trên desktop, một cột trên mobile. Sổ gia đình dùng danh sách đầy chiều ngang khi chưa chọn; thêm/sửa hồ sơ, ghi nhật ký xe hoặc thanh toán mở bằng dialog rộng cuộn được. Bấm Ghi nhật ký xe hoặc Ghi nhận thanh toán ở chi tiết để mở biểu mẫu. Hủy thêm mới giữ hồ sơ trước đó. Thay đổi chỉ frontend, không cần migration hoặc sửa dữ liệu hiện có.
+
+## M7i · Sổ nợ riêng
+Cá nhân → Tiện ích → 📓 Sổ nợ riêng. Chủ động bật thu chi cá nhân trước. Ghi Tôi cho vay/Tôi đi vay, tiền gốc, ngày bắt đầu, ngày hẹn trả tùy chọn và ghi chú; dùng tên giả khi thử. Ghi trả từng phần, xem còn lại và lịch sử. Hủy khoản trả ghi nhầm có xác nhận, giữ dấu Đã hủy và tính lại còn nợ. Chỉ bạn xem, không chia sẻ hộ/đại gia đình, không chuyển tiền hoặc nhắc đòi nợ, không đổi ví.
+Sau khi có lịch sử không đổi gốc/chiều vay/ngày bắt đầu hoặc xóa hồ sơ; vẫn sửa tên, hạn và ghi chú. Tối đa 100 khoản nợ và 1000 khoản trả/nợ, chưa export/import, tính lãi hoặc quy trình đóng/xóa lịch sử. Sau lỗi mạng làm mới và kiểm tra lịch sử trước ghi lại. Chưa thử thiết bị thật/hosting.

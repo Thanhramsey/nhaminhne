@@ -73,3 +73,6 @@ Dùng số liệu giả. Cá nhân → Tiện ích → 🐷 Quỹ: sổ tắt kh
 
 ## Tối ưu bố cục Bộ tính / Sổ gia đình
 Ở 360/1366/1920px, Bộ tính dùng hết vùng nội dung, desktop hai cột và mobile xếp dọc, thử ba phép tính và dữ liệu sai. Sổ gia đình chưa chọn hồ sơ phải có danh sách đầy ngang; chọn rồi mới chia cột. Thêm mới/Sửa mở dialog, desktop rộng tối đa 960px, mobile còn lề 12px và cuộn được. Thử ngày Vuetify trong dialog, lỗi ở trong form, Hủy và Escape giữ hồ sơ đang chọn. Nhật ký xe/thanh toán mở bằng nút riêng trong dialog, lưu xong đóng và cập nhật lịch sử. Thử keyboard/focus, theme tối và thiết bị thật khi UAT; chưa nghiệm thu thiết bị thật/hosting.
+
+## M7i · Sổ nợ riêng
+Cá nhân → Tiện ích → 📓 Sổ nợ riêng; sổ tắt chỉ hướng dẫn chủ động bật. Tạo tên giả, Tôi cho vay/đi vay qua VSelect, ngày qua DateField, gốc 1.000.000; ghi trả 400.000 còn 600.000, hủy trả còn 1.000.000 và lịch sử Đã hủy. Ghi đủ trả xong, nút Ghi khoản trả ẩn; kiểm tra quá ngày hẹn còn nợ có nhãn quá hạn. Thử tên/hạn/ghi chú sửa được, gốc/chiều/ngày không đổi sau có lịch sử. B không xem/sửa/xóa/hủy nợ A dù biết ID; hộ/đại gia đình không có shortcut. Version/UUID trùng bị 409, vượt còn lại/ngày sai bị 422. Lỗi mạng xem lịch sử trước ghi lại. Test 360/1366px, cuộn dialog và không tràn ngang; thiết bị thật/theme tối/hosting cần UAT thêm.

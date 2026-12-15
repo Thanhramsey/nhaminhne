@@ -44,3 +44,6 @@ Dữ liệu chia sẻ toàn hộ, UI nói rõ trước lưu. Scope hộ và memb
 
 ## M7h · Quỹ riêng và hộ
 Mọi truy vấn quỹ và lịch sử đi qua Book, kiểm owner cá nhân hoặc membership hộ hiện hành; đại gia đình không kế thừa quyền. Sổ phải chủ động bật, sổ tắt không trả số liệu và chặn ghi. Không hiện số tiền trên hub/home. Owner/member tạo/góp, owner/tác giả quỹ sửa/rút/xóa quỹ trống, viewer chỉ đọc. Khóa sổ và goal, version chung, UUID duy nhất sổ và FK ghép chặn liên kết chéo tenant/ghi trùng. Không lưu số tiền hoặc nội dung vào audit/log, không cache API. Tiền nguyên, chặn rút âm và tràn giới hạn. Khoản ghi bất biến, giữ quỹ có lịch sử; điều chỉnh bằng khoản ngược chiều. Không ngân hàng/QR/chuyển tiền hoặc thay ví. Kiểm lịch sử sau lỗi mạng trước khi tạo yêu cầu mới.
+
+## M7i · Sổ nợ riêng
+Backend không nhận owner/scope từ client; Book personal resolve người đăng nhập, quét/sửa/xóa/tìm/lịch sử đều giới hạn book_id. Chủ hộ/đại gia đình không có quyền đọc nợ cá nhân. Phải chủ động bật sổ cá nhân; tắt không trả số liệu và chặn ghi. FK ghép ngăn nối khác sổ, khóa sổ/nợ và version chống ghi đè, UUID chống trùng cả sau hủy. VND nguyên, trả không quá số còn lại, ngày không trước gốc/không tương lai. Giữ dấu hủy tài chính để đối chiếu; không log tên, tiền hoặc ghi chú, không cache API. Không nhắc đòi nợ, chuyển tiền hay thay ví; không đưa dữ liệu thật vào seed/test.

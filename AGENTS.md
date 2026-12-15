@@ -25,3 +25,5 @@
 - M7h quỹ tiết kiệm đi qua Book đã kiểm quyền và chỉ hoạt động khi sổ chủ động bật. Không tạo quỹ cho đại gia đình; không hiện số tiền ở hub/home. Tiền VND nguyên, tổng và target trả chuỗi. Góp/rút chỉ ghi chép độc lập với ví M4. Khóa sổ và goal, kiểm version, request_id chống trùng; không rút âm. Khoản ghi bất biến, không xóa quỹ có lịch sử. Chạy SavingsTest, FinanceTest và savings.spec khi sửa.
 
 - Bộ tính toán và danh sách Sổ gia đình phải dùng hết chiều ngang nội dung; chỉ chia cột danh sách/chi tiết khi đã có chi tiết. Thêm/sửa hồ sơ và ghi nhật ký dùng VDialog rộng tối đa 960px, lề 12px và cuộn được; DateField/VSelect trong dialog. Tách editingId khỏi ID hồ sơ đang chọn để hủy Thêm mới không làm mất lựa chọn. Khi sửa chạy tools.spec và calculator.spec.
+
+- M7i Sổ nợ riêng chỉ resolve Book personal từ auth()->id(), không nhận chủ sở hữu/phạm vi từ client. Chỉ chạy khi sổ cá nhân bật. Gốc và khoản trả VND nguyên, FK ghép theo sổ, version và UUID chống trùng. Không trả vượt gốc còn lại, không gửi nhắc/đòi nợ hay đổi ví. Hủy khoản trả giữ dấu lịch sử; không đổi gốc/chiều vay/ngày bắt đầu hoặc xóa nợ đã có lịch sử. Khi sửa chạy DebtsTest và debts.spec.
