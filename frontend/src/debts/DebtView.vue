@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordLifecycle from '../finance/RecordLifecycle.vue'
 import { ref, onUnmounted } from 'vue'
 import { VDialog, VTextarea } from 'vuetify/components'
 import axios from 'axios'
@@ -7,6 +8,7 @@ import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
 import { money } from '../finance/ledger'
 type Debt = {
+  closed: boolean
   id: number
   version: number
   counterparty: string
@@ -278,17 +280,21 @@ load()
           <p v-if="r.note">{{ r.note }}</p>
           <div class="actions">
             <v-btn
-              v-if="BigInt(r.remaining) > 0n"
+              v-if="BigInt(r.remaining) > 0n && !r.closed"
               color="primary"
               variant="tonal"
               :disabled="busy"
               @click="pay(r)"
               >Ghi khoản trả</v-btn
             ><v-btn :disabled="busy" @click="history(r)">Lịch sử trả</v-btn
-            ><v-btn variant="text" :disabled="busy" @click="edit(r)"
+            ><v-btn
+              variant="text"
+              :disabled="busy"
+              @click="edit(r)"
+              v-if="!r.closed"
               >Sửa khoản nợ</v-btn
             ><v-btn
-              v-if="!r.payment_count"
+              v-if="!r.payment_count && !r.closed"
               color="error"
               variant="text"
               :disabled="busy"
@@ -296,6 +302,15 @@ load()
               >Xóa khoản nợ</v-btn
             >
           </div>
+          <RecordLifecycle
+            root="/debts"
+            :id="r.id"
+            :version="r.version"
+            :name="r.counterparty"
+            :closed="!!r.closed"
+            :disabled="busy"
+            @refresh="load()"
+          />
         </section>
       </div>
       <div v-if="last > 1" class="actions">
@@ -394,8 +409,7 @@ load()
             <div class="actions">
               <v-btn type="submit" color="primary">{{
                 mode === 'pay' ? 'Lưu khoản trả' : 'Lưu khoản nợ'
-              }}</v-btn
-              ><v-btn @click="open = false">Hủy</v-btn>
+              }}</v-btn><v-btn @click="open = false">Hủy</v-btn>
             </div>
           </fieldset>
         </form>
@@ -417,7 +431,7 @@ load()
           >
           <p>{{ viDate(p.paid_on) }}{{ p.note ? ' · ' + p.note : '' }}</p>
           <v-btn
-            v-if="!p.voided_at"
+            v-if="!p.voided_at && !historyDebt?.closed"
             variant="text"
             color="error"
             :disabled="busy"

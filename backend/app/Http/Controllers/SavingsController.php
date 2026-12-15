@@ -49,6 +49,7 @@ final class SavingsController
 
                     return response()->json(['enabled' => true, 'items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage()]);
                 }
+                abort_if($goal && $goal->closed, 409, 'Quỹ đã đóng.');
                 Gate::authorize('participate', $book->role);
                 $action = $r->route()->getName();
                 if ($goal) {

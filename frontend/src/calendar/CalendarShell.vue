@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import UtilityHub from './UtilityHub.vue'
 import { VDialog } from 'vuetify/components'
 import DateField from './DateField.vue'
 import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
@@ -66,6 +65,10 @@ const ActivitiesView = defineAsyncComponent(
 const KitchenView = defineAsyncComponent(
   () => import('../kitchen/KitchenView.vue'),
 )
+const UtilityHub = defineAsyncComponent(() => import('./UtilityHub.vue'))
+const ChildrenView = defineAsyncComponent(
+  () => import('../children/ChildrenView.vue'),
+)
 const DebtView = defineAsyncComponent(() => import('../debts/DebtView.vue'))
 const SavingsView = defineAsyncComponent(
   () => import('../savings/SavingsView.vue'),
@@ -91,6 +94,7 @@ const titles: Record<string, string> = {
   countdowns: 'Đếm ngược ngày',
   savings: 'Quỹ tiết kiệm',
   debts: 'Sổ nợ riêng',
+  children: 'Bé nhà mình',
   items: 'Đồ này cất đâu',
   registry: 'Sổ gia đình',
   calculator: 'Bộ tính toán',
@@ -485,6 +489,9 @@ function go(key: string) {
       />
       <KitchenView
         v-else-if="tab === 'kitchen' && active.type === 'household'"
+      />
+      <ChildrenView
+        v-else-if="tab === 'children' && active.type === 'personal'"
       />
       <DebtView
         v-else-if="tab === 'debts' && active.type === 'personal'"

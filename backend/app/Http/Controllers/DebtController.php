@@ -54,6 +54,7 @@ final class DebtController
 
                     return response()->json(['enabled' => true, 'items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage()]);
                 }
+                abort_if($row && $row->closed, 409, 'Khoản nợ đã đóng.');
                 if ($row) {
                     $version = $r->validate(['version' => 'required|integer|min:1'])['version'];
                     abort_if((int) $version !== $row->version, 409);

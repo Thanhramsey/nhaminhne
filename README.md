@@ -127,3 +127,9 @@ Bộ tính tận dụng chiều ngang với hai cột nhập/kết quả trên d
 ## M7i · Sổ nợ riêng
 Cá nhân → Tiện ích → 📓 Sổ nợ riêng. Chủ động bật thu chi cá nhân trước. Ghi Tôi cho vay/Tôi đi vay, tiền gốc, ngày bắt đầu, ngày hẹn trả tùy chọn và ghi chú; dùng tên giả khi thử. Ghi trả từng phần, xem còn lại và lịch sử. Hủy khoản trả ghi nhầm có xác nhận, giữ dấu Đã hủy và tính lại còn nợ. Chỉ bạn xem, không chia sẻ hộ/đại gia đình, không chuyển tiền hoặc nhắc đòi nợ, không đổi ví.
 Sau khi có lịch sử không đổi gốc/chiều vay/ngày bắt đầu hoặc xóa hồ sơ; vẫn sửa tên, hạn và ghi chú. Tối đa 100 khoản nợ và 1000 khoản trả/nợ, chưa export/import, tính lãi hoặc quy trình đóng/xóa lịch sử. Sau lỗi mạng làm mới và kiểm tra lịch sử trước ghi lại. Chưa thử thiết bị thật/hosting.
+
+## M7j · Bé nhà mình
+Cá nhân → Tiện ích → 🧸 Bé nhà mình. Tạo tên gọi, ngày sinh và ghi chú, thêm cột mốc, chiều cao/cân nặng, lịch học hoặc lịch tiêm do phụ huynh tự nhập. Số đo dùng dấu chấm, cm tối đa 1 số lẻ/kg tối đa 3 số lẻ. Chỉ bạn xem; chủ hộ/họ hàng không tự được xem. Lịch dự kiến chỉ cho học/tiêm; không chẩn đoán hay tự đề xuất lịch tiêm. Thêm/sửa trong dialog 960px; xóa bé cần gõ lại tên và xóa cả nhật ký. Giới hạn 20 bé/tài khoản, 2000 nhật ký/bé; chưa chia sẻ phụ huynh thứ hai, biểu đồ hoặc xuất sổ bé.
+
+## Hoàn thiện Quỹ và Sổ nợ
+Thay thế giới hạn chưa export/đóng/xóa lịch sử ở mô tả M7h/M7i: chủ sổ nay có Xuất JSON từng hồ sơ với toàn bộ lịch sử, Đóng/Mở lại và Xóa toàn bộ lịch sử. Quỹ đóng không rút tiền, nợ phải trả đủ mới đóng. Hồ sơ đóng giữ để xem và khóa ghi; mở lại để sửa. Xóa cần đã đóng, tên chính xác và mật khẩu hiện tại, không có thùng rác, nên xuất trước. JSON là định dạng dữ liệu, chưa có import/CSV/XLSX cho hai module này; không gộp vào export M4, không tính lãi. Hộ chỉ chủ sổ quản lý xuất/đóng/purge, tác giả member vẫn quản lý thao tác thông thường theo quyền cũ.

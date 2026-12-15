@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordLifecycle from '../finance/RecordLifecycle.vue'
 import { ref, onUnmounted } from 'vue'
 import { VDialog, VTextarea, VProgressLinear } from 'vuetify/components'
 import axios from 'axios'
@@ -7,6 +8,7 @@ import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
 import { money } from '../finance/ledger'
 type Goal = {
+  closed: boolean
   id: number
   created_by: number
   version: number
@@ -284,7 +286,7 @@ load()
           <p v-if="r.note" class="savings-note">{{ r.note }}</p>
           <div class="actions">
             <v-btn
-              v-if="space.role !== 'viewer'"
+              v-if="space.role !== 'viewer' && !r.closed"
               color="primary"
               variant="tonal"
               :disabled="busy"
@@ -292,7 +294,7 @@ load()
               >Ghi góp / rút</v-btn
             ><v-btn :disabled="busy" @click="history(r)">Lịch sử</v-btn>
           </div>
-          <div v-if="canManage(r)" class="actions">
+          <div v-if="canManage(r) && !r.closed" class="actions">
             <v-btn variant="text" :disabled="busy" @click="edit(r)"
               >Sửa mục tiêu</v-btn
             ><v-btn
@@ -308,6 +310,16 @@ load()
             {{ r.entry_count }} khoản ghi được giữ lịch sử. Ghi khoản ngược
             chiều để điều chỉnh, kèm ghi chú.
           </p>
+          <RecordLifecycle
+            v-if="space.role === 'owner'"
+            :root="root"
+            :id="r.id"
+            :version="r.version"
+            :name="r.name"
+            :closed="!!r.closed"
+            :disabled="busy"
+            @refresh="load()"
+          />
         </section>
       </div>
       <div v-if="last > 1" class="actions">
@@ -405,8 +417,7 @@ load()
             <div class="actions">
               <v-btn type="submit" color="primary">{{
                 mode === 'entry' ? 'Lưu khoản ghi' : 'Lưu mục tiêu'
-              }}</v-btn
-              ><v-btn @click="open = false">Hủy</v-btn>
+              }}</v-btn><v-btn @click="open = false">Hủy</v-btn>
             </div>
           </fieldset>
         </form>

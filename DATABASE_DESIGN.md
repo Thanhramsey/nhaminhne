@@ -161,3 +161,13 @@ erDiagram
 ```
 Migration 000019 tạo private_debts: book_id, counterparty≤100, direction lend/borrow, principal BIGINT, started_on DATE, due_on nullable DATE, note≤240, version, timestamps. Unique(book_id,id), index sổ/hạn/ID. debt_payments có book_id/debt_id FK ghép, amount BIGINT, paid_on DATE, note, request_id UUID duy nhất trong sổ, voided_at nullable và timestamps. Index sổ/nợ/ngày/ID. Chỉ dùng book personal theo auth, không có cấp quyền hộ/đại gia đình; sổ phải đang bật.
 Tiền 1–999999999999 đồng, số còn lại = gốc − tổng khoản trả chưa hủy, không âm. Hủy chỉ đặt voided_at để giữ dấu và hoàn lại số còn nợ; không thay giá trị gốc của khoản trả. Khóa sổ/nợ và version tăng khi ghi/hủy; UUID vẫn duy nhất cả sau hủy. Sau khi có bất kỳ lịch sử không đổi gốc/chiều vay/ngày bắt đầu hoặc xóa khoản nợ; được sửa tên, hạn và ghi chú. Tối đa 100 nợ/sổ, 1000 khoản trả/nợ, phân trang 24. Không tham chiếu ví hoặc tạo transactions; audit chỉ metadata.
+
+## M7j · Bé nhà mình và hoàn thiện vòng đời tài chính
+```mermaid
+erDiagram
+ users ||--o{ child_profiles : private_owner
+ child_profiles ||--o{ child_records : contains
+ users ||--o{ child_audits : metadata
+```
+Migration 000020: child_profiles có owner_user_id, tên gọi, birth_on, note, version và timestamps. child_records FK child_id cascade, kind milestone/growth/school/vaccine, status planned/done, recorded_on DATE, title, height_cm DECIMAL(5,1), weight_kg DECIMAL(6,3), note và timestamps. Không có bảng chia sẻ; không suy quyền hộ. Mỗi user tối đa 20 hồ sơ, mỗi bé 2000 nhật ký, trả 24/trang; index user/ID và child/ngày/ID. Số đo là số thập phân chính xác, nhập cm/kg dạng chuỗi, không đánh giá sức khỏe. Ngày ≥ ngày sinh; planned chỉ cho school/vaccine, done không tương lai. Chỉ ngày sinh 2000–hôm nay; không sửa ngày sinh khi còn nhật ký. Khóa user/profile, version profile tăng cho mọi lần ghi nhật ký. Xóa profile phải nhập lại tên, hard-delete toàn bộ nhật ký; audit chỉ user, hành động và ID, không lưu dữ liệu sức khỏe.
+Migration 000021 thêm closed boolean default false vào savings_goals/private_debts, giữ dữ liệu hiện có. Chủ sổ xuất từng hồ sơ JSON cùng toàn bộ entries (gồm dấu hủy). State tăng version; quỹ đóng không thay tiền, nợ phải remaining=0 mới đóng. Closed chặn sửa/góp/rút/ghi trả/hủy. Purge riêng yêu cầu closed, version, tên chính xác và mật khẩu; xóa entries rồi cha trong transaction. Không xóa audit metadata và không đổi transactions M4. Đây là quy trình thay thế giới hạn chưa xóa lịch sử của M7h/M7i; DELETE cũ vẫn chỉ hồ sơ trống.

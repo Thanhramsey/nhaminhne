@@ -65,3 +65,7 @@ Bộ tính toán không dùng giới hạn tools-form 760px: desktop từ 960px 
 
 ## M7i · Sổ nợ riêng
 📓 chỉ hiện trong hub cá nhân, không hiển thị số tiền ở hub/home. Card lưới tận dụng chiều ngang, phân biệt Bạn cho vay/Bạn đi vay, số còn lại lớn, gốc/đã trả và trạng thái quá hạn/đã trả đủ bằng chữ. Tạo/sửa và ghi trả dùng dialog 960px, VSelect chiều vay, DateField các ngày; lịch sử có trạng thái Đã hủy và xác nhận hủy khoản trả. Nêu rõ riêng tư và không chuyển tiền/nhắc đòi nợ. Be Vietnam Pro/theme chung, mobile một cột và cuộn dialog.
+
+## Bé nhà mình và vòng đời hồ sơ
+🧸 ở Tiện ích cá nhân, tách danh sách bé/nhật ký khi đã chọn và tận dụng chiều ngang. Biểu mẫu 960px dùng DateField/VSelect, mục số đo có cm/kg và số lẻ; nhãn lịch tự nhập, dự kiến/đã ghi nhận, riêng tư rõ ràng. Không biểu đồ chuẩn tăng trưởng/chẩn đoán/khuyến nghị tiêm. Xóa gõ tên và thông báo không có thùng rác.
+RecordLifecycle dùng chung Quỹ/Sổ nợ: Xuất JSON, Đóng/Mở lại, xóa toàn bộ chỉ khi đóng; dialog xóa 800px yêu cầu tên và mật khẩu, nhắc nên xuất trước. Mật khẩu chỉ trong form tạm, xóa khi đóng form, không vào storage. UtilityHub tải lười để giảm JS màn hình đầu.
