@@ -14,6 +14,7 @@ use Symfony\Component\Process\Process;
 
 // Local, synthetic data only. Never changes the configured application schema.
 require __DIR__.'/../vendor/autoload.php';
+require __DIR__.'/rehearsal-fixtures.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
@@ -28,7 +29,9 @@ $id = bin2hex(random_bytes(6));
 $source = 'nhaminh_m8_'.$id;
 $target = 'nhaminh_restore_'.$id;
 $root = dirname(base_path()).'/.local/m8/'.$id;
-mkdir($root.'/source-private', 0700, true);
+if (file_exists($root) || ! mkdir($root.'/source-private', 0700, true)) {
+    exit(1);
+}
 file_put_contents($root.'/source-private/demo.txt', 'PRIVATE SYNTHETIC FIXTURE '.$id);
 $admin = new PDO('mysql:host='.$c['host'].';port='.$c['port'].';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $server = null;
@@ -43,7 +46,9 @@ try {
     $seed = Artisan::output();
     preg_match('/a@example\\.test\\s+(\\S+)/', $seed, $match);
     $fakePassword = $match[1] ?? throw new RuntimeException('seed');
-    unset($seed,$match);
+    preg_match('/b@example\\.test\\s+(\\S+)/', $seed, $matchB);
+    $fakePasswordB = $matchB[1] ?? throw new RuntimeException('seed B');
+    unset($seed,$match,$matchB);
     auth()->guard('web')->setUser(User::findOrFail(1));
     DB::transaction(function () {
         Book::resolve('personal', 1, true)->toggle(true);
@@ -53,6 +58,7 @@ try {
     $bookB = DB::table('finance_books')->insertGetId(['owner_user_id' => 2, 'enabled' => true, 'created_at' => now(), 'updated_at' => now()]);
     $walletA = DB::table('wallets')->insertGetId(['book_id' => $bookA, 'name' => 'A DEMO', 'kind' => 'cash', 'opening' => 0, 'created_at' => now(), 'updated_at' => now()]);
     $walletB = DB::table('wallets')->insertGetId(['book_id' => $bookB, 'name' => 'B DEMO', 'kind' => 'cash', 'opening' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $fixtures = RehearsalFixtures::seed($root.'/source-private', (int) $bookA);
     $income = 0;
     $expense = 0;
     $start = microtime(true);
@@ -124,7 +130,25 @@ try {
     $address = stream_socket_get_name($probe, false);
     fclose($probe);
     $env = ['DB_CONNECTION' => 'mysql', 'DB_URL' => '', 'DB_HOST' => $c['host'], 'DB_PORT' => (string) $c['port'], 'DB_DATABASE' => $target, 'DB_USERNAME' => $c['username'], 'DB_PASSWORD' => $c['password'] ?? '', 'APP_ENV' => 'local', 'APP_DEBUG' => 'false', 'APP_KEY' => config('app.key'), 'APP_URL' => 'http://'.$address, 'APP_CONFIG_CACHE' => $root.'/unused-config.php', 'SESSION_SECURE_COOKIE' => 'false', 'SESSION_DOMAIN' => '127.0.0.1', 'SANCTUM_STATEFUL_DOMAINS' => $address, 'LOG_CHANNEL' => 'null', 'AUTOMATION_ENABLED' => 'false', 'PUSH_ENABLED' => 'false'];
-    $server = new Process([PHP_BINARY, '-S', $address, 'public/index.php'], base_path(), $env);
+    // Isolate the helper's complete storage tree as well as its restored DB.
+    $storage = $root.'/helper-storage';
+    mkdir($storage.'/framework/views', 0700, true);
+    mkdir($storage.'/framework/cache/data', 0700, true);
+    $router = $root.'/helper-router.php';
+    file_put_contents($router, "<?php
+\$_SERVER['LARAVEL_STORAGE_PATH']=getenv('LARAVEL_STORAGE_PATH');
+require getenv('E2E_PUBLIC_INDEX');
+");
+    $env['LARAVEL_STORAGE_PATH'] = $storage;
+    $env['E2E_PUBLIC_INDEX'] = base_path('public/index.php');
+    // Laravel's local disk convention is <storage>/app/private.
+    mkdir($storage.'/app/private/avatars', 0700, true);
+    foreach (['demo.txt', $fixtures['avatar_path']] as $file) {
+        if (! copy($root.'/restored/private/'.$file, $storage.'/app/private/'.$file)) {
+            throw new RuntimeException('helper private storage');
+        }
+    }
+    $server = new Process([PHP_BINARY, '-S', $address, $router], base_path(), $env);
     $server->disableOutput();
     $server->start();
     $client = new Client(['base_uri' => 'http://'.$address, 'cookies' => true, 'http_errors' => false, 'timeout' => 20, 'headers' => ['Accept' => 'application/json', 'Origin' => 'http://'.$address, 'Referer' => 'http://'.$address.'/']]);
@@ -158,10 +182,13 @@ try {
     if ($client->get('/api/v1/finance/personal/2?from=2018-01-01&to=2026-12-31')->getStatusCode() !== 404) {
         throw new RuntimeException('restored idor');
     }
-    $report = ['source' => $source, 'restored' => $target, 'transactions' => 100000, 'authorized_rows' => 90000, 'seed_ms' => $seedMs, 'report_ms' => $times, 'report_median_ms' => $times[2], 'index' => $explain[0]->key ?? null, 'backup_ms' => $backupMs, 'restore_ms' => $restoreMs, 'archive_bytes' => filesize($archive), 'restore' => $restored, 'wrong_password_rejected' => $wrongRejected, 'existing_schema_rejected' => $existingRejected, 'private_file_sha256_verified' => true, 'restored_api_login' => true, 'restored_api_idor' => true, 'peak_memory_bytes' => memory_get_peak_usage(true), 'production_touched' => false];
+    $other = new Client(['base_uri' => 'http://'.$address, 'cookies' => true, 'http_errors' => false, 'timeout' => 20, 'headers' => ['Accept' => 'application/json', 'Origin' => 'http://'.$address, 'Referer' => 'http://'.$address.'/']]);
+    $moduleChecks = RehearsalFixtures::verify($client, $other, $fixtures, $fakePasswordB);
+    $report = ['module_checks' => $moduleChecks, 'helper_storage_isolated' => true, 'source' => $source, 'restored' => $target, 'transactions' => 100000, 'authorized_rows' => 90000, 'seed_ms' => $seedMs, 'report_ms' => $times, 'report_median_ms' => $times[2], 'index' => $explain[0]->key ?? null, 'backup_ms' => $backupMs, 'restore_ms' => $restoreMs, 'archive_bytes' => filesize($archive), 'restore' => $restored, 'wrong_password_rejected' => $wrongRejected, 'existing_schema_rejected' => $existingRejected, 'private_file_sha256_verified' => true, 'restored_api_login' => true, 'restored_api_idor' => true, 'peak_memory_bytes' => memory_get_peak_usage(true), 'production_touched' => false];
     file_put_contents($root.'/report.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)."\n";
 } catch (Throwable $e) {
+    file_put_contents($root.'/report.json', json_encode(['status' => 'failed', 'source' => $source, 'restored' => $target, 'error_type' => get_class($e), 'error_file' => basename($e->getFile()), 'error_line' => $e->getLine(), 'production_touched' => false], JSON_PRETTY_PRINT));
     echo 'Rehearsal failed: '.get_class($e).' at '.basename($e->getFile()).':'.$e->getLine()."\n";
     $failed = true;
 } finally {

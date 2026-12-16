@@ -29,7 +29,9 @@ test('Hồ sơ • avatar riêng, CCCD che số và chia sẻ có chọn lọc t
     }
     async function select(label: string, title: string) {
       await page.locator('.v-select').filter({ hasText: label }).click()
-      await page.getByRole('option', { name: title, exact: true }).click()
+      const list = page.getByRole('listbox', { name: label, exact: true })
+      await list.getByRole('option', { name: title, exact: true }).click()
+      await expect(list).toBeHidden()
     }
     await page.goto('http://127.0.0.1:4173/')
     await login('a')
@@ -101,6 +103,10 @@ test('Hồ sơ • avatar riêng, CCCD che số và chia sẻ có chọn lọc t
       .locator('.tool-record-list')
       .getByRole('button', { name: /Person demo/ })
       .click()
+    await expect(
+      page.getByRole('heading', { name: 'Person demo', exact: true }),
+    ).toBeVisible()
+    await expect(page.getByText('Đang xử lý…', { exact: true })).toHaveCount(0)
     await select('Tài khoản của người này', 'Bạn A')
     await button('Lưu liên kết tài khoản').click()
     await expect(page.locator('.family-canvas')).toContainText('Nickname demo')

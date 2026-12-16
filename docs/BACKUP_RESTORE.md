@@ -50,3 +50,8 @@ Rollback: giữ nguyên code/build trước đó và DB nguồn. Dừng ghi, ki�
 Nguồn phương pháp: [PHP ZipArchive AES](https://www.php.net/manual/en/ziparchive.setencryptionname.php), [MySQL mysqldump 8.4](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html).
 
 MySQL import chạy non-interactive với binary-mode và local-infile tắt; không cấp FILE/toàn server cho tài khoản tạm. Không dùng archive từ nguồn không tin cậy hoặc đổi sang mysql root để vượt lỗi quyền.
+
+## Kiểm chứng module mới · 16/12/2026
+Diễn tập hiện nạp thêm fixture giả từ tools/rehearsal-fixtures.php: CCCD mã hóa, avatar JPEG hình học, consent hồ sơ, bé chia sẻ một hộ/nhật ký và trả góp có kỳ đã tích chưa rõ ngày. Sau restore kiểm qua API bằng hai cookie jar độc lập: mask/không plaintext, checksum avatar và từ chối người không có consent, người cùng hộ chỉ đọc bé/thu hồi chia sẻ, khoản góp chéo tài khoản bị chặn, undated không vào actual, ghi nhiều kỳ và gửi lại UUID bị chặn.
+
+Máy chủ PHP loopback có storage riêng trong helper-storage và router gán LARAVEL_STORAGE_PATH trước bootstrap; không dùng storage của app đang chạy. Chỉ sao chép hai tệp fixture đã biết từ restored/private vào cây helper mới; bản tệp restore gốc vẫn giữ nguyên. Source/target schema đều mới, không reset hoặc khôi phục vào DB app. Test guard từ chối nạp fixture vào connection không có tên schema diễn tập. Tạo thư mục chỉ khi chưa tồn tại; thất bại ghi report.json rút gọn không chứa message SQL/credentials. Không tự dọn schema/artifact.

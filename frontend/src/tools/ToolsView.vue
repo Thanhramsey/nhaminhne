@@ -591,6 +591,7 @@ load()
           <v-select
             v-model="linkedUser"
             label="Tài khoản của người này"
+            :disabled="busy"
             :items="[{ id: null, name: 'Chưa liên kết' }, ...accountCandidates]"
             item-title="name"
             item-value="id"

@@ -94,4 +94,18 @@ class OperationsTest extends TestCase
         $this->assertStringNotContainsString('private-marker-demo', $response->getContent());
         Log::shouldHaveReceived('error')->with('database_operation_failed', \Mockery::on(fn ($context) => count($context) === 1 && isset($context['sqlstate'])))->once();
     }
+
+    public function test_rehearsal_fixtures_refuse_the_application_connection_before_any_write(): void
+    {
+        require_once base_path('tools/rehearsal-fixtures.php');
+        try {
+            \RehearsalFixtures::seed(storage_path('framework/testing/refused-fixtures'), 1);
+            $this->fail('Expected fixture schema guard');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('fixture schema', $e->getMessage());
+        }
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('child_profiles', 0);
+        $this->assertDirectoryDoesNotExist(storage_path('framework/testing/refused-fixtures'));
+    }
 }
