@@ -1,4 +1,9 @@
 # Triển khai
+
+Bắt đầu với [hướng dẫn hosting miễn phí từng bước](docs/HUONG_DAN_HOSTING_MIEN_PHI.md). [Hướng dẫn sử dụng](docs/HUONG_DAN_SU_DUNG.md) dành cho người nhà.
+
+Lưu ý tương thích mới: InfinityFree giới hạn JS1MB trong khi OCR hiện có file .wasm.js gần4MB và hạn chế source ngoài htdocs; chưa đủ điều kiện upload nguyên bản. Xem nguồn/điều kiện và phương án thử HelioHost trong hướng dẫn mới, không dùng các bước bên dưới như xác nhận InfinityFree đã chạy được.
+
 Chỉ đã chạy local. [InfinityFree thông báo PHP 8.4](https://forum.infinityfree.com/t/free-hosting-is-now-upgraded-to-php-8-4/120906), [Laravel 13 yêu cầu PHP 8.3+](https://laravel.com/php/docs/releases). Kiểm tra lại PHP, extension, InnoDB, quota inode, HTTPS và rewrite trên tài khoản cụ thể.
 
 ## Laragon

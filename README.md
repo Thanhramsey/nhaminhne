@@ -1,4 +1,7 @@
 # Nhà Mình Nè!
+
+Hướng dẫn nhanh: [Đưa lên hosting miễn phí](docs/HUONG_DAN_HOSTING_MIEN_PHI.md) · [Sử dụng phần mềm](docs/HUONG_DAN_SU_DUNG.md).
+
 Đọc [trạng thái](IMPLEMENTATION_STATUS.md) trước. Dùng terminal Laragon PHP 8.3 có pdo_mysql, sqlite, mbstring, openssl, zip, Composer 2, MySQL 8.4 và Node 24. Nếu thiếu PATH thêm bin/php/<phiên bản>, bin/composer và bin/mysql/<phiên bản>/bin vào PATH của phiên terminal.
 
 ## Cài mới
