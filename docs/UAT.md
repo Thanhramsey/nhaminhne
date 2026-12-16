@@ -114,3 +114,6 @@ Tải avatar giả JPEG/PNG/WebP, kiểm header/ảnh chuẩn hóa, header tài 
 
 ## Bé nhà mình · bố mẹ cùng xem
 Bé giả mặc định riêng, tài khoản khác không xem dù cùng hộ. Tác giả chọn hộ qua VSelect. Tài khoản thứ hai chọn đúng hộ → Bé nhà mình, đọc hồ sơ/số đo/lịch, không sửa/xóa. Viewer đọc nhưng không ghi; hộ khác/đại gia đình bị chặn. Thu hồi → làm mới mất hồ sơ. Gỡ membership người đọc/tác giả mất quyền, thêm lại không tự khôi phục consent. Xóa cần tên, cascade nhật ký/share. Không dùng dữ liệu thật cho E2E.
+
+## Cùng cập nhật bé
+Dữ liệu giả A tạo hồ sơ/share hộ, B ban đầu chỉ đọc. A chọn Cùng cập nhật cho B, B thêm/sửa/xóa nhật ký được nhưng không sửa/xóa profile hoặc đổi quyền. A nhìn thấy mục B tạo; hai bên dùng version profile, bản cũ 409. A đổi B về Chỉ xem: B còn đọc nhưng không ghi; bỏ share thì B mất đọc. Viewer hộ không được cấp cập nhật; downgrade viewer chặn ghi, rời hộ xóa grant. Đổi hộ không mang editor cũ sang hộ mới. Kiểm VSelect trong dialog trên mobile/desktop.

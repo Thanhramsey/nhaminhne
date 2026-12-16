@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onUnmounted } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { VDialog, VTextarea } from 'vuetify/components'
 import axios from 'axios'
 import { api, useAccount } from '../account/store'
@@ -12,6 +12,8 @@ type Child = {
   note: string | null
   version: number
   can_manage: boolean
+  can_edit_records: boolean
+  editor_ids: number[]
   shared_household_id: number | null
   shared_household_name: string | null
 }
@@ -36,7 +38,22 @@ const account = useAccount(),
   notice = ref('')
 const active = account.profile!.active
 const context = active.type === 'household' ? { household: active.id } : {}
-const households = ref<{ id: number; name: string }[]>([])
+const households = ref<
+  {
+    id: number
+    name: string
+    members: { user_id: number; name: string; role: string }[]
+  }[]
+>([])
+const editorIds = ref<number[]>([])
+const sharingMembers = computed(
+  () =>
+    households.value.find((h) => h.id === sharedHousehold.value)?.members ?? [],
+)
+function setEditor(id: number, value: string) {
+  editorIds.value = editorIds.value.filter((x) => x !== id)
+  if (value === 'editor') editorIds.value.push(id)
+}
 const sharedHousehold = ref<number | null>(null)
 const open = ref(false),
   mode = ref<'profile' | 'record' | 'delete'>('profile'),
@@ -130,6 +147,7 @@ function profile(r?: Child) {
     : active.type === 'household'
       ? active.id
       : null
+  editorIds.value = r?.editor_ids.slice() ?? []
   error.value = ''
   open.value = true
 }
@@ -163,6 +181,7 @@ function save() {
           name: name.value,
           birth_on: birth.value,
           shared_household_id: sharedHousehold.value,
+          editor_ids: editorIds.value,
           note: note.value,
           version: r?.version,
         },
@@ -275,7 +294,14 @@ load()
                   ? '🏠 ' + r.shared_household_name
                   : '🔒 Chỉ mình tôi'
               }}
-              · {{ r.can_manage ? 'Bạn quản lý' : 'Chỉ xem' }}</small
+              ·
+              {{
+                r.can_manage
+                  ? 'Bạn quản lý'
+                  : r.can_edit_records
+                    ? 'Cùng cập nhật'
+                    : 'Chỉ xem'
+              }}</small
             >
           </button>
         </div>
@@ -292,16 +318,28 @@ load()
               ? '🏠 Chia sẻ với ' + child.shared_household_name
               : '🔒 Chỉ mình tôi'
           }}
-          · {{ child.can_manage ? 'Bạn quản lý hồ sơ' : 'Bạn có quyền xem' }}
+          ·
+          {{
+            child.can_manage
+              ? 'Bạn quản lý hồ sơ'
+              : child.can_edit_records
+                ? 'Bạn có quyền cùng cập nhật nhật ký'
+                : 'Bạn có quyền xem'
+          }}
         </p>
-        <div v-if="child.can_manage" class="actions">
+        <div v-if="child.can_edit_records" class="actions">
           <v-btn color="primary" :disabled="busy" @click="record()"
             >Thêm nhật ký bé</v-btn
-          ><v-btn :disabled="busy" @click="profile(child)">Sửa hồ sơ bé</v-btn
+          ><v-btn
+            v-if="child.can_manage"
+            :disabled="busy"
+            @click="profile(child)"
+            >Sửa hồ sơ bé</v-btn
           ><v-btn
             color="error"
             variant="text"
             :disabled="busy"
+            v-if="child.can_manage"
             @click="askDelete()"
             >Xóa hồ sơ bé</v-btn
           >
@@ -324,7 +362,7 @@ load()
             }}{{ r.weight_kg ? ' · ' + r.weight_kg + ' kg' : '' }}
           </p>
           <p v-if="r.note">{{ r.note }}</p>
-          <div v-if="child.can_manage" class="actions">
+          <div v-if="child.can_edit_records" class="actions">
             <v-btn variant="text" :disabled="busy" @click="record(r)"
               >Sửa nhật ký bé</v-btn
             ><v-btn
@@ -389,6 +427,7 @@ load()
               <v-select
                 label="Ai được xem hồ sơ bé?"
                 v-model="sharedHousehold"
+                @update:model-value="editorIds = []"
                 :items="[
                   { title: '🔒 Chỉ mình tôi', value: null },
                   ...households.map((h) => ({
@@ -396,8 +435,32 @@ load()
                     value: h.id,
                   })),
                 ]"
-                hint="Chia sẻ cả ngày sinh, ghi chú, số đo và lịch học/tiêm. Chỉ người tạo được sửa hoặc thu hồi chia sẻ."
+                hint="Chia sẻ cả hồ sơ và nhật ký. Chỉ người tạo quản lý hồ sơ, quyền chia sẻ và xóa hồ sơ."
                 persistent-hint />
+              <div v-if="sharedHousehold" class="child-access-options">
+                <h3>Ai cùng ghi nhật ký bé?</h3>
+                <p>
+                  Thành viên hộ vẫn được xem. Chọn người được thêm, sửa và xóa
+                  nhật ký; vai trò Chỉ xem của hộ không được cấp quyền cập nhật.
+                </p>
+                <v-select
+                  v-for="m in sharingMembers"
+                  :key="m.user_id"
+                  :label="'Quyền của ' + m.name"
+                  :model-value="
+                    editorIds.includes(m.user_id) ? 'editor' : 'viewer'
+                  "
+                  :items="[
+                    { title: 'Chỉ xem', value: 'viewer' },
+                    {
+                      title: 'Cùng cập nhật',
+                      value: 'editor',
+                      props: { disabled: m.role === 'viewer' },
+                    },
+                  ]"
+                  @update:model-value="setEditor(m.user_id, $event)"
+                />
+              </div>
               <v-textarea
                 label="Ghi chú hồ sơ bé"
                 v-model.trim="note"

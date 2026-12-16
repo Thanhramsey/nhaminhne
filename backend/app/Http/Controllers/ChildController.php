@@ -20,10 +20,19 @@ final class ChildController
         return DB::table('child_household_shares')->join('households', 'households.id', '=', 'household_id');
     }
 
-    private function describe($child, int $user, $share): array
+    private function editors(array $ids)
+    {
+        return DB::table('child_editors as e')->join('household_members as m', fn ($j) => $j->on('m.user_id', '=', 'e.user_id')->on('m.household_id', '=', 'e.household_id'))
+            ->whereIn('e.child_id', $ids)->whereIn('m.role', ['owner', 'member'])->get(['e.child_id', 'e.user_id'])->groupBy('child_id');
+    }
+
+    private function describe($child, int $user, $share, $editors): array
     {
         return ['id' => $child->id, 'name' => $child->name, 'birth_on' => $child->birth_on, 'note' => $child->note, 'version' => $child->version,
-            'can_manage' => (int) $child->owner_user_id === $user, 'shared_household_id' => $share?->id, 'shared_household_name' => $share?->name];
+            'can_manage' => (int) $child->owner_user_id === $user,
+            'can_edit_records' => (int) $child->owner_user_id === $user || $editors->contains('user_id', $user),
+            'editor_ids' => (int) $child->owner_user_id === $user ? $editors->pluck('user_id')->values()->all() : [],
+            'shared_household_id' => $share?->id, 'shared_household_name' => $share?->name];
     }
 
     public function __invoke(Request $r)
@@ -51,11 +60,16 @@ final class ChildController
                     if (! $child) {
                         $items = $r->has('household') ? $readable : $profiles;
                         $households = DB::table('household_members')->join('households', 'households.id', '=', 'household_id')->where('user_id', $user)->whereIn('role', ['owner', 'member'])->orderBy('households.id')->get(['households.id', 'households.name']);
+                        $members = DB::table('household_members as m')->join('users', 'users.id', '=', 'm.user_id')->whereIn('m.household_id', $households->pluck('id'))->where('m.user_id', '!=', $user)->orderBy('users.id')->get(['m.household_id', 'm.user_id', 'm.role', 'users.name'])->groupBy('household_id');
+                        foreach ($households as $h) {
+                            $h->members = $members->get($h->id, collect())->values();
+                        }
 
                         $items = $items->orderBy('id')->get();
                         $shares = $this->shares()->whereIn('child_id', $items->pluck('id'))->get(['child_id', 'households.id', 'households.name'])->keyBy('child_id');
+                        $editors = $this->editors($items->pluck('id')->all());
 
-                        return response()->json(['items' => $items->map(fn ($p) => $this->describe($p, $user, $shares->get($p->id))), 'households' => $households]);
+                        return response()->json(['items' => $items->map(fn ($p) => $this->describe($p, $user, $shares->get($p->id), $editors->get($p->id, collect()))), 'households' => $households]);
                     }
                     $page = $records->orderByDesc('recorded_on')->orderByDesc('id')->paginate(24);
                     foreach ($page as $item) {
@@ -63,9 +77,15 @@ final class ChildController
                         $item->weight_kg = $item->weight_kg === null ? null : (string) $item->weight_kg;
                     }
 
-                    return response()->json(['child' => $this->describe($child, $user, $this->shares()->where('child_id', $child->id)->first(['households.id', 'households.name'])), 'items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage()]);
+                    return response()->json(['child' => $this->describe($child, $user, $this->shares()->where('child_id', $child->id)->first(['households.id', 'households.name']), $this->editors([(int) $id])->get($id, collect())), 'items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage()]);
                 }
-                abort_if($child && (int) $child->owner_user_id !== $user, 403);
+                $recordAction = str_starts_with($r->route()->getName(), 'children.record-');
+                if ($child && (int) $child->owner_user_id !== $user) {
+                    abort_unless($recordAction, 403);
+                    $grant = DB::table('child_editors as e')->join('household_members as m', fn ($j) => $j->on('m.user_id', '=', 'e.user_id')->on('m.household_id', '=', 'e.household_id'))
+                        ->where('e.child_id', $id)->where('e.user_id', $user)->whereIn('m.role', ['owner', 'member'])->lockForUpdate()->first();
+                    abort_unless($grant, 403);
+                }
                 if ($child) {
                     $version = $r->validate(['version' => 'required|integer|min:1'])['version'];
                     abort_if((int) $version !== $child->version, 409);
@@ -103,19 +123,29 @@ final class ChildController
                             $subject = DB::table('child_records')->insertGetId(['child_id' => $id, 'created_at' => now(), 'updated_at' => now()] + $data);
                         }
                     }
-                    $profiles->where('id', $id)->update(['version' => $child->version + 1, 'updated_at' => now()]);
+                    DB::table('child_profiles')->where('id', $id)->where('owner_user_id', $child->owner_user_id)->update(['version' => $child->version + 1, 'updated_at' => now()]);
                 } elseif ($r->isMethod('delete')) {
                     $confirm = $r->validate(['confirmation' => 'required|string|max:100'])['confirmation'];
                     abort_unless(hash_equals($child->name, $confirm), 422);
                     $profiles->where('id', $id)->delete();
                 } else {
                     $data = $r->validate(['name' => 'required|string|max:100', 'birth_on' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.$today, 'note' => 'nullable|string|max:240']);
-                    $sharing = $r->validate(['shared_household_id' => 'sometimes|nullable|integer|min:1']);
-                    $household = $sharing['shared_household_id'] ?? null;
+                    $sharing = $r->validate(['shared_household_id' => 'sometimes|nullable|integer|min:1', 'editor_ids' => 'sometimes|array|list|max:100', 'editor_ids.*' => 'required|integer|min:1|distinct']);
+                    $oldShare = $child ? DB::table('child_household_shares')->where('child_id', $id)->first() : null;
+                    $household = array_key_exists('shared_household_id', $sharing) ? $sharing['shared_household_id'] : $oldShare?->household_id;
                     if ($household !== null) {
                         $role = DB::table('household_members')->where('household_id', $household)->where('user_id', $user)->lockForUpdate()->value('role');
                         abort_unless($role, 404);
                         abort_unless(in_array($role, ['owner', 'member'], true), 403);
+                    }
+                    if (array_key_exists('editor_ids', $sharing)) {
+                        abort_if(count($sharing['editor_ids']) && ! $household, 422);
+                        foreach ($sharing['editor_ids'] as $editor) {
+                            abort_if((int) $editor === $user, 422);
+                            $role = DB::table('household_members')->where('household_id', $household)->where('user_id', $editor)->lockForUpdate()->value('role');
+                            abort_unless($role, 404);
+                            abort_unless(in_array($role, ['owner', 'member'], true), 422);
+                        }
                     }
                     if ($child) {
                         abort_if($records->exists() && $data['birth_on'] !== $child->birth_on, 422, 'Không đổi ngày sinh khi đã có nhật ký.');
@@ -124,15 +154,21 @@ final class ChildController
                         abort_if($profiles->count() >= 20, 422);
                         $subject = DB::table('child_profiles')->insertGetId(['owner_user_id' => $user, 'created_at' => now(), 'updated_at' => now()] + $data);
                     }
-                    if (array_key_exists('shared_household_id', $sharing)) {
-                        $profileId = $child?->id ?? $subject;
+                    $profileId = $child?->id ?? $subject;
+                    if (array_key_exists('shared_household_id', $sharing) && (int) ($oldShare?->household_id ?? 0) !== (int) ($household ?? 0)) {
                         DB::table('child_household_shares')->where('child_id', $profileId)->delete();
                         if ($household !== null) {
                             DB::table('child_household_shares')->insert(['child_id' => $profileId, 'owner_user_id' => $user, 'household_id' => $household, 'created_at' => now(), 'updated_at' => now()]);
                         }
                     }
+                    if (array_key_exists('editor_ids', $sharing)) {
+                        DB::table('child_editors')->where('child_id', $profileId)->delete();
+                        foreach ($sharing['editor_ids'] as $editor) {
+                            DB::table('child_editors')->insert(['child_id' => $profileId, 'user_id' => $editor, 'household_id' => $household, 'created_at' => now(), 'updated_at' => now()]);
+                        }
+                    }
                 }
-                DB::table('child_audits')->insert(['owner_user_id' => $user, 'action' => $action, 'record_id' => $subject, 'created_at' => now()]);
+                DB::table('child_audits')->insert(['owner_user_id' => $child?->owner_user_id ?? $user, 'actor_user_id' => $user, 'action' => $action, 'record_id' => $subject, 'created_at' => now()]);
 
                 return response()->noContent();
             }, 3);

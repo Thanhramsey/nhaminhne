@@ -21,3 +21,10 @@ Không chẩn đoán hoặc tự đề xuất lịch tiêm, không cache API/log
 
 ## Nâng cấp
 Giữ DB/env/APP_KEY, php artisan migrate rồi npm run build, không seed/reset. MySQL DDL commit từng phần, migration kiểm schema để tiếp tục nếu gián đoạn, không DROP bảng để chạy lại. Rollback bỏ quyền chia sẻ, giữ hồ sơ/nhật ký; cần kế hoạch sao lưu khi vận hành.
+
+## Cùng cập nhật nhật ký · 000028
+Trong Thêm/Sửa hồ sơ, sau chọn hộ, từng thành viên có VSelect Chỉ xem/Cùng cập nhật. Mặc định hộ vẫn chỉ đọc như chia sẻ hiện tại; không tự cấp quyền cập nhật cho chủ hộ/họ hàng. Người được chọn được thêm/sửa/xóa nhật ký, gồm các mục người khác đã nhập. Chỉ tác giả hồ sơ được sửa tên/ngày sinh/ghi chú hồ sơ, cấp/thu hồi quyền hoặc xóa hồ sơ. Viewer của hộ không được cấp cập nhật; mỗi lần ghi kiểm lại vai trò hiện tại. Rời hộ xóa grant bằng FK, tham gia lại không tự khôi phục. Thu hồi editor vẫn được đọc nếu còn chia sẻ hộ; bỏ chia sẻ/move hộ xóa mọi grant.
+
+POST/PUT hồ sơ nhận editor_ids list unique tối đa 100, chỉ user thuộc cùng hộ đang share và role owner/member, không gồm chính tác giả. Vắng trường giữ grants cũ nếu hộ không đổi; [] thu hồi. NULL hộ cần [] hoặc bỏ editor_ids để cascade. DTO thêm can_edit_records và editor_ids (chỉ tác giả nhận danh sách); households thêm members{id user_id/name/role} để tác giả chọn đúng tài khoản. Nhật ký giữ version cấp profile; editor ghi tăng version của chủ hồ sơ, không lấy owner từ client. child_audits.owner_user_id là chủ hồ sơ, actor_user_id là người ghi; bản ghi cũ actor NULL có thể hiểu là owner theo quy tắc cũ. Không audit nội dung.
+
+Migration thêm child_editors PK(child_id,user_id), FK (child_id,household_id)→child_household_shares và (user_id,household_id)→household_members, cascade. Không backfill editor cho dữ liệu cũ.

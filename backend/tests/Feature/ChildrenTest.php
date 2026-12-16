@@ -139,4 +139,55 @@ class ChildrenTest extends TestCase
         $this->login(3);
         $this->getJson($u.'/2/records')->assertNotFound();
     }
+
+    public function test_selected_editor_can_write_records_but_never_manage_profile_or_permissions(): void
+    {
+        $u = '/api/v1/children';
+        $this->postJson($u, ['shared_household_id' => 1, 'editor_ids' => [2]] + $this->profile())->assertNoContent();
+        $this->login(2);
+        $this->getJson($u.'/1/records')->assertJsonPath('child.can_manage', false)->assertJsonPath('child.can_edit_records', true)->assertJsonPath('child.editor_ids', []);
+        $this->postJson($u.'/1/records', $this->record())->assertNoContent();
+        $this->getJson($u.'/1/records')->assertJsonPath('child.version', 2);
+        $this->assertDatabaseHas('child_audits', ['owner_user_id' => 1, 'actor_user_id' => 2, 'action' => 'children.record-create']);
+        $this->putJson($u.'/1/records/1', $this->record(['version' => 1]))->assertConflict();
+        $this->putJson($u.'/1/records/1', $this->record(['version' => 2, 'title' => 'Sửa thử']))->assertNoContent();
+        $this->putJson($u.'/1', ['version' => 3, 'editor_ids' => []] + $this->profile())->assertForbidden();
+        $this->deleteJson($u.'/1', ['version' => 3, 'confirmation' => 'Bé demo'])->assertForbidden();
+        $this->deleteJson($u.'/1/records/1', ['version' => 3])->assertNoContent();
+        $this->getJson($u.'/1/records')->assertJsonPath('child.version', 4)->assertJsonCount(0, 'items');
+        $this->login(1);
+        $this->putJson($u.'/1', ['version' => 4, 'editor_ids' => []] + $this->profile())->assertNoContent();
+        $this->login(2);
+        $this->getJson($u.'/1/records')->assertJsonPath('child.can_edit_records', false);
+        $this->postJson($u.'/1/records', $this->record(['version' => 5]))->assertForbidden();
+    }
+
+    public function test_editor_grants_validate_scope_roles_and_revoke_with_membership_or_share(): void
+    {
+        $u = '/api/v1/children';
+        $this->postJson($u, ['shared_household_id' => 1, 'editor_ids' => [3]] + $this->profile())->assertNotFound();
+        $this->postJson($u, ['editor_ids' => [2]] + $this->profile())->assertUnprocessable();
+        $this->postJson($u, ['shared_household_id' => 1, 'editor_ids' => [1]] + $this->profile())->assertUnprocessable();
+        $this->postJson($u, ['shared_household_id' => 1, 'editor_ids' => [2, 2]] + $this->profile())->assertUnprocessable();
+        $this->postJson($u, ['shared_household_id' => 1, 'editor_ids' => [2]] + $this->profile())->assertNoContent();
+        $this->putJson($u.'/1', ['version' => 1, 'name' => 'Đổi tên giả'] + $this->profile())->assertNoContent();
+        $this->assertDatabaseCount('child_editors', 1);
+        DB::table('household_members')->where(['household_id' => 1, 'user_id' => 2])->update(['role' => 'viewer']);
+        $this->login(2);
+        $this->getJson($u.'/1/records')->assertJsonPath('child.can_edit_records', false);
+        $this->postJson($u.'/1/records', $this->record(['version' => 2]))->assertForbidden();
+        $this->login(1);
+        $this->putJson($u.'/1', ['version' => 2, 'editor_ids' => [2]] + $this->profile())->assertUnprocessable();
+        DB::table('household_members')->where(['household_id' => 1, 'user_id' => 2])->delete();
+        $this->assertDatabaseCount('child_editors', 0);
+        DB::table('household_members')->insert(['household_id' => 1, 'user_id' => 2, 'role' => 'member', 'created_at' => now(), 'updated_at' => now()]);
+        $this->login(2);
+        $this->getJson($u.'/1/records')->assertJsonPath('child.can_edit_records', false);
+        $this->login(1);
+        $this->putJson($u.'/1', ['version' => 2, 'editor_ids' => [2]] + $this->profile())->assertNoContent();
+        $this->putJson($u.'/1', ['version' => 3, 'shared_household_id' => null] + $this->profile())->assertNoContent();
+        $this->assertDatabaseCount('child_editors', 0);
+        $this->login(2);
+        $this->getJson($u.'/1/records')->assertNotFound();
+    }
 }

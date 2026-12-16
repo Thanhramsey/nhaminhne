@@ -95,3 +95,6 @@ Thẻ full-width theo lưới responsive có icon món mua, chip trạng thái, 
 
 ## Bé nhà mình · chia sẻ
 VSelect trong dialog hồ sơ: Chỉ mình tôi hoặc tên hộ, ghi rõ chia sẻ cả hồ sơ/nhật ký. Thẻ/chi tiết có tên hộ và Bạn quản lý/Chỉ xem; người đọc không hiện sửa/xóa. Hộ có Bé nhà mình trong nhóm Gia đình & nhà cửa và hub; mobile giữ 5 đích, không có trong Đại gia đình.
+
+## Cùng ghi nhật ký bé
+Trong dialog hồ sơ hiển thị tên thành viên và VSelect Chỉ xem/Cùng cập nhật, editor của viewer bị disabled. Nhãn Cùng cập nhật trên thẻ và chi tiết, tách nút nhật ký theo can_edit_records khỏi sửa/xóa hồ sơ theo can_manage. Giữ dialog 960px, DateField và Be Vietnam Pro.

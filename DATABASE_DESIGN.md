@@ -220,3 +220,6 @@ erDiagram
 ```
 
 Người tạo quản lý, member/viewer khác chỉ đọc theo membership hiện tại đúng hộ share, không kế thừa đại gia đình. Nhật ký luôn qua profile đã cấp quyền; khóa user/profile/version/membership khi ghi. Không chép nội dung vào audit.
+
+## Quyền cùng ghi nhật ký bé · migration 000028
+child_editors(child_id,user_id,household_id,timestamps), PK child/user; FK child/hộ → share child/hộ (unique mới), FK user/hộ → household_members(user_id,household_id), cả hai cascade delete. Người tạo giữ chủ sở hữu; grants chỉ tăng quyền ghi child_records, không quyền quản lý profile. Quyền luôn bị chặn bởi role viewer hiện tại. Grant rời hộ/thu hồi share không sống lại khi tham gia lại. child_audits thêm actor_user_id FK nullable; owner_user_id tiếp tục chủ hồ sơ. Version profile dùng chung để serialize cả hai phụ huynh.

@@ -4,7 +4,7 @@ Thực hiện từng việc và nghiệm thu trước khi mở phần phụ thu�
 
 | Thứ tự | Công việc | Trạng thái/điều kiện |
 |---|---|---|
-| 1 | Hoàn tất mốc giỗ âm đã yêu cầu | Chờ người dùng chọn giữa mốc âm đã ghi và mốc quy đổi; không tự thay ngày. Lịch dương và sinh nhật đã nhập, không cần nhập lại. |
+| 1 | Hoàn tất mốc giỗ âm đã yêu cầu | Đã nhập theo mốc âm người dùng xác nhận, kiểm lặp 5 năm và chống trùng. Lịch dương/sinh nhật giữ nguyên. |
 | 2 | Kiểm chứng dữ liệu/quyền sau backup/restore các module mới | Đã đạt local: 68 bảng, fixture giả, mã hóa/ảnh/consent/bé/trả góp. Xem M8_LOCAL_REPORT.md. |
 | 3 | Hồi quy và đồng bộ checklist theo phạm vi mới | Đã đạt kiểm tra tập trung cuối sau sửa: 12/12 E2E liên quan, 87 backend, lint/typecheck/build; chi tiết và giới hạn lượt chung trong IMPLEMENTATION_STATUS.md. |
 | 4 | UAT gia đình trên điện thoại thật | Cần người dùng thử theo docs/UAT.md: hai tài khoản phụ huynh, chia sẻ/thu hồi bé, lịch dương/âm, trả góp nhiều kỳ, giao diện tối và DateField. Không nhận đã thử Android/iPhone thật. |
