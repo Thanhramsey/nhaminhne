@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { lunar, today } from '../dates'
 import { yearInfo } from './calculate'
 import { symbols, topics } from './culture'
+import { annualSource } from './annualSources'
 import {
   yearDetails,
   cycleYears,
@@ -37,6 +38,7 @@ const branch = computed(() =>
 const animal = computed(() =>
   branch.value === undefined ? null : symbols[branch.value],
 )
+const annual = computed(() => annualSource(Number(target.value), branch.value))
 const grouping = computed(() =>
   branch.value === undefined ? null : relations(branch.value),
 )
@@ -239,10 +241,36 @@ const nominalAge = computed(() =>
         </ol>
         <p v-if="!years.length">Lần kế tiếp nằm ngoài phạm vi năm 2099.</p>
         <h3>Luận giải năm {{ target }}</h3>
+        <article v-if="annual" class="annual-source-card">
+          <span class="annual-source-icon" aria-hidden="true">📖</span>
+          <div>
+            <h4>Đọc luận giải tuổi {{ animal[0] }} · {{ target }}</h4>
+            <p>
+              Bài tham khảo tại {{ annual.publisher }} về công việc, tài lộc,
+              tình cảm và sinh hoạt. Mở trang nguồn để đọc đầy đủ.
+            </p>
+            <a
+              :href="annual.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerpolicy="no-referrer"
+              >Mở bài tuổi {{ animal[0] }} năm {{ target }} ↗</a
+            >
+            <small
+              >Nguồn ngoài · cần có mạng · kiểm tra {{ annual.checked }}</small
+            >
+          </div>
+        </article>
         <p class="note">
           Chưa có dữ liệu có nguồn phù hợp cho
-          {{ topics.join(', ').toLowerCase() }}. Chưa cung cấp dự báo
-          ngày/tháng/năm, sao hạn hoặc lá số Tử Vi Đẩu Số.
+          {{ topics.join(', ').toLowerCase() }} để phát hành ngay trong ứng
+          dụng. Chưa cung cấp dự báo ngày/tháng/năm, sao hạn hoặc lá số Tử Vi
+          Đẩu Số.
+        </p>
+        <p v-if="annual" class="note">
+          Bài nguồn là quan niệm giải trí, không phải kết quả được xác thực cho
+          riêng bạn. Ứng dụng chỉ dẫn liên kết, không sao chép nội dung; năm
+          sinh không được gửi sang trang nguồn.
         </p>
         <h3>💡 Gợi ý tự nhìn lại năm</h3>
         <p class="note">
@@ -291,3 +319,39 @@ const nominalAge = computed(() =>
     </section>
   </div>
 </template>
+<style>
+.annual-source-card {
+  display: flex;
+  gap: 16px;
+  padding: 20px;
+  margin: 16px 0;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.annual-source-icon {
+  font-size: 32px;
+}
+.annual-source-card p {
+  margin: 10px 0;
+}
+.annual-source-card a {
+  display: inline-block;
+  padding: 10px 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+.annual-source-card small {
+  display: block;
+  color: var(--muted);
+}
+@media (max-width: 599px) {
+  .annual-source-card {
+    padding: 16px;
+    gap: 10px;
+  }
+  .annual-source-icon {
+    font-size: 24px;
+  }
+}
+</style>

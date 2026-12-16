@@ -4,7 +4,7 @@ import { withSandbox } from './sandbox'
 test('Trả góp • lịch tháng, tích/bỏ tích và quyền riêng tư', async ({
   page,
 }, info) => {
-  test.setTimeout(120000)
+  test.setTimeout(180000)
   await withSandbox(page, async (password) => {
     const button = (name: string) =>
       page.getByRole('button', { name, exact: true })
@@ -120,14 +120,62 @@ test('Trả góp • lịch tháng, tích/bỏ tích và quyền riêng tư', as
     await expect(detail.locator('.installment-history')).toContainText([
       'Đã bỏ tích',
     ])
-    for (let i = 0; i < 3; i++) {
-      await detail.getByRole('checkbox').nth(i).check()
-      await button('Xác nhận đã đóng kỳ').click()
-      await expect(detail).toContainText(i + 1 + ' / 3 kỳ')
-    }
+    await button('Chọn nhiều kỳ trong lịch').click()
+    await button('Chọn tất cả kỳ chưa đóng').click()
+    await expect(detail).toContainText('Đã chọn 3 kỳ')
+    await detail
+      .getByRole('button', { name: 'Xác nhận các kỳ đã chọn', exact: true })
+      .click()
+    const batch = page.getByRole('dialog', {
+      name: 'Ghi đóng nhiều kỳ',
+      exact: true,
+    })
+    await expect(batch.locator('.installment-batch-review > div')).toHaveCount(
+      3,
+    )
+    await expect(batch).toContainText('1.000.000')
+    await batch.getByLabel('Ngày đóng các kỳ đã chọn', { exact: true }).click()
+    await page
+      .getByRole('dialog', {
+        name: 'Chọn ngày · Ngày đóng các kỳ đã chọn',
+        exact: true,
+      })
+      .getByRole('button', { name: 'Hôm nay', exact: true })
+      .click()
+    await batch.getByRole('button', { name: 'Hủy', exact: true }).click()
+    await expect(detail).toContainText('0 / 3 kỳ')
+    await detail
+      .getByRole('button', { name: 'Xác nhận các kỳ đã chọn', exact: true })
+      .click()
+    await button('Ghi đóng tất cả').click()
+    await expect(batch).toBeHidden()
+    await expect(detail).toContainText('3 / 3 kỳ')
     await button('Đóng lịch các kỳ').click()
     await expect(detail).toBeHidden()
     await expect(card).toContainText('Đã trả đủ')
+    await create('Món demo thứ hai')
+    await create('Món demo thứ ba')
+    await button('Chọn nhiều kỳ').click()
+    await button('Chọn tất cả kỳ tháng này').click()
+    await expect(page.locator('.installment-batch-bar')).toContainText(
+      'Đã chọn 2 kỳ',
+    )
+    await expect(
+      card.filter({ hasText: 'Món demo riêng' }).getByRole('checkbox'),
+    ).toBeDisabled()
+    await button('Xác nhận các kỳ đã chọn').click()
+    await expect(batch.locator('.installment-batch-review > div')).toHaveCount(
+      2,
+    )
+    await expect(batch).toContainText('666.666')
+    await button('Ghi đóng tất cả').click()
+    await expect(batch).toBeHidden()
+    await expect(card.filter({ hasText: 'Món demo thứ hai' })).toContainText(
+      '1 / 3 kỳ',
+    )
+    await expect(card.filter({ hasText: 'Món demo thứ ba' })).toContainText(
+      '1 / 3 kỳ',
+    )
     await page.screenshot({
       path: info.outputPath('installments.png'),
       fullPage: true,

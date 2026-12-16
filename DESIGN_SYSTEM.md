@@ -89,3 +89,6 @@ Bộ chọn và kết quả tử vi dùng hết chiều ngang theo từng khu v�
 ## Hồ sơ và cây gia đình
 Hồ sơ toàn chiều ngang, hero avatar 104px desktop/64px mobile, form 2 cột từ 800px; DateField có min/max, VSelect giới tính, nhóm CCCD riêng và chia sẻ theo đại gia đình. Header dùng avatar đã tải, fallback initials. Không ảnh ngoài hoặc icon thay ảnh chân dung giả.
 Cây dùng card 190px, vòng avatar64px, initials theo tên khi chưa có ảnh, màu nhánh và badge. Gom cặp đôi cùng thế hệ, trái tim giữa cặp, đường cha mẹ–con SVG; nền chấm nhẹ, tìm kiếm viền vàng, chọn viền xanh, Vừa khung/zoom/cuộn vùng riêng. Không encode giới tính bằng màu hoặc tự đoán từ tên. Chi tiết nằm dưới để giữ hết chiều rộng cây; theme tối/Be Vietnam Pro giữ nhất quán. CCCD không xuất hiện trên thẻ hoặc tooltip.
+
+## Trả góp
+Thẻ full-width theo lưới responsive có icon món mua, chip trạng thái, tiến độ và hai cột tiền. Bo 6–8px, không lặp giá trị gốc khi bằng tổng. Tác vụ thường dùng ở cuối thẻ; quản lý vòng đời trong details riêng. Chế độ chọn nhiều có thanh tổng kỳ/tiền và hộp xác nhận VDialog 960px, DateField. Không dùng ô tích để ghi ngay khi chưa xác nhận. Giữ tương phản theme tối và vùng chạm tối thiểu 44px.

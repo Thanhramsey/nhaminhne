@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Ramsey\Uuid\Uuid;
 use Tests\TestCase;
 
 class InstallmentsTest extends TestCase
@@ -132,5 +133,110 @@ class InstallmentsTest extends TestCase
         DB::transaction(fn () => Book::resolve('household', 1)->toggle(false));
         $this->getJson($u)->assertExactJson(['enabled' => false]);
         $this->postJson($u, $this->contract())->assertConflict();
+    }
+
+    private function batch(array $items, array $extra = []): array
+    {
+        return $extra + ['request_id' => (string) Str::uuid(), 'paid_on' => '2026-02-10', 'note' => 'Nhóm giả lập', 'items' => array_map(fn ($x) => ['contract_id' => $x[0], 'period_id' => $x[1], 'version' => $x[2] ?? 1], $items)];
+    }
+
+    public function test_batch_multiple_contracts_integer_amounts_and_retry_after_undo(): void
+    {
+        $u = self::URL;
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $payload = $this->batch([[1, 1], [1, 3], [2, 4]]);
+        $this->postJson($u.'/payments/batch', $payload)->assertNoContent()->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertDatabaseCount('installment_payments', 3);
+        $this->getJson($u.'/1')->assertJsonPath('contract.version', 2)->assertJsonPath('contract.paid_total', '666667');
+        $this->getJson($u.'/2')->assertJsonPath('contract.version', 2)->assertJsonPath('contract.paid_count', 1);
+        $this->getJson($u.'?month=2026-02')->assertJsonPath('summary.actual', '1000000');
+        $this->postJson($u.'/payments/batch', $payload)->assertConflict();
+        $this->patchJson($u.'/1/periods/1', ['version' => 2, 'paid' => false])->assertNoContent();
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1, 3]], ['request_id' => $payload['request_id']]))->assertConflict();
+        $this->assertDatabaseCount('installment_payments', 3);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertStringNotContainsString('Nhóm giả lập', DB::table('finance_audits')->get()->toJson());
+    }
+
+    public function test_batch_is_atomic_for_stale_paid_wrong_contract_and_closed_items(): void
+    {
+        $u = self::URL;
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1], [2, 4, 9]]))->assertConflict();
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1], [2, 2]]))->assertNotFound();
+        DB::table('installment_contracts')->where('id', 2)->update(['closed' => true]);
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1], [2, 4]]))->assertConflict();
+        $this->assertDatabaseCount('installment_payments', 0);
+        $this->assertDatabaseHas('installment_contracts', ['id' => 1, 'version' => 1]);
+        DB::table('installment_contracts')->where('id', 2)->update(['closed' => false]);
+        $this->patchJson($u.'/2/periods/4', $this->pay())->assertNoContent();
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1], [2, 4, 2]]))->assertConflict();
+        $this->assertDatabaseCount('installment_payments', 1);
+        $this->assertDatabaseHas('installment_contracts', ['id' => 1, 'version' => 1]);
+    }
+
+    public function test_batch_member_viewer_cross_book_and_disabled_scope(): void
+    {
+        $u = self::URL;
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $this->login(2);
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $this->postJson($u.'/payments/batch', $this->batch([[2, 4], [1, 1]]))->assertForbidden();
+        $this->assertDatabaseCount('installment_payments', 0);
+        $this->postJson($u.'/payments/batch', $this->batch([[2, 4], [2, 5]]))->assertNoContent();
+        DB::table('household_members')->where(['household_id' => 1, 'user_id' => 2])->update(['role' => 'viewer']);
+        $this->postJson($u.'/payments/batch', $this->batch([[2, 6, 2]]))->assertForbidden();
+        $this->login(1);
+        DB::transaction(fn () => Book::resolve('personal', 1, true)->toggle(true));
+        $personal = '/api/v1/installments/personal/1';
+        $this->postJson($personal, $this->contract())->assertNoContent();
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1], [3, 7]]))->assertNotFound();
+        $this->assertDatabaseCount('installment_payments', 2);
+        $this->login(3);
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1]]))->assertNotFound();
+        $this->postJson($personal.'/payments/batch', $this->batch([[3, 7]]))->assertNotFound();
+        $this->postJson('/api/v1/installments/family_group/1/payments/batch', $this->batch([[1, 1]]))->assertNotFound();
+        $this->login(1);
+        DB::transaction(fn () => Book::resolve('household', 1)->toggle(false));
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1]]))->assertConflict();
+    }
+
+    public function test_batch_validation_rejects_duplicate_periods_overrides_future_date_and_history_limit(): void
+    {
+        $u = self::URL;
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1], [1, 1]]))->assertUnprocessable();
+        $this->postJson($u.'/payments/batch', $this->batch([]))->assertUnprocessable();
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 1]], ['paid_on' => '2099-01-01']))->assertUnprocessable();
+        $payload = $this->batch([[1, 1]]);
+        $payload['items'][0]['amount'] = '1';
+        $this->postJson($u.'/payments/batch', $payload)->assertUnprocessable();
+        $this->patchJson($u.'/1/periods/1', $this->pay())->assertNoContent();
+        $entry = (array) DB::table('installment_payments')->first();
+        unset($entry['id']);
+        $entry['voided_at'] = now();
+        for ($i = 0; $i < 998; $i++) {
+            $entry['request_id'] = (string) Str::uuid();
+            DB::table('installment_payments')->insert($entry);
+        }
+        $this->postJson($u.'/payments/batch', $this->batch([[1, 2, 2], [1, 3, 2]]))->assertUnprocessable();
+        $this->assertDatabaseCount('installment_payments', 999);
+        $this->assertDatabaseHas('installment_contracts', ['id' => 1, 'version' => 2]);
+    }
+
+    public function test_batch_rolls_back_earlier_insert_when_a_later_uuid_conflicts(): void
+    {
+        $u = self::URL;
+        $this->postJson($u, $this->contract())->assertNoContent();
+        $this->patchJson($u.'/1/periods/2', $this->pay())->assertNoContent();
+        $this->patchJson($u.'/1/periods/2', ['version' => 2, 'paid' => false])->assertNoContent();
+        $payload = $this->batch([[1, 1, 3], [1, 3, 3]]);
+        DB::table('installment_payments')->where('id', 1)->update(['request_id' => (string) Uuid::uuid5($payload['request_id'], '3')]);
+        $this->postJson($u.'/payments/batch', $payload)->assertConflict();
+        $this->assertDatabaseCount('installment_payments', 1);
+        $this->assertDatabaseHas('installment_contracts', ['id' => 1, 'version' => 3]);
+        $this->getJson($u.'/1')->assertJsonPath('contract.paid_count', 0);
     }
 }

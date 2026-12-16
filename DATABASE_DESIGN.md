@@ -205,3 +205,6 @@ erDiagram
  family_groups ||--o{ tool_records : genealogy
 ```
 Avatar file không public, DB giữ path UUID; response trả URL API có kiểm tra quyền và version hash. CCCD masked chỉ cho owner, ciphertext cần APP_KEY hiện có để giải mã. Xem docs/ACCOUNT_PROFILES.md.
+
+## Ghi trả góp nhiều kỳ
+Không đổi ERD/schema. Một request tạo nhiều installment_payments qua cùng Book, các FK ghép giữ nguyên. Khóa book/contract/period, kiểm quyền tác giả từng hợp đồng và version, tăng version hợp đồng một lần/nhóm trong một transaction. request_id đầu nhóm + UUIDv5 cho từng kỳ bảo vệ ghi trùng qua unique key hiện có; voided_at không giải phóng UUID. Không tạo bảng batch hoặc ghi số tiền/note vào finance_audits.

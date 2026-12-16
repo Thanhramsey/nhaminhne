@@ -104,3 +104,10 @@ Dùng dữ liệu giả để kiểm paid_on NULL: kỳ vẫn đã tích, lịch
 ## Hồ sơ và cây gia đình
 Dữ liệu giả: nhập biệt danh, giới tính, DateField ngày sinh không tương lai; thêm CCCD 000000000001 với mật khẩu, sau lưu ô trống và chỉ thấy ••••••••0001, không full số trong API/gia phả. Sai mật khẩu/format bị chặn, bỏ trống giữ, xóa cần mật khẩu.
 Tải avatar giả JPEG/PNG/WebP, kiểm header/ảnh chuẩn hóa, header tài khoản đổi theo, ảnh SVG/quá 2MB/quá2048px bị từ chối. Owner gắn tài khoản vào đúng người; chưa chia sẻ không thấy trường riêng. Tự bật từng ô trong từng family, người khác chỉ thấy các trường đó. Thu hồi/mất membership không tải lại avatar được. Cây có initials khi thiếu ảnh, cặp đôi cùng thế hệ, đường nối cha mẹ/con, tìm kiếm/zoom/Vừa khung và scroll trên360px không tràn trang. Kiểm sáng/tối và quyền member/viewer không gắn tài khoản. Hồ sơ Bé không tự lộ ngày sinh lên cây. Kiểm thêm thiết bị vật lý/hosting còn pending.
+
+## Trả góp nhiều kỳ
+- Dữ liệu giả: hai hợp đồng, chọn từng ô/chọn tất cả kỳ tháng, bỏ chọn, Hủy xác nhận không ghi; chọn lại, chọn ngày qua DateField rồi xác nhận một lần. Lịch/tổng hai hợp đồng phải khớp.
+- Trong lịch chọn nhiều kỳ cùng hợp đồng (kể cả kỳ cuối có phần lẻ); ngày đóng chung, lịch sử từng kỳ riêng. Kỳ đã tích không chọn lại; bỏ tích vẫn xác nhận riêng.
+- Member không tích khoản người khác, viewer chỉ xem, chuyển phạm vi không mang lựa chọn cũ. Thay đổi version bằng phiên khác phải chặn cả nhóm, không có ghi dở.
+- Mobile 360px/desktop, theme tối, dialog và nút đóng lịch có thể cuộn đến, không tràn ngang. Vòng đời hồ sơ nằm trong Quản lý hồ sơ.
+- Tử vi năm 2026: liên kết đúng con giáp ở trang nguồn, không kèm năm sinh trong URL; năm khác không mượn bài 2026. Đây là liên kết ngoài, chưa có luận giải đầy đủ offline.

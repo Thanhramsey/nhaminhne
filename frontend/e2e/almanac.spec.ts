@@ -50,6 +50,13 @@ test('Lịch và tử vi • kiến thức chi tiết, năm sinh riêng tư và 
     await expect(page.locator('.zodiac-cycle li').first()).toContainText('2032')
     await expect(page.locator('.reflection-grid article')).toHaveCount(4)
     await expect(page.getByText(/Chưa có dữ liệu có nguồn/)).toBeVisible()
+    const source = page.locator('.annual-source-card a')
+    await expect(source).toHaveAttribute(
+      'href',
+      /vietnamnet\.vn\/tu-vi-tuoi-ty-nam-binh-ngo-2026/,
+    )
+    await expect(source).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect(source).toHaveAttribute('referrerpolicy', 'no-referrer')
     await page.screenshot({
       path: info.outputPath('zodiac-content.png'),
       fullPage: true,
@@ -75,6 +82,7 @@ test('Lịch và tử vi • kiến thức chi tiết, năm sinh riêng tư và 
       ),
     ).not.toContain('1984')
     await page.getByLabel('Năm muốn xem', { exact: true }).fill('2099')
+    await expect(page.locator('.annual-source-card')).toHaveCount(0)
     await expect(
       page.getByText('Lần kế tiếp nằm ngoài phạm vi năm 2099.'),
     ).toBeVisible()

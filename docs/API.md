@@ -187,3 +187,8 @@ PUT /me/profile giữ name/email và nhận birth_on nullable (1900..hôm nay Vi
 GET/POST/DELETE /me/avatar: đọc/tải/xóa ảnh chủ, POST multipart avatar JPEG/PNG/WebP <=2MB/2048px, mutation 10/phút. GET /profile-avatars/{user}?family={id}: kiểm người xem/người được xem đều thành viên + share_avatar + liên kết, sai quyền 404. GET ảnh no-store/nosniff, tái mã hóa JPEG512, không URL tĩnh.
 GET /me/profile-sharing trả items theo các family đang tham gia. PUT cùng root nhận items[{family_group_id,show_birth,show_gender,show_nickname,show_avatar}], 10/phút, chỉ consent của auth user. Sai family 404, enum/format sai 422.
 PUT /tools/family_group/{space}/people/{id}/account {version,user_id nullable}: chỉ owner, tài khoản thuộc family, unique account trong cây (409 trùng/version); không tự bật share. GET tools people index/show thêm account_profile DTO whitelist theo consent; account_candidates chỉ owner, không có CCCD. Xem ACCOUNT_PROFILES.md.
+
+## Trả góp · ghi nhiều kỳ
+POST /api/v1/installments/{scope}/{space}/payments/batch:
+{request_id: UUID, paid_on: YYYY-MM-DD, note?: string≤240, items:[{contract_id:int, period_id:int, version:int}]}.
+items 1–120, period_id không trùng; ngày 2000-01-01 đến hôm nay Việt Nam. Không nhận trường tiền/book/creator trong items. Server xác định tiền và chủ sổ; owner quản lý toàn sổ, member chỉ khoản mình tạo, viewer 403. Cặp kỳ/hợp đồng sai hoặc chéo sổ 404; version cũ/đã tích/đã đóng/UUID đã dùng/sổ tắt 409; dữ liệu sai hoặc vượt 1000 lịch sử/hợp đồng 422. Thành công 204 private,no-store. Toàn nhóm atomic, tăng version một lần cho mỗi hợp đồng, không đổi ví M4. UUIDv5 cho các khoản thứ hai trở đi; xem INSTALLMENTS.md. Không có endpoint bỏ tích hàng loạt.

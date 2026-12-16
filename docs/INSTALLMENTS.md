@@ -33,3 +33,13 @@ Sheet người dùng gửi chỉ tham khảo bố cục và thao tác tích; kh�
 
 ## Lịch sử nhập chưa rõ ngày (000025)
 paid_on cho phép NULL trong dữ liệu nhập có kiểm soát nếu nguồn chỉ có ô đã đóng. API tích mới vẫn bắt buộc ngày thanh toán hợp lệ; không được tự lấy ngày nhập/ngày đến hạn làm ngày đã thanh toán. Kỳ có payment_id vẫn là đã đóng dù paid_on NULL. Những dòng này được tính đã đóng/còn lại nhưng không tính thực đóng của tháng. summary.undated là tổng active chưa có ngày trong toàn sổ và UI có chú thích. Để bổ sung ngày qua UI: bỏ tích lần cũ, tích lại với ngày thực đóng; giữ dấu lịch sử. Ngày đến hạn có thể khác ngày thực thanh toán. Migration down chặn nếu còn NULL để tránh mất ý nghĩa dữ liệu. Không có endpoint import công khai.
+
+## Chọn nhiều kỳ · 16/12/2026
+
+Bấm **Chọn nhiều kỳ**, tích những khoản muốn ghi hoặc bấm **Chọn tất cả kỳ tháng này** (chỉ các khoản đang hiện theo bộ lọc và có quyền sửa). Bấm **Xác nhận các kỳ đã chọn**, kiểm tra tên/kỳ/tổng, chọn ngày thực đóng và lưu một lần. Có thể mở **Lịch các kỳ → Chọn nhiều kỳ trong lịch** để chọn các kỳ khác tháng; những lựa chọn đã có được giữ khi mở lịch hợp đồng khác. Tối đa 120 kỳ/lần. Kỳ đã tích hoặc hồ sơ đã đóng không được chọn lại. Hủy hộp xác nhận chưa ghi dữ liệu; làm mới/thay tháng xóa lựa chọn. Các kỳ có ngày thực đóng khác nhau cần ghi thành nhóm riêng.
+
+Backend POST payments/batch kiểm tra toàn bộ quyền, cặp hợp đồng/kỳ, version và trạng thái trước lưu. Khóa Book, hợp đồng và kỳ; tất cả trong một transaction, lỗi bất kỳ rollback cả nhóm. Mỗi hợp đồng tăng version một lần dù chọn nhiều kỳ. UUID đầu nhóm đặt trên khoản ghi đầu tiên theo ID kỳ; các khoản còn lại dùng UUIDv5(namespace=request_id, name=period_id). Gửi lại UUID kể cả sau bỏ tích trả 409. Không có tự gửi lại khi lỗi mạng. Số tiền luôn lấy từ lịch server, không có đóng một phần kỳ hoặc bỏ tích hàng loạt.
+
+UI mới có icon món mua, phần trăm tiến độ, tiền đã đóng/còn lại và vùng kỳ theo tháng. Xuất JSON/đóng hồ sơ nằm dưới **Quản lý hồ sơ**, chỉ chủ sổ. Ẩn đúng ghi chú hệ thống nhập sheet cũ trên thẻ; vẫn giữ dữ liệu gốc/lịch sử và những ghi chú người dùng khác. Không chạy UPDATE xóa ghi chú hàng loạt hoặc tự tích dữ liệu local.
+
+Không cần migration: tái sử dụng các bảng và FK hiện có (000024/000025), không sửa schema hay dữ liệu local.

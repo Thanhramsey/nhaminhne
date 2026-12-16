@@ -124,6 +124,6 @@ class AccountProfilesTest extends TestCase
         $this->putJson('/api/v1/me/profile-sharing', $this->share(['show_birth' => true]))->assertNoContent();
         $this->login(1);
         $this->deleteJson('/api/v1/spaces/family_group/1/members/2')->assertNoContent();
-        $this->assertDatabaseMissing('profile_family_shares',['user_id' => 2, 'family_group_id' => 1]);
+        $this->assertDatabaseMissing('profile_family_shares', ['user_id' => 2, 'family_group_id' => 1]);
     }
 }

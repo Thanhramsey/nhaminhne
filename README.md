@@ -149,3 +149,9 @@ Lịch → Xem ngày có thông tin tháng âm, lễ sắp tới, ý nghĩa ti�
 
 ## Hồ sơ tài khoản và gia phả
 Menu góc phải → Thông tin tài khoản: ngày sinh tùy chọn, giới tính, biệt danh, avatar riêng và CCCD mã hóa/che số. Chủ động chọn từng trường chia sẻ theo đại gia đình, CCCD luôn riêng. Chủ family vào Gia phả → chọn người → Liên kết tài khoản. Cây có ảnh/initials, các thế hệ/cặp đôi và đường nối, tìm/zoom/Vừa khung. Dữ liệu user cũ giữ nguyên; không tự điền ngày sinh/CCCD hoặc đồng ý chia sẻ. Yêu cầu PHP GD/fileinfo và migration000026; hướng dẫn tại [docs/ACCOUNT_PROFILES.md](docs/ACCOUNT_PROFILES.md).
+
+
+## Trả góp nhiều kỳ
+Không có migration mới. Build frontend, mở Trả góp → Chọn nhiều kỳ → chọn các ô hoặc Chọn tất cả kỳ tháng này → Xác nhận các kỳ đã chọn. Chọn ngày thực đóng một lần trong dialog. Trong Lịch các kỳ có thể chọn các kỳ khác tháng. Các kỳ khác ngày đóng cần ghi thành nhóm riêng; không tự đối soát hoặc đổi ví thu chi. Xem docs/INSTALLMENTS.md.
+
+Tử vi 2026 có liên kết bài tham khảo theo từng con giáp tại nguồn; chưa phát hành toàn bộ nội dung luận giải trong ứng dụng vì chưa có quyền sử dụng. Xem docs/ALMANAC.md.

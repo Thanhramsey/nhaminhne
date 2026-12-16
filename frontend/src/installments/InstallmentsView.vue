@@ -105,6 +105,95 @@ const open = ref(false),
   request = ref('')
 const detailOpen = ref(false),
   detail = ref<Detail>()
+const batchMode = ref(false),
+  batchOpen = ref(false),
+  batchItems = ref<{ contract: Contract; period: Period }[]>([])
+const batchDate = ref(today()),
+  batchNote = ref(''),
+  batchRequest = ref('')
+const batchTotal = computed(() =>
+  batchItems.value.reduce((sum, x) => sum + BigInt(x.period.amount), 0n),
+)
+const batchHas = (id: number) =>
+  batchItems.value.some((x) => x.period.id === id)
+function choose(r: Contract, p: Period) {
+  if (busy.value || !canWrite(r) || p.payment_id) return
+  if (batchHas(p.id))
+    batchItems.value = batchItems.value.filter((x) => x.period.id !== p.id)
+  else if (batchItems.value.length < 120)
+    batchItems.value.push({ contract: r, period: p })
+  else error.value = 'Chỉ chọn tối đa 120 kỳ mỗi lần.'
+}
+function selectAll(items: { contract: Contract; period: Period }[]) {
+  for (const x of items)
+    if (!batchHas(x.period.id)) choose(x.contract, x.period)
+}
+function selectMonth() {
+  selectAll(
+    filtered.value.flatMap((r) =>
+      r.month_period ? [{ contract: r, period: r.month_period }] : [],
+    ),
+  )
+}
+function selectDetail() {
+  if (detail.value)
+    selectAll(
+      detail.value.periods.map((period) => ({
+        contract: detail.value!.contract,
+        period,
+      })),
+    )
+}
+function toggleBatch() {
+  batchMode.value = !batchMode.value
+  batchItems.value = []
+}
+function prepareBatch() {
+  if (!batchItems.value.length || busy.value) return
+  batchDate.value = today()
+  batchNote.value = ''
+  batchRequest.value = crypto.randomUUID()
+  error.value = ''
+  batchOpen.value = true
+}
+function saveBatch() {
+  run(async () => {
+    const count = batchItems.value.length
+    await api.post(
+      root + '/payments/batch',
+      {
+        request_id: batchRequest.value,
+        paid_on: batchDate.value,
+        note: batchNote.value,
+        items: batchItems.value.map((x) => ({
+          contract_id: x.contract.id,
+          period_id: x.period.id,
+          version: x.contract.version,
+        })),
+      },
+      { signal },
+    )
+    batchOpen.value = batchMode.value = false
+    batchItems.value = []
+    await refresh()
+    notice.value = 'Đã ghi đóng ' + count + ' kỳ. Ví thu chi không thay đổi.'
+  })
+}
+const visibleNote = (s: string | null) =>
+  s
+    ?.replace(
+      'Nhập theo sheet người dùng cung cấp. Hạn ngày 21. Làm tròn VND nguyên, điều chỉnh kỳ cuối; giữ ô đã tích, chưa rõ ngày đóng.',
+      '',
+    )
+    .trim()
+const cardIcon = (s: string) =>
+  /điện thoại/i.test(s)
+    ? '📱'
+    : /xe/i.test(s)
+      ? '🛵'
+      : /điều hòa/i.test(s)
+        ? '❄️'
+        : '🛍️'
 const controller = new AbortController(),
   signal = controller.signal
 onUnmounted(() => controller.abort())
@@ -141,6 +230,8 @@ const planPreview = computed(() => {
 })
 const percentage = (r: Contract) => Math.floor((r.paid_count * 100) / r.terms)
 function disabled() {
+  batchOpen.value = batchMode.value = false
+  batchItems.value = []
   enabled.value = false
   rows.value = []
   detail.value = undefined
@@ -157,6 +248,7 @@ async function fetch() {
   }
   enabled.value = true
   rows.value = data.items
+  batchItems.value = []
   summary.value = data.summary
   shownMonth.value = data.month
 }
@@ -187,6 +279,8 @@ async function run(work: () => Promise<void>) {
       return
     }
     if (code === 403 || code === 404) {
+      batchOpen.value = false
+      batchItems.value = []
       rows.value = []
       detail.value = undefined
       open.value = detailOpen.value = false
@@ -402,20 +496,63 @@ load()
           /><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
         </div>
       </section>
-      <p>{{ filtered.length }} / {{ rows.length }} khoản phù hợp</p>
+      <div class="installments-list-heading">
+        <p>{{ filtered.length }} / {{ rows.length }} khoản phù hợp</p>
+        <div class="actions" v-if="space.role !== 'viewer'">
+          <v-btn
+            :disabled="busy"
+            variant="tonal"
+            color="primary"
+            @click="toggleBatch"
+            >{{ batchMode ? 'Kết thúc chọn nhiều' : 'Chọn nhiều kỳ' }}</v-btn
+          >
+          <v-btn v-if="batchMode" :disabled="busy" @click="selectMonth"
+            >Chọn tất cả kỳ tháng này</v-btn
+          >
+        </div>
+      </div>
+      <div v-if="batchMode" class="installment-batch-bar">
+        <div>
+          <strong
+            >Đã chọn {{ batchItems.length }} kỳ ·
+            {{ money(batchTotal) }}</strong
+          >
+          <p>Chọn các kỳ đã đóng đủ rồi xác nhận ngày đóng một lần.</p>
+        </div>
+        <v-btn
+          color="primary"
+          :disabled="busy || !batchItems.length"
+          @click="prepareBatch"
+          >Xác nhận các kỳ đã chọn</v-btn
+        >
+        <v-btn :disabled="busy" @click="batchItems = []">Bỏ chọn</v-btn>
+      </div>
       <p v-if="!busy && !filtered.length">
         Chưa có khoản phù hợp. Thêm khoản mua góp bằng thông tin hợp đồng bạn
         muốn theo dõi.
       </p>
       <div class="installments-grid">
-        <section class="installment-card" v-for="r in filtered" :key="r.id">
+        <section
+          class="installment-card"
+          :class="{ completed: r.state === 'completed', overdue: r.overdue }"
+          v-for="r in filtered"
+          :key="r.id"
+        >
           <div class="installment-card-top">
-            <h3>{{ r.name }}</h3>
+            <div class="installment-title">
+              <span class="installment-icon" aria-hidden="true">{{
+                cardIcon(r.name)
+              }}</span>
+              <h3>{{ r.name }}</h3>
+            </div>
             <span>{{ labels[r.state] }}</span>
           </div>
           <p v-if="r.provider">{{ r.provider }}</p>
           <p v-if="r.closed">🔒 Hồ sơ đã đóng</p>
-          <p>{{ r.paid_count }} / {{ r.terms }} kỳ đã ghi đóng</p>
+          <p class="installment-progress-label">
+            <span>{{ r.paid_count }} / {{ r.terms }} kỳ đã ghi đóng</span
+            ><strong>{{ percentage(r) }}%</strong>
+          </p>
           <v-progress-linear
             :model-value="percentage(r)"
             color="primary"
@@ -430,18 +567,31 @@ load()
               <span>Còn lại</span><strong>{{ money(r.remaining) }}</strong>
             </div>
           </div>
-          <p>
-            Gốc {{ money(r.principal) }} · Tổng theo hợp đồng
-            {{ money(r.total) }}
+          <p class="installment-contract-total">
+            Tổng hợp đồng {{ money(r.total)
+            }}<span v-if="r.principal !== r.total">
+              · Gốc {{ money(r.principal) }}</span
+            >
           </p>
           <div v-if="r.month_period" class="installment-month-period">
             <v-checkbox-btn
-              :model-value="!!r.month_period.payment_id"
-              :disabled="busy || !canWrite(r)"
-              :aria-label="
-                'Đã đóng kỳ ' + viDate(r.month_period.due_on) + ' · ' + r.name
+              :model-value="
+                !!r.month_period.payment_id || batchHas(r.month_period.id)
               "
-              @update:model-value="tick(r, r.month_period)"
+              :disabled="
+                busy ||
+                !canWrite(r) ||
+                (batchMode && !!r.month_period.payment_id)
+              "
+              :aria-label="
+                (batchMode ? 'Chọn kỳ ' : 'Đã đóng kỳ ') +
+                viDate(r.month_period.due_on) +
+                ' · ' +
+                r.name
+              "
+              @update:model-value="
+                batchMode ? choose(r, r.month_period) : tick(r, r.month_period)
+              "
             />
             <div>
               <strong
@@ -470,7 +620,9 @@ load()
                 : '📅 Kỳ chưa đóng gần nhất'
             }}: {{ viDate(r.next_due_on) }} · {{ money(r.next_amount!) }}
           </p>
-          <p v-if="r.note">{{ r.note }}</p>
+          <p v-if="visibleNote(r.note)" class="installment-user-note">
+            {{ visibleNote(r.note) }}
+          </p>
           <div class="actions">
             <v-btn :disabled="busy" @click="show(r)">Lịch các kỳ</v-btn
             ><v-btn
@@ -488,16 +640,19 @@ load()
               >Xóa khoản góp</v-btn
             >
           </div>
-          <RecordLifecycle
-            v-if="space.role === 'owner'"
-            :root="root"
-            :id="r.id"
-            :version="r.version"
-            :name="r.name"
-            :closed="r.closed"
-            :disabled="busy"
-            @refresh="load()"
-          />
+          <details v-if="space.role === 'owner'" class="installment-management">
+            <summary>Quản lý hồ sơ</summary>
+            <RecordLifecycle
+              v-if="space.role === 'owner'"
+              :root="root"
+              :id="r.id"
+              :version="r.version"
+              :name="r.name"
+              :closed="r.closed"
+              :disabled="busy"
+              @refresh="load()"
+            />
+          </details>
         </section>
       </div>
     </template>
@@ -516,6 +671,26 @@ load()
         <p>
           Tích kỳ nào đã đóng đủ. Bỏ tích sẽ giữ dấu điều chỉnh trong lịch sử.
         </p>
+        <div v-if="canWrite(detail.contract)" class="actions">
+          <v-btn :disabled="busy" @click="toggleBatch">{{
+            batchMode ? 'Kết thúc chọn nhiều' : 'Chọn nhiều kỳ trong lịch'
+          }}</v-btn>
+          <v-btn v-if="batchMode" :disabled="busy" @click="selectDetail"
+            >Chọn tất cả kỳ chưa đóng</v-btn
+          >
+        </div>
+        <div v-if="batchMode" class="installment-batch-bar">
+          <strong
+            >Đã chọn {{ batchItems.length }} kỳ ·
+            {{ money(batchTotal) }}</strong
+          >
+          <v-btn
+            color="primary"
+            :disabled="busy || !batchItems.length"
+            @click="prepareBatch"
+            >Xác nhận các kỳ đã chọn</v-btn
+          >
+        </div>
         <div class="installment-timeline">
           <div
             v-for="p in detail.periods"
@@ -523,12 +698,23 @@ load()
             class="installment-period-row"
           >
             <v-checkbox-btn
-              :model-value="!!p.payment_id"
-              :disabled="busy || !canWrite(detail.contract)"
-              :aria-label="
-                'Đã đóng kỳ ' + viDate(p.due_on) + ' · ' + detail.contract.name
+              :model-value="!!p.payment_id || batchHas(p.id)"
+              :disabled="
+                busy ||
+                !canWrite(detail.contract) ||
+                (batchMode && !!p.payment_id)
               "
-              @update:model-value="tick(detail.contract, p)"
+              :aria-label="
+                (batchMode ? 'Chọn kỳ ' : 'Đã đóng kỳ ') +
+                viDate(p.due_on) +
+                ' · ' +
+                detail.contract.name
+              "
+              @update:model-value="
+                batchMode
+                  ? choose(detail.contract, p)
+                  : tick(detail.contract, p)
+              "
             />
             <div>
               <strong>Kỳ {{ p.sequence }} · {{ viDate(p.due_on) }}</strong>
@@ -580,6 +766,57 @@ load()
         </div>
       </section></v-dialog
     >
+    <v-dialog
+      v-model="batchOpen"
+      class="installment-dialog"
+      attach=".v-application"
+      :persistent="busy"
+      aria-label="Ghi đóng nhiều kỳ"
+    >
+      <section>
+        <h2>Ghi đóng nhiều kỳ</h2>
+        <p>
+          Kiểm tra các kỳ và ngày thực đóng trước khi lưu. Nếu các kỳ đóng khác
+          ngày, hãy chia thành từng nhóm.
+        </p>
+        <div class="installment-batch-review">
+          <div v-for="x in batchItems" :key="x.period.id">
+            <div>
+              <strong>{{ x.contract.name }}</strong>
+              <p>
+                Kỳ {{ x.period.sequence }} · Hạn {{ viDate(x.period.due_on) }}
+              </p>
+            </div>
+            <strong>{{ money(x.period.amount) }}</strong>
+          </div>
+        </div>
+        <p class="installment-paid-amount">Tổng {{ money(batchTotal) }}</p>
+        <form @submit.prevent="saveBatch">
+          <fieldset :disabled="busy">
+            <DateField
+              v-model="batchDate"
+              label="Ngày đóng các kỳ đã chọn"
+              :latest="now"
+            />
+            <v-textarea
+              v-model.trim="batchNote"
+              label="Ghi chú đóng nhiều kỳ"
+              maxlength="240"
+              rows="2"
+            />
+            <v-alert v-if="error" type="error">{{ error }}</v-alert>
+            <div class="actions">
+              <v-btn
+                color="primary"
+                type="submit"
+                :disabled="!batchItems.length"
+                >Ghi đóng tất cả</v-btn
+              ><v-btn @click="batchOpen = false">Hủy</v-btn>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+    </v-dialog>
     <v-dialog
       v-model="open"
       class="installment-dialog"
@@ -931,6 +1168,171 @@ load()
   .installment-period-row > strong {
     flex-basis: calc(100% - 56px);
     margin-left: 56px;
+  }
+}
+
+.installments-module .installment-card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  border-top: 3px solid var(--accent);
+}
+.installments-module .installment-card.completed {
+  border-top-color: var(--muted);
+}
+.installment-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.installment-title h3 {
+  font-size: 18px;
+  line-height: 1.5;
+  margin: 0;
+}
+.installment-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: var(--soft);
+  border-radius: 8px;
+  font-size: 24px;
+}
+.installment-card-top {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.installment-card-top > span {
+  white-space: nowrap;
+}
+.installment-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.installment-money {
+  padding: 16px 0;
+  margin: 4px 0;
+}
+.installment-money span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.installment-money strong {
+  font-size: clamp(19px, 1.4vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
+.installments-module .installment-contract-total {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+.installment-month-period {
+  border: 1px solid transparent;
+  padding: 12px 8px;
+}
+.installment-month-period p {
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+.installment-card.overdue .installment-month-period {
+  border-color: var(--accent);
+}
+.installments-module .installment-no-period {
+  padding: 14px;
+  background: var(--soft);
+  border-radius: 6px;
+}
+.installment-user-note {
+  font-size: 13px;
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+}
+.installment-card > .actions {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.installment-management {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.installment-management summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.installments-list-heading,
+.installment-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.installment-batch-bar {
+  background: var(--soft);
+  padding: 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+.installment-batch-bar p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.installment-batch-review {
+  max-height: 36dvh;
+  overflow: auto;
+  margin: 16px 0;
+}
+.installment-batch-review > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.installment-batch-review p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+@media (max-width: 599px) {
+  .installments-summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .installments-summary section {
+    padding: 14px;
+    gap: 8px;
+  }
+  .installments-summary strong {
+    font-size: 19px;
+  }
+  .installments-summary small {
+    font-size: 11px;
+  }
+  .installments-hero {
+    gap: 12px;
+  }
+  .installments-hero > span {
+    font-size: 32px;
+  }
+  .installments-module .installment-card {
+    padding: 18px;
+  }
+  .installment-batch-review > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
   }
 }
 </style>
