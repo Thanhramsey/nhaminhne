@@ -2,6 +2,18 @@
 import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import axios from 'axios'
 import {
+  VDialog,
+  VCard,
+  VCardTitle,
+  VCardText,
+  VCardActions,
+  VAvatar,
+  VChip,
+  VProgressLinear,
+  VForm,
+  VSpacer,
+} from 'vuetify/components'
+import {
   mdiAccountPlus,
   mdiAccountGroup,
   mdiShieldAccount,
@@ -141,6 +153,12 @@ function create() {
     await account.load()
   }, 'Đã tạo tài khoản. Người nhận cần đổi mật khẩu ban đầu khi đăng nhập.')
 }
+function openAssignment(member: Member) {
+  target.value = member
+  assignment.household_id = null
+  assignment.role = 'member'
+  error.value = ''
+}
 function assign() {
   if (!target.value) return
   const user = target.value.id
@@ -252,12 +270,7 @@ onMounted(() => run(load))
                   (h) => !m.households.some((x) => x.household_id === h.id),
                 )
               "
-              @click="
-                target = m
-                assignment.household_id = null
-                assignment.role = 'member'
-                error = ''
-              "
+              @click="openAssignment(m)"
               >Gán vào hộ</v-btn
             >
             <v-btn

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, shallowRef } from 'vue'
 import { useHealth } from '../health'
+import InstallPrompt from './InstallPrompt.vue'
 const health = useHealth()
 const offline = ref(!navigator.onLine)
 const waiting = shallowRef<ServiceWorker>()
@@ -56,6 +57,9 @@ onUnmounted(() => {
 })
 </script>
 <template>
+  <InstallPrompt
+    :suspended="offline || health.unavailable || !!waiting || failed"
+  />
   <div
     class="pwa-status"
     role="status"

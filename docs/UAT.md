@@ -123,3 +123,9 @@ Dữ liệu giả: tạo Ô tô biển 00a-000.01, lưu và xem 00A-00001, sửa
 
 ## Admin tài khoản đại gia đình — chưa chạy UI ở lần bổ sung này
 Dùng dữ liệu giả: chọn đại gia đình → Thành viên & tài khoản; owner cấp/thu hồi admin member; viewer không được cấp; chủ hộ bật/dừng cho phép thêm người. Admin tạo mới kèm hộ hoặc hộ mới, gán thành viên có sẵn cùng family; thử nhóm/hộ ngoài scope, tự gán, email trùng và membership có sẵn. Xác minh tài khoản mới phải đổi mật khẩu và đăng xuất được, admin không đọc sổ riêng. Mở/chọn VSelect trong hai dialog 960px ở desktop/mobile, thử dark mode. Người dùng yêu cầu bỏ test BE/FE, chưa thực hiện Playwright hoặc kiểm thiết bị cho phần này.
+
+## Lời mời cài PWA — chờ thiết bị thật
+- Dùng bản build/preview trong secure context: khi Chrome/Edge phát beforeinstallprompt, thẻ hiện Cài ứng dụng; bấm mới mở hộp cài native, từ chối không lặp ngay. Không giả lập event rồi tuyên bố đã cài native.
+- Để sau và hủy hộp native: tải lại vẫn ẩn trong7ngày; localStorage bị chặn không gây crash (chỉ hoãn phiên). Cài xong có appinstalled hoặc mở standalone thì ẩn.
+- Safari iPhone/iPad hiện Hướng dẫn cài, kiểm menu Chia sẻ/Thêm vào Màn hình chính, dialog đóng được bằng bàn phím/nút. Kiểm bố cục360px, safe area, dark mode và không đè bottom nav.
+- Offline/lỗi máy chủ/cập nhật SW ưu tiên PwaStatus, không tự reload hay làm mất form. Không tự xin quyền Notification. Dev hoặc HTTP LAN không hứa có nút cài. Các ca native/thiết bị này chưa chạy ở lần thay đổi hiện tại theo yêu cầu bỏ test BE/FE.

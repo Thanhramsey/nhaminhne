@@ -164,3 +164,6 @@ Giữ DB/env, chạy migration 000029 và build frontend. Hộ → Xe cộ → T
 
 ## Tạo tài khoản cho người thân
 Chọn đại gia đình → **Thành viên & tài khoản** → **Thêm tài khoản**. Chủ đại gia đình có quyền admin và có thể cấp thêm admin cho member. Tạo tài khoản rồi chọn hộ đã được chủ hộ cho phép, hoặc tạo hộ mới cùng tài khoản đầu tiên. Tài khoản mới phải đổi mật khẩu ban đầu khi đăng nhập; tài khoản cũ dùng mã mời, không ghi đè mật khẩu. Hướng dẫn và giới hạn ở [Quản trị tài khoản](docs/FAMILY_ACCOUNTS.md). Cập nhật bằng migration 000030, giữ DB cũ, không seed.
+
+## Lời mời cài ứng dụng
+Bản build PWA có thẻ **Cài ứng dụng** khi trình duyệt phát beforeinstallprompt. Bấm sẽ mở xác nhận cài của trình duyệt, không cài âm thầm. iPhone/iPad hiện **Hướng dẫn cài** bằng Safari → Chia sẻ → Thêm vào Màn hình chính. **Để sau** hoãn 7 ngày trên trình duyệt; mở ở chế độ app không hiện lời mời. Chỉ chạy ở bản build trong secure context (HTTPS hoặc localhost), không hiện trên Vite dev. Trình duyệt quyết định điều kiện/thời điểm có thể cài; web không bảo đảm hiện nút ngay lần đầu. Thẻ tạm ẩn khi offline/lỗi máy chủ/có cập nhật để ưu tiên trạng thái hệ thống. Không xin quyền Notification và không gửi Push. Cơ chế theo [MDN](https://developer.mozilla.org/en-US/docs/Web/API/BeforeInstallPromptEvent).
