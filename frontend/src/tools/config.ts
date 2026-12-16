@@ -57,6 +57,8 @@ export type RecordItem = {
     nickname: string | null
     avatar_url: string | null
   } | null
+  vehicle_type?: 'car' | 'motorcycle' | 'electric_motorcycle' | null
+  license_plate?: string | null
   event_id: number | null
 }
 export type Edge = {

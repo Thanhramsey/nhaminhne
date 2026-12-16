@@ -158,3 +158,6 @@ Tử vi 2026 có liên kết bài tham khảo theo từng con giáp tại nguồ
 
 ## Bố mẹ cùng xem Bé nhà mình
 Migration 000027 rồi build frontend. Người tạo mở Sửa hồ sơ bé → Ai được xem hồ sơ bé? → chọn hộ. Thành viên chọn Hộ gia đình → Bé nhà mình để xem; chỉ người tạo sửa/xóa. Hồ sơ cũ mặc định vẫn riêng; chọn Chỉ mình tôi để thu hồi. Xem docs/CHILDREN.md.
+
+## Loại xe và biển số riêng
+Giữ DB/env, chạy migration 000029 và build frontend. Hộ → Xe cộ → Thêm/Sửa: chọn loại xe và nhập biển số nếu có. Các hồ sơ cũ giữ nguyên, không tự phân tích tên. Xem docs/VEHICLES.md. Bé nhà mình có lựa chọn Chỉ xem/Cùng cập nhật cho từng thành viên trong Sửa hồ sơ; chỉ người tạo quản lý quyền.

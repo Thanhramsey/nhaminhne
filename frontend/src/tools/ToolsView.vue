@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FamilyTree from './FamilyTree.vue'
+import { vehicleTypes, plateLabel, vehicleIcon } from './vehicles'
 import { VDialog } from 'vuetify/components'
 import { ref, computed, onUnmounted } from 'vue'
 const props = defineProps<{ initialModule?: Module }>()
@@ -136,6 +137,11 @@ async function show(key: number) {
   id.value = key
   linkedUser.value = detail.value.record.linked_user_id ?? null
   odo.value = String(detail.value.record.details.odo ?? 0)
+  if (
+    detail.value.record.vehicle_type === 'electric_motorcycle' &&
+    kind.value === 'fuel'
+  )
+    kind.value = 'maintenance'
 }
 function linkAccount() {
   run(async () => {
@@ -159,7 +165,11 @@ function switchModule(m: Module) {
   kind.value = m === 'bills' ? 'payment' : 'fuel'
   load()
 }
+const vehicleType = ref<RecordItem['vehicle_type']>(null),
+  licensePlate = ref('')
 function edit(row?: RecordItem) {
+  vehicleType.value = row?.vehicle_type ?? null
+  licensePlate.value = row?.license_plate ?? ''
   if (busy.value) return
   editingId.value = row?.id
   name.value = row?.name ?? ''
@@ -181,6 +191,12 @@ async function save() {
       reminders: extra.value,
       name: name.value,
       details: values.value,
+      ...(module.value === 'vehicles'
+        ? {
+            vehicle_type: vehicleType.value,
+            license_plate: licensePlate.value.trim() || null,
+          }
+        : {}),
       version: detail.value?.record.version,
       reminder: remind.value
         ? {
@@ -371,6 +387,21 @@ load()
               maxlength="100"
               :label="module === 'people' ? 'Họ tên' : 'Tên'"
             />
+            <template v-if="module === 'vehicles'">
+              <v-select
+                v-model="vehicleType"
+                label="Loại xe"
+                :items="vehicleTypes"
+              />
+              <v-text-field
+                v-model.trim="licensePlate"
+                label="Biển số xe"
+                maxlength="20"
+                autocomplete="off"
+                hint="Có thể nhập dấu cách, chấm hoặc gạch ngang; bỏ trống nếu chưa có."
+                persistent-hint
+              />
+            </template>
             <template v-for="(label, key) in fields[module]" :key="key">
               <template v-if="dates.includes(key)">
                 <label
@@ -499,12 +530,19 @@ load()
               module === 'people'
                 ? '👤'
                 : module === 'vehicles'
-                  ? '🚗'
+                  ? vehicleIcon(row.vehicle_type)
                   : module === 'assets'
                     ? '🏡'
                     : '🧾'
             }}
             {{ row.name }}
+            <small v-if="module === 'vehicles'"
+              >{{
+                vehicleTypes.find((t) => t.value === row.vehicle_type)?.title ??
+                'Chưa phân loại'
+              }}
+              · {{ plateLabel(row.license_plate, row.vehicle_type) }}</small
+            >
           </button>
         </div>
         <template v-if="module === 'people'">
@@ -602,6 +640,17 @@ load()
           </p>
           <v-btn type="submit" :disabled="busy">Lưu liên kết tài khoản</v-btn>
         </form>
+        <p v-if="module === 'vehicles'" class="vehicle-metadata">
+          {{ vehicleIcon(detail.record.vehicle_type) }}
+          {{
+            vehicleTypes.find((t) => t.value === detail?.record.vehicle_type)
+              ?.title ?? 'Chưa phân loại'
+          }}
+          · Biển số:
+          {{
+            plateLabel(detail.record.license_plate, detail.record.vehicle_type)
+          }}
+        </p>
         <p v-for="(value, key) in detail.record.details" :key="key">
           {{ key === 'note' ? 'Ghi chú' : fields[module][key] }} ·
           {{ dates.includes(key) ? viDate(String(value)) : value }}
@@ -661,7 +710,12 @@ load()
             · {{ detail.record.details.next_km }} km
           </p>
           <h3>Lịch sử</h3>
-          <p v-if="module === 'vehicles'">
+          <p
+            v-if="
+              module === 'vehicles' &&
+              detail.record.vehicle_type !== 'electric_motorcycle'
+            "
+          >
             {{
               detail.consumption === null
                 ? 'Cần hai lần đổ đầy và số km tăng để tính tiêu hao.'
@@ -725,7 +779,15 @@ load()
                     label="Loại nhật ký"
                     :items="
                       Object.entries(logKinds)
-                        .filter(([k]) => k !== 'payment')
+                        .filter(
+                          ([k]) =>
+                            k !== 'payment' &&
+                            !(
+                              k === 'fuel' &&
+                              detail?.record.vehicle_type ===
+                                'electric_motorcycle'
+                            ),
+                        )
                         .map(([value, title]) => ({ value, title }))
                     "
                   />

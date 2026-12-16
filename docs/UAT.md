@@ -117,3 +117,6 @@ Bé giả mặc định riêng, tài khoản khác không xem dù cùng hộ. T�
 
 ## Cùng cập nhật bé
 Dữ liệu giả A tạo hồ sơ/share hộ, B ban đầu chỉ đọc. A chọn Cùng cập nhật cho B, B thêm/sửa/xóa nhật ký được nhưng không sửa/xóa profile hoặc đổi quyền. A nhìn thấy mục B tạo; hai bên dùng version profile, bản cũ 409. A đổi B về Chỉ xem: B còn đọc nhưng không ghi; bỏ share thì B mất đọc. Viewer hộ không được cấp cập nhật; downgrade viewer chặn ghi, rời hộ xóa grant. Đổi hộ không mang editor cũ sang hộ mới. Kiểm VSelect trong dialog trên mobile/desktop.
+
+## Hồ sơ xe có loại/biển số
+Dữ liệu giả: tạo Ô tô biển 00a-000.01, lưu và xem 00A-00001, sửa lại không bị báo trùng với chính hồ sơ. Tạo biển cùng hộ khác cách chấm/gạch phải409, hộ khác độc lập. Để trống biển cho xe điện, xem Chưa có biển số, loại đúng. Xe điện không có lựa chọn Đổ xăng hoặc L/100km; ghi bảo dưỡng/sửa chữa được. Viewer chỉ đọc, member không đổi xe người khác. Sửa tên không gửi metadata bằng client cũ giữ cột cũ; NULL mới xóa. DateField/VSelect trong dialog và kiểm mobile/desktop, giữ dữ liệu nhắc/nhật ký.

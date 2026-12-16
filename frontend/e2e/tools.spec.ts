@@ -61,8 +61,13 @@ test('Sổ gia đình • bảo hành, xe, khoản định kỳ và gia phả', 
     await select('Phân hệ', 'Xe cộ')
     await button('Thêm mới').click()
     await page.getByLabel('Tên', { exact: true }).fill('Xe demo')
+    await select('Loại xe', 'Ô tô')
+    await page.getByLabel('Biển số xe', { exact: true }).fill('00a-000.01')
     await page.getByLabel('Số km hiện tại', { exact: true }).fill('100')
     await button('Lưu hồ sơ').click()
+    await expect(page.locator('.vehicle-metadata')).toContainText(
+      'Ô tô · Biển số: 00A-00001',
+    )
     await button('Ghi nhật ký xe').click()
     await page.getByLabel('Chi phí').fill('100000')
     await page.getByLabel('Số lít', { exact: true }).fill('10')
@@ -80,6 +85,25 @@ test('Sổ gia đình • bảo hành, xe, khoản định kỳ và gia phả', 
       path: info.outputPath('vehicle.png'),
       fullPage: true,
     })
+    await button('Thêm mới').click()
+    await page.getByLabel('Tên', { exact: true }).fill('Xe điện demo')
+    await select('Loại xe', 'Xe máy điện')
+    await button('Lưu hồ sơ').click()
+    await expect(page.locator('.vehicle-metadata')).toContainText('Xe máy điện')
+    await expect(page.locator('.vehicle-metadata')).toContainText(
+      'Chưa có biển số',
+    )
+    await button('Ghi nhật ký xe').click()
+    await expect(page.getByLabel('Số lít', { exact: true })).toHaveCount(0)
+    await page.locator('.v-select').filter({ hasText: 'Loại nhật ký' }).click()
+    await expect(
+      page.getByRole('option', { name: 'Đổ xăng', exact: true }),
+    ).toHaveCount(0)
+    await page.getByRole('option', { name: 'Bảo dưỡng', exact: true }).click()
+    await page.getByLabel('Chi phí', { exact: false }).fill('10000')
+    await page.getByLabel('Số km', { exact: true }).fill('0')
+    await button('Lưu nhật ký').click()
+    await expect(page.locator('.tool-grid article')).toHaveCount(1)
     await select('Phân hệ', 'Khoản định kỳ')
     await button('Thêm mới').click()
     await page.getByLabel('Tên', { exact: true }).fill('Internet demo')

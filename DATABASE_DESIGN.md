@@ -223,3 +223,6 @@ Người tạo quản lý, member/viewer khác chỉ đọc theo membership hi�
 
 ## Quyền cùng ghi nhật ký bé · migration 000028
 child_editors(child_id,user_id,household_id,timestamps), PK child/user; FK child/hộ → share child/hộ (unique mới), FK user/hộ → household_members(user_id,household_id), cả hai cascade delete. Người tạo giữ chủ sở hữu; grants chỉ tăng quyền ghi child_records, không quyền quản lý profile. Quyền luôn bị chặn bởi role viewer hiện tại. Grant rời hộ/thu hồi share không sống lại khi tham gia lại. child_audits thêm actor_user_id FK nullable; owner_user_id tiếp tục chủ hồ sơ. Version profile dùng chung để serialize cả hai phụ huynh.
+
+## Metadata xe · 000029
+Thêm tool_records.vehicle_type nullable enum car/motorcycle/electric_motorcycle và license_plate nullable varchar20, lưu dạng uppercase không dấu phân cách. Unique(household_id,license_plate) chống trùng trong hộ, không global, cho nhiều NULL. CHECK MySQL module vehicles hoặc cả hai cột NULL; ứng dụng kiểm tương tự trên SQLite. Không backfill bằng phân tích tên. Dữ liệu khác/ID/nhật ký/nhắc giữ nguyên, version tăng khi cập nhật. down từ chối nếu còn metadata để không xóa mất thông tin.

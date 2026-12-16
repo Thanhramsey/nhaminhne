@@ -81,4 +81,44 @@ class ToolsTest extends TestCase
         $this->getJson('/api/v1/tools/personal/1/bills/2')->assertJsonCount(1, 'logs');
         $this->assertDatabaseCount('transactions', 0);
     }
+
+    public function test_vehicle_metadata_normalization_uniqueness_role_and_tenant(): void
+    {
+        $u = '/api/v1/tools/household/1/vehicles';
+        $body = ['name' => 'Xe giả', 'details' => [], 'vehicle_type' => 'car', 'license_plate' => '00a-000.01'];
+        $this->postJson($u, $body)->assertCreated();
+        $this->getJson($u.'/1')->assertJsonPath('record.license_plate', '00A00001')->assertJsonPath('record.vehicle_type', 'car');
+        $this->postJson($u, ['license_plate' => '00A 00001'] + $body)->assertConflict();
+        $this->postJson($u, ['license_plate' => '<bad>'] + $body)->assertUnprocessable();
+        $this->postJson($u, ['vehicle_type' => 'spaceship', 'license_plate' => null] + $body)->assertUnprocessable();
+        $this->postJson('/api/v1/tools/household/1/assets', $body)->assertUnprocessable();
+        $this->putJson($u.'/1', ['version' => 1, 'name' => 'Tên mới', 'details' => []])->assertNoContent();
+        $this->getJson($u.'/1')->assertJsonPath('record.license_plate', '00A00001');
+        $this->putJson($u.'/1', ['version' => 2] + $body)->assertNoContent();
+        $this->login(2);
+        $this->putJson($u.'/1', ['version' => 3] + $body)->assertForbidden();
+        $this->postJson('/api/v1/tools/household/2/vehicles', $body)->assertCreated();
+        $this->login(1);
+        $this->getJson('/api/v1/tools/household/2/vehicles/2')->assertNotFound();
+        $this->putJson($u.'/1', ['version' => 3, 'license_plate' => null] + $body)->assertNoContent();
+        $this->getJson($u.'/1')->assertJsonPath('record.license_plate', null);
+    }
+
+    public function test_electric_motorcycle_has_no_new_fuel_log_and_preserves_regular_maintenance(): void
+    {
+        $u = '/api/v1/tools/household/1/vehicles';
+        $this->postJson($u, ['name' => 'Xe điện giả', 'details' => [], 'vehicle_type' => 'electric_motorcycle', 'license_plate' => null])->assertCreated();
+        $log = ['day' => '2026-01-01', 'kind' => 'fuel', 'amount' => 1000, 'odo' => 0, 'millilitres' => 1000, 'request_id' => (string) Str::uuid()];
+        $this->postJson($u.'/1/logs', $log)->assertUnprocessable();
+        $this->postJson($u.'/1/logs', ['kind' => 'maintenance'] + $log)->assertNoContent();
+        $this->getJson($u.'/1')->assertJsonCount(1, 'logs')->assertJsonPath('record.vehicle_type', 'electric_motorcycle');
+        $migration = require database_path('migrations/2026_12_16_000029_add_vehicle_metadata.php');
+        try {
+            $migration->down();
+            $this->fail('Metadata must not be dropped');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('metadata', $e->getMessage());
+        }
+        $this->assertDatabaseHas('tool_records', ['id' => 1, 'vehicle_type' => 'electric_motorcycle']);
+    }
 }

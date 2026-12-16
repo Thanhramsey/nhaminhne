@@ -125,6 +125,7 @@ final class ToolController
                         break;
                     case 'tools.log':
                         abort_unless(in_array($module, ['vehicles', 'bills'], true), 404);
+                        abort_if($module === 'vehicles' && $row->vehicle_type === 'electric_motorcycle' && $r->input('kind') === 'fuel', 422, 'Xe máy điện không ghi đổ xăng.');
                         $data = $r->validate(['day' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.now('Asia/Ho_Chi_Minh')->toDateString(), 'kind' => $module === 'bills' ? 'required|in:payment' : 'required|in:fuel,repair,maintenance', 'amount' => 'required|integer|min:0|max:999999999999', 'odo' => $module === 'vehicles' ? 'required|integer|min:0|max:10000000' : 'nullable', 'millilitres' => 'nullable|required_if:kind,fuel|integer|min:1|max:1000000', 'full' => 'sometimes|boolean', 'note' => 'nullable|string|max:240', 'request_id' => 'required|uuid']);
                         abort_if(DB::table('tool_logs')->where('request_id', $data['request_id'])->exists(), 409);
                         if ($module === 'vehicles') {

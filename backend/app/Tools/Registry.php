@@ -70,7 +70,27 @@ final class Registry
             }
         }
 
-        return ['name' => $data['name'], 'details' => json_encode($details, JSON_THROW_ON_ERROR)];
+        $fields = ['name' => $data['name'], 'details' => json_encode($details, JSON_THROW_ON_ERROR)];
+        if ($this->module !== 'vehicles') {
+            abort_if($r->filled('vehicle_type') || $r->filled('license_plate'), 422);
+        } else {
+            $vehicle = $r->validate(['vehicle_type' => 'sometimes|nullable|in:car,motorcycle,electric_motorcycle', 'license_plate' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:/\A[0-9A-Za-z .-]+\z/']]);
+            if (array_key_exists('license_plate', $vehicle)) {
+                $plate = $vehicle['license_plate'] === null ? null : strtoupper(preg_replace('/[ .-]/', '', $vehicle['license_plate']));
+                abort_if($plate !== null && (strlen($plate) < 3 || strlen($plate) > 20), 422);
+                if ($plate !== null) {
+                    $existing = $this->rows()->where('license_plate', $plate);
+                    if ($r->route('id')) {
+                        $existing->where('id', '!=', (int) $r->route('id'));
+                    }
+                    abort_if($existing->exists(), 409, 'Biển số đã có trong hộ này.');
+                }
+                $vehicle['license_plate'] = $plate;
+            }
+            $fields += $vehicle;
+        }
+
+        return $fields;
     }
 
     public function reminder(Request $r, object $row): void

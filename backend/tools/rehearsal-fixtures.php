@@ -30,9 +30,11 @@ final class RehearsalFixtures
         imagedestroy($image);
         DB::table('tool_records')->insert(['module' => 'people', 'family_group_id' => 1, 'created_by' => 1, 'linked_user_id' => 1, 'name' => 'DEMO person', 'details' => '{}'] + $time);
         DB::table('profile_family_shares')->insert(['family_group_id' => 1, 'user_id' => 1, 'show_birth' => false, 'show_gender' => false, 'show_nickname' => true, 'show_avatar' => false] + $time);
+        $vehicle = DB::table('tool_records')->insertGetId(['module' => 'vehicles', 'household_id' => 1, 'created_by' => 1, 'name' => 'DEMO vehicle', 'vehicle_type' => 'car', 'license_plate' => '00A00001', 'details' => '{}'] + $time);
         $child = DB::table('child_profiles')->insertGetId(['owner_user_id' => 1, 'name' => 'DEMO child A', 'birth_on' => '2025-01-01', 'version' => 2] + $time);
         $hidden = DB::table('child_profiles')->insertGetId(['owner_user_id' => 3, 'name' => 'DEMO private child C', 'birth_on' => '2025-01-01'] + $time);
         DB::table('child_household_shares')->insert(['child_id' => $child, 'owner_user_id' => 1, 'household_id' => 1] + $time);
+        DB::table('child_editors')->insert(['child_id' => $child, 'user_id' => 2, 'household_id' => 1] + $time);
         DB::table('child_records')->insert(['child_id' => $child, 'kind' => 'growth', 'status' => 'done', 'recorded_on' => '2025-01-02', 'title' => 'DEMO entry', 'height_cm' => '51.0'] + $time);
         $contract = DB::table('installment_contracts')->insertGetId(['book_id' => $book, 'created_by' => 1, 'name' => 'DEMO installment', 'principal' => 1000000, 'total' => 1000000, 'terms' => 3, 'first_due_on' => '2026-01-31', 'version' => 2] + $time);
         $periods = [];
@@ -41,7 +43,7 @@ final class RehearsalFixtures
         }
         DB::table('installment_payments')->insert(['book_id' => $book, 'contract_id' => $contract, 'period_id' => $periods[0], 'created_by' => 1, 'amount' => 333333, 'paid_on' => null, 'request_id' => (string) Str::uuid()] + $time);
 
-        return compact('child', 'hidden', 'contract', 'periods') + ['avatar_path' => $user->avatar_path, 'avatar_sha256' => hash_file('sha256', $private.'/'.$user->avatar_path)];
+        return compact('child', 'hidden', 'contract', 'periods', 'vehicle') + ['avatar_path' => $user->avatar_path, 'avatar_sha256' => hash_file('sha256', $private.'/'.$user->avatar_path)];
     }
 
     private static function login(Client $client, string $email, #[SensitiveParameter] string $password): void
@@ -80,9 +82,17 @@ final class RehearsalFixtures
         if (($child['child']['can_manage'] ?? null) !== false || count($child['items'] ?? []) !== 1 || $b->get('/api/v1/children/'.$ids['hidden'].'/records')->getStatusCode() !== 404) {
             throw new RuntimeException('restored child access');
         }
-        $update = ['name' => 'DEMO child A', 'birth_on' => '2025-01-01', 'shared_household_id' => null, 'version' => 2];
+        if (($child['child']['can_edit_records'] ?? null) !== true || self::write($b, 'POST', $childUrl.'/records', ['version' => 2, 'kind' => 'milestone', 'status' => 'done', 'recorded_on' => '2025-01-03', 'title' => 'DEMO co-parent entry']) !== 204) {
+            throw new RuntimeException('restored child editor');
+        }
+        $update = ['name' => 'DEMO child A', 'birth_on' => '2025-01-01', 'shared_household_id' => null, 'version' => 3];
         if (self::write($b, 'PUT', $childUrl, $update) !== 403 || self::write($a, 'PUT', $childUrl, $update) !== 204 || $b->get($childUrl.'/records')->getStatusCode() !== 404) {
             throw new RuntimeException('restored child revoke');
+        }
+        $vehicleUrl = '/api/v1/tools/household/1/vehicles/'.$ids['vehicle'];
+        $vehicle = json_decode((string) $a->get($vehicleUrl)->getBody(), true);
+        if (($vehicle['record']['vehicle_type'] ?? null) !== 'car' || ($vehicle['record']['license_plate'] ?? null) !== '00A00001' || self::write($b, 'PUT', $vehicleUrl, ['version' => 1, 'name' => 'DEMO vehicle', 'details' => [], 'license_plate' => null]) !== 403) {
+            throw new RuntimeException('restored vehicle metadata');
         }
         $root = '/api/v1/installments/personal/1';
         $state = json_decode((string) $a->get($root.'?month=2026-01')->getBody(), true);
@@ -98,6 +108,6 @@ final class RehearsalFixtures
             throw new RuntimeException('restored installment totals');
         }
 
-        return ['encrypted_profile' => true, 'avatar_file_and_privacy' => true, 'profile_consent' => true, 'child_sharing_and_revoke' => true, 'installment_undated_history' => true, 'installment_batch_and_retry' => true];
+        return ['encrypted_profile' => true, 'avatar_file_and_privacy' => true, 'profile_consent' => true, 'child_sharing_and_revoke' => true, 'child_editor_after_restore' => true, 'vehicle_metadata_and_scope' => true, 'installment_undated_history' => true, 'installment_batch_and_retry' => true];
     }
 }

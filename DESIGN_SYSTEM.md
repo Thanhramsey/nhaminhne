@@ -98,3 +98,6 @@ VSelect trong dialog hồ sơ: Chỉ mình tôi hoặc tên hộ, ghi rõ chia s
 
 ## Cùng ghi nhật ký bé
 Trong dialog hồ sơ hiển thị tên thành viên và VSelect Chỉ xem/Cùng cập nhật, editor của viewer bị disabled. Nhãn Cùng cập nhật trên thẻ và chi tiết, tách nút nhật ký theo can_edit_records khỏi sửa/xóa hồ sơ theo can_manage. Giữ dialog 960px, DateField và Be Vietnam Pro.
+
+## Metadata xe
+Dialog xe có VSelect Loại xe và ô Biển số riêng, không bắt buộc. Thẻ và chi tiết hiện icon/type/biển số, giữ font và theme. Xe điện không hiện trường xăng và L/100km, không tự thay các nhóm lịch sử cũ.
