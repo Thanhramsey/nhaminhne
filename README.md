@@ -161,3 +161,6 @@ Migration 000027 rồi build frontend. Người tạo mở Sửa hồ sơ bé �
 
 ## Loại xe và biển số riêng
 Giữ DB/env, chạy migration 000029 và build frontend. Hộ → Xe cộ → Thêm/Sửa: chọn loại xe và nhập biển số nếu có. Các hồ sơ cũ giữ nguyên, không tự phân tích tên. Xem docs/VEHICLES.md. Bé nhà mình có lựa chọn Chỉ xem/Cùng cập nhật cho từng thành viên trong Sửa hồ sơ; chỉ người tạo quản lý quyền.
+
+## Tạo tài khoản cho người thân
+Chọn đại gia đình → **Thành viên & tài khoản** → **Thêm tài khoản**. Chủ đại gia đình có quyền admin và có thể cấp thêm admin cho member. Tạo tài khoản rồi chọn hộ đã được chủ hộ cho phép, hoặc tạo hộ mới cùng tài khoản đầu tiên. Tài khoản mới phải đổi mật khẩu ban đầu khi đăng nhập; tài khoản cũ dùng mã mời, không ghi đè mật khẩu. Hướng dẫn và giới hạn ở [Quản trị tài khoản](docs/FAMILY_ACCOUNTS.md). Cập nhật bằng migration 000030, giữ DB cũ, không seed.

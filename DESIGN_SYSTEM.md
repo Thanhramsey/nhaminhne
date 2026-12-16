@@ -101,3 +101,6 @@ Trong dialog hồ sơ hiển thị tên thành viên và VSelect Chỉ xem/Cùng
 
 ## Metadata xe
 Dialog xe có VSelect Loại xe và ô Biển số riêng, không bắt buộc. Thẻ và chi tiết hiện icon/type/biển số, giữ font và theme. Xe điện không hiện trường xăng và L/100km, không tự thay các nhóm lịch sử cũ.
+
+## Tài khoản đại gia đình
+Thành viên & tài khoản dùng toàn chiều ngang, lưới thẻ tự xuống cột theo mobile, chip phân biệt role và capability admin. Tạo/gán dùng VDialog tối đa 960px, lề 12px, nội dung cuộn, VSelect cho role/hộ; tài khoản mới có hướng dẫn đổi mật khẩu. Quyền thành viên/mã mời cũ đặt trong details, không trộn quyền admin tài khoản với quyền dữ liệu hộ. Desktop dùng nhãn Thành viên & tài khoản, mobile Thành viên trong phạm vi family; phạm vi cá nhân/hộ giữ Cá nhân.

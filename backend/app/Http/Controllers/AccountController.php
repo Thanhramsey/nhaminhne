@@ -85,7 +85,10 @@ class AccountController
     public function password(Request $r)
     {
         $data = $r->validate(['current_password' => 'required|current_password:web', 'password' => 'required|string|min:12|max:72|confirmed|different:current_password']);
-        $r->user()->update(['password' => $data['password']]);
+        $user = $r->user();
+        $user->password = $data['password'];
+        $user->must_change_password = false;
+        $user->save();
         $r->session()->regenerate(true);
         DB::table('sessions')->where('user_id', $r->user()->id)->delete();
 

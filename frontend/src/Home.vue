@@ -17,7 +17,11 @@ account.run(start, '', true)
 <template>
   <v-app
     ><PwaStatus />
-    <main :class="{ compact: !account.profile }">
+    <main
+      :class="{
+        compact: !account.profile || account.profile.user.must_change_password,
+      }"
+    >
       <header v-if="!account.profile" class="login-head">
         <div class="mark"><v-icon :icon="mdiHomeHeart" size="34" /></div>
         <div>
@@ -35,10 +39,20 @@ account.run(start, '', true)
       >
 
       <CalendarShell
-        v-if="account.profile"
+        v-if="account.profile && !account.profile.user.must_change_password"
         :key="account.profile.user.id + account.path"
       />
-      <AccountForm v-else />
+      <template v-else>
+        <v-alert v-if="account.profile?.user.must_change_password" type="info"
+          >Tài khoản mới cần đổi mật khẩu ban đầu trước khi sử dụng.</v-alert
+        >
+        <AccountForm />
+        <v-btn
+          v-if="account.profile?.user.must_change_password"
+          @click="account.run(() => account.logout())"
+          >Đăng xuất</v-btn
+        >
+      </template>
       <v-btn
         v-if="!account.profile"
         variant="text"

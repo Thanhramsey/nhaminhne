@@ -46,7 +46,11 @@ const nav = computed(() => [
     ? [['activities', 'Lên kèo', mdiCalendarMultipleCheck]]
     : [['finance', 'Thu chi', mdiWalletOutline]]),
   ['tools', 'Tiện ích', mdiSwapHorizontal],
-  ['account', 'Cá nhân', mdiAccountGroupOutline],
+  [
+    'account',
+    active.value.type === 'family_group' ? 'Thành viên' : 'Cá nhân',
+    mdiAccountGroupOutline,
+  ],
 ])
 
 type NavLink = { key: string; label: string; icon: string }
@@ -130,7 +134,13 @@ const navGroups = computed<NavGroup[]>(() => {
     {
       id: 'account',
       title: 'Quản lý',
-      items: [link('account', 'Cá nhân', mdiAccountGroupOutline)],
+      items: [
+        link(
+          'account',
+          family ? 'Thành viên & tài khoản' : 'Cá nhân',
+          mdiAccountGroupOutline,
+        ),
+      ],
     },
   ].filter((g) => g.items.length)
 })

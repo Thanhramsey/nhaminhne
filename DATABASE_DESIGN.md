@@ -226,3 +226,14 @@ child_editors(child_id,user_id,household_id,timestamps), PK child/user; FK child
 
 ## Metadata xe · 000029
 Thêm tool_records.vehicle_type nullable enum car/motorcycle/electric_motorcycle và license_plate nullable varchar20, lưu dạng uppercase không dấu phân cách. Unique(household_id,license_plate) chống trùng trong hộ, không global, cho nhiều NULL. CHECK MySQL module vehicles hoặc cả hai cột NULL; ứng dụng kiểm tương tự trên SQLite. Không backfill bằng phân tích tên. Dữ liệu khác/ID/nhật ký/nhắc giữ nguyên, version tăng khi cập nhật. down từ chối nếu còn metadata để không xóa mất thông tin.
+
+## Quản trị tài khoản đại gia đình
+```mermaid
+erDiagram
+ family_group_members ||--o| family_account_admins : grants_capability
+ family_groups ||--o{ family_account_households : delegates
+ household_members ||--o{ family_account_households : owner_approves
+ users ||--o{ family_group_members : joins
+ users ||--o{ household_members : joins
+```
+family_account_admins PK(family_group_id,user_id), FK ghép → family_group_members(user_id,family_group_id), cascade. Chủ family implicit admin; capability chỉ hiệu lực cho member hiện tại, viewer không được admin. family_account_households PK(family_group_id,household_id), FK family cascade và FK(approved_by,household_id) → household_members(user_id,household_id) cascade. Runtime còn kiểm người phê duyệt là owner, không suy diễn liên kết hộ/family. Được thêm người đồng nghĩa người mới có quyền theo membership trong dữ liệu hộ dùng chung; admin không tự có membership. Không đổi role enum/policy module. users.must_change_password mặc định false; tài khoản provision mới bật true, bắt đổi mật khẩu trước API nghiệp vụ. Tạo tài khoản/membership/hộ mới/audit atomic, không overwrite email hoặc membership. [Chi tiết API/quyền](docs/FAMILY_ACCOUNTS.md).

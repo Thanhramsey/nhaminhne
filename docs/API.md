@@ -201,3 +201,6 @@ POST/PUT hồ sơ thêm editor_ids (sometimes array/list max100, distinct intege
 
 ## Metadata xe · migration 000029
 POST/PUT /tools/household/{space}/vehicles nhận vehicle_type nullable car|motorcycle|electric_motorcycle và license_plate nullable chuỗi ASCII chữ/số/dấu cách/chấm/gạch tối đa20. Chuẩn hóa uppercase bỏ dấu phân cách, còn3–20 ký tự. PUT vắng key giữ nguyên; NULL xóa. Record/list thêm hai trường, tiền/chi tiết/nhắc giữ API cũ. Unique biển trong hộ, trùng409; metadata không hợp lệ hoặc đặt lên module khác422. Xe điện POST logs kind=fuel trả422, sửa chữa/bảo dưỡng như cũ; không tự ghi giao dịch hoặc sạc điện. Quyền qua Registry/CalendarScope và khóa hộ/version, không lookup biển số toàn hệ thống. Xem VEHICLES.md.
+
+## Admin tài khoản đại gia đình
+Năm route /api/v1/family-administration/{family}: GET directory; POST accounts; POST assignments; PUT admins/{user}; PUT households/{household}. Session/CSRF, scope theo family, admin capability tách owner hộ, role member/viewer, throttle/no-store. GET /me thêm user.must_change_password và spaces[].account_admin; chỉ tài khoản mới được provision buộc đổi mật khẩu (423), /me/password và /logout vẫn truy cập được. Nhận lời mời cũng chặn khi cờ bật. Payload/quyền/status ở [FAMILY_ACCOUNTS](FAMILY_ACCOUNTS.md).

@@ -12,3 +12,6 @@ Thực hiện từng việc và nghiệm thu trước khi mở phần phụ thu�
 | 6 | Hosting staging, cron/Push/restore và rollback | Chờ môi trường, quyền truy cập và phạm vi cho phép. Không bật gửi thật hoặc triển khai production theo ủy quyền làm local. |
 
 Không tự nhập năm sinh/biển số/odo/ngày thanh toán chưa được cung cấp. Dữ liệu nhập local và mapping ở .local ngoài Git. M8 tổng thể còn mở dù các kiểm tra local đạt.
+
+## Sau bổ sung admin tài khoản đại gia đình
+Đã có luồng tạo/gán và quyền theo family tại local, migration bổ sung và UI. Theo yêu cầu không chạy test BE/FE, chưa nghiệm thu hồi quy/thiết bị cho phần mới. Khi người dùng muốn kiểm chứng tiếp: UAT chủ/admin/viewer và đổi mật khẩu lần đầu; rồi mở rộng fixture diễn tập backup/restore với hai bảng capability/delegation và cờ must_change_password trên dữ liệu giả. Không dùng DB gia đình làm fixture, không chép mật khẩu hoặc thông tin thật vào Git. Không coi kết quả M8 trước đây là đã kiểm tính năng này.

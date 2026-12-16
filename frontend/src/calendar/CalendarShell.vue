@@ -390,7 +390,13 @@ function go(key: string) {
     <div class="workspace">
       <div class="page-heading">
         <div>
-          <h1>{{ titles[tab] }}</h1>
+          <h1>
+            {{
+              tab === 'account' && active.type === 'family_group'
+                ? 'Thành viên & tài khoản'
+                : titles[tab]
+            }}
+          </h1>
           <p v-if="tab === 'home'">
             Xin chào, <strong>{{ account.profile!.user.name }}</strong>!
           </p>
@@ -766,7 +772,7 @@ function go(key: string) {
       </UtilityHub>
       <div v-else-if="tab === 'profile'" class="settings"><ProfileForm /></div>
       <div v-else-if="tab === 'password'" class="settings"><AccountForm /></div>
-      <div v-else class="panels">
+      <div v-else class="account-management">
         <div><Spaces /></div>
         <AccountForm invite-only />
       </div>

@@ -17,7 +17,13 @@ export const roles = {
   viewer: 'Chỉ xem',
 }
 type Role = keyof typeof roles
-type Space = { type: keyof typeof scopes; id: number; name: string; role: Role }
+type Space = {
+  type: keyof typeof scopes
+  id: number
+  name: string
+  role: Role
+  account_admin?: boolean
+}
 type Profile = {
   user: {
     id: number
@@ -28,6 +34,7 @@ type Profile = {
     nickname?: string | null
     national_id_masked?: string | null
     avatar_url?: string | null
+    must_change_password?: boolean
     calendar_basis: 'solar-term' | 'lunar-month'
   }
   spaces: Space[]
@@ -56,6 +63,7 @@ export const useAccount = defineStore('account', {
     async load() {
       this.details = null
       this.profile = (await api.get<Profile>('/me')).data
+      if (this.profile.user.must_change_password) return
       if (this.profile.active.type !== 'personal')
         this.details = (await api.get<Details>(this.path)).data
     },

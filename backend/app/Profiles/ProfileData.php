@@ -9,7 +9,7 @@ final class ProfileData
 {
     public static function owner(User $user): array
     {
-        $data = $user->only('id', 'name', 'email', 'calendar_basis', 'birth_on', 'gender', 'nickname');
+        $data = $user->only('id', 'name', 'email', 'calendar_basis', 'birth_on', 'gender', 'nickname', 'must_change_password');
         $value = $user->national_id;
         $data['national_id_masked'] = $value ? '••••••••'.substr($value, -4) : null;
         $data['avatar_url'] = $user->avatar_path ? '/api/v1/me/avatar?v='.hash('sha256', $user->avatar_path) : null;

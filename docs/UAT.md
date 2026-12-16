@@ -120,3 +120,6 @@ Dữ liệu giả A tạo hồ sơ/share hộ, B ban đầu chỉ đọc. A ch�
 
 ## Hồ sơ xe có loại/biển số
 Dữ liệu giả: tạo Ô tô biển 00a-000.01, lưu và xem 00A-00001, sửa lại không bị báo trùng với chính hồ sơ. Tạo biển cùng hộ khác cách chấm/gạch phải409, hộ khác độc lập. Để trống biển cho xe điện, xem Chưa có biển số, loại đúng. Xe điện không có lựa chọn Đổ xăng hoặc L/100km; ghi bảo dưỡng/sửa chữa được. Viewer chỉ đọc, member không đổi xe người khác. Sửa tên không gửi metadata bằng client cũ giữ cột cũ; NULL mới xóa. DateField/VSelect trong dialog và kiểm mobile/desktop, giữ dữ liệu nhắc/nhật ký.
+
+## Admin tài khoản đại gia đình — chưa chạy UI ở lần bổ sung này
+Dùng dữ liệu giả: chọn đại gia đình → Thành viên & tài khoản; owner cấp/thu hồi admin member; viewer không được cấp; chủ hộ bật/dừng cho phép thêm người. Admin tạo mới kèm hộ hoặc hộ mới, gán thành viên có sẵn cùng family; thử nhóm/hộ ngoài scope, tự gán, email trùng và membership có sẵn. Xác minh tài khoản mới phải đổi mật khẩu và đăng xuất được, admin không đọc sổ riêng. Mở/chọn VSelect trong hai dialog 960px ở desktop/mobile, thử dark mode. Người dùng yêu cầu bỏ test BE/FE, chưa thực hiện Playwright hoặc kiểm thiết bị cho phần này.

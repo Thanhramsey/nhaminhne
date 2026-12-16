@@ -31,7 +31,7 @@ enum Space: string
     {
         $table = $this->value.'s';
 
-        return $this->members()->where('user_id', $user->id)->join($table, $table.'.id', '=', $this->key())->get(['id', 'name', 'role'])->map(fn ($row) => ['type' => $this->value] + (array) $row);
+        return $this->members()->where('user_id', $user->id)->join($table, $table.'.id', '=', $this->key())->get(['id', 'name', 'role'])->map(fn ($row) => ['type' => $this->value, 'account_admin' => $this === self::Family && FamilyAdministration::allowed($row->id, $user->id, $row->role)] + (array) $row);
     }
 
     public function check(int $id, bool $manage = false): void

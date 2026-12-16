@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\FamilyAccountController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProfileMediaController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\SpaceController;
+use App\Http\Middleware\RequirePasswordChange;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -17,8 +19,15 @@ Route::get('v1/health', function () {
 
 Route::prefix('v1')->middleware('web')->group(function () {
     Route::post('login', [AccountController::class, 'login'])->middleware('throttle:8,1');
-    Route::post('invitations/accept', [InvitationController::class, 'accept'])->middleware('throttle:12,1');
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::post('invitations/accept', [InvitationController::class, 'accept'])->middleware(['throttle:12,1', RequirePasswordChange::class]);
+    Route::middleware(['auth:sanctum', RequirePasswordChange::class])->group(function () {
+        Route::prefix('family-administration/{family}')->where(['family' => '[1-9][0-9]*', 'user' => '[1-9][0-9]*', 'household' => '[1-9][0-9]*'])->controller(FamilyAccountController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('accounts', 'create')->middleware('throttle:10,1');
+            Route::post('assignments', 'assign')->middleware('throttle:20,1');
+            Route::put('admins/{user}', 'grant')->middleware('throttle:10,1');
+            Route::put('households/{household}', 'approve')->middleware('throttle:10,1');
+        });
         require __DIR__.'/calendar.php';
         require __DIR__.'/finance.php';
         require __DIR__.'/activities.php';

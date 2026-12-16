@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import FamilyAccounts from './FamilyAccounts.vue'
 import { api, useAccount, scopes, roles } from './store'
 const account = useAccount()
 const name = ref(''),
@@ -41,65 +42,73 @@ function change(path: string, next?: string) {
 </script>
 <template>
   <template v-if="account.profile">
+    <FamilyAccounts
+      v-if="account.profile.active.type === 'family_group'"
+      :key="account.profile.active.id"
+      :family="account.profile.active.id"
+    />
     <section v-if="account.details">
-      <h2>Thành viên</h2>
-      <div v-for="m in account.details.members" :key="m.user_id" class="row">
-        <strong>{{ m.name }}</strong>
-        <template
-          v-if="account.profile.active.role === 'owner' && m.role !== 'owner'"
-        >
-          <v-btn
-            variant="tonal"
-            @click="
-              change(
-                '/members/' + m.user_id,
-                m.role === 'viewer' ? 'member' : 'viewer',
-              )
-            "
-            >{{
-              m.role === 'viewer'
-                ? 'Chỉ xem → Thành viên'
-                : 'Thành viên → Chỉ xem'
-            }}</v-btn
+      <details :open="account.profile.active.type !== 'family_group'">
+        <summary>Quyền thành viên & mã mời</summary>
+        <h2 class="mt-4">Thành viên</h2>
+        <div v-for="m in account.details.members" :key="m.user_id" class="row">
+          <strong>{{ m.name }}</strong>
+          <template
+            v-if="account.profile.active.role === 'owner' && m.role !== 'owner'"
           >
-          <v-btn
-            variant="text"
-            color="error"
-            @click="change('/members/' + m.user_id)"
-            >Gỡ</v-btn
-          > </template
-        ><span v-else>{{ roles[m.role] }}</span>
-      </div>
-      <template v-if="account.profile.active.role === 'owner'">
-        <h2 class="mt-6">Mời người thân</h2>
-        <form @submit.prevent="invite">
-          <v-text-field
-            v-model.trim="email"
-            type="email"
-            required
-            label="Email người nhận"
-          />
-          <v-select
-            v-model="role"
-            label="Quyền truy cập"
-            :items="[
-              { title: 'Chỉ xem', value: 'viewer' },
-              { title: 'Thành viên', value: 'member' },
-            ]"
-          />
-          <v-btn type="submit" color="primary">Tạo mã mời</v-btn>
-        </form>
-        <p v-if="account.code" class="mt-4">
-          Mã chỉ hiện một lần, có hiệu lực 48 giờ. Chia sẻ riêng với người
-          nhận.<br /><code>{{ account.code }}</code>
-        </p>
-        <div v-for="i in account.details.invitations" :key="i.id" class="row">
-          {{ i.email }} · {{ roles[i.role]
-          }}<v-btn variant="text" @click="change('/invitations/' + i.id)"
-            >Thu hồi</v-btn
-          >
+            <v-btn
+              variant="tonal"
+              @click="
+                change(
+                  '/members/' + m.user_id,
+                  m.role === 'viewer' ? 'member' : 'viewer',
+                )
+              "
+              >{{
+                m.role === 'viewer'
+                  ? 'Chỉ xem → Thành viên'
+                  : 'Thành viên → Chỉ xem'
+              }}</v-btn
+            >
+            <v-btn
+              variant="text"
+              color="error"
+              @click="change('/members/' + m.user_id)"
+              >Gỡ</v-btn
+            > </template
+          ><span v-else>{{ roles[m.role] }}</span>
         </div>
-      </template>
+        <template v-if="account.profile.active.role === 'owner'">
+          <h2 class="mt-6">Mời người thân</h2>
+          <form @submit.prevent="invite">
+            <v-text-field
+              v-model.trim="email"
+              type="email"
+              required
+              label="Email người nhận"
+            />
+            <v-select
+              v-model="role"
+              label="Quyền truy cập"
+              :items="[
+                { title: 'Chỉ xem', value: 'viewer' },
+                { title: 'Thành viên', value: 'member' },
+              ]"
+            />
+            <v-btn type="submit" color="primary">Tạo mã mời</v-btn>
+          </form>
+          <p v-if="account.code" class="mt-4">
+            Mã chỉ hiện một lần, có hiệu lực 48 giờ. Chia sẻ riêng với người
+            nhận.<br /><code>{{ account.code }}</code>
+          </p>
+          <div v-for="i in account.details.invitations" :key="i.id" class="row">
+            {{ i.email }} · {{ roles[i.role]
+            }}<v-btn variant="text" @click="change('/invitations/' + i.id)"
+              >Thu hồi</v-btn
+            >
+          </div>
+        </template>
+      </details>
     </section>
     <section>
       <details>
