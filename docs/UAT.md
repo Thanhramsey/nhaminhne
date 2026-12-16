@@ -111,3 +111,6 @@ Tải avatar giả JPEG/PNG/WebP, kiểm header/ảnh chuẩn hóa, header tài 
 - Member không tích khoản người khác, viewer chỉ xem, chuyển phạm vi không mang lựa chọn cũ. Thay đổi version bằng phiên khác phải chặn cả nhóm, không có ghi dở.
 - Mobile 360px/desktop, theme tối, dialog và nút đóng lịch có thể cuộn đến, không tràn ngang. Vòng đời hồ sơ nằm trong Quản lý hồ sơ.
 - Tử vi năm 2026: liên kết đúng con giáp ở trang nguồn, không kèm năm sinh trong URL; năm khác không mượn bài 2026. Đây là liên kết ngoài, chưa có luận giải đầy đủ offline.
+
+## Bé nhà mình · bố mẹ cùng xem
+Bé giả mặc định riêng, tài khoản khác không xem dù cùng hộ. Tác giả chọn hộ qua VSelect. Tài khoản thứ hai chọn đúng hộ → Bé nhà mình, đọc hồ sơ/số đo/lịch, không sửa/xóa. Viewer đọc nhưng không ghi; hộ khác/đại gia đình bị chặn. Thu hồi → làm mới mất hồ sơ. Gỡ membership người đọc/tác giả mất quyền, thêm lại không tự khôi phục consent. Xóa cần tên, cascade nhật ký/share. Không dùng dữ liệu thật cho E2E.

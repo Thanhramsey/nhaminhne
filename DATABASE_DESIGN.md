@@ -208,3 +208,15 @@ Avatar file không public, DB giữ path UUID; response trả URL API có kiểm
 
 ## Ghi trả góp nhiều kỳ
 Không đổi ERD/schema. Một request tạo nhiều installment_payments qua cùng Book, các FK ghép giữ nguyên. Khóa book/contract/period, kiểm quyền tác giả từng hợp đồng và version, tăng version hợp đồng một lần/nhóm trong một transaction. request_id đầu nhóm + UUIDv5 cho từng kỳ bảo vệ ghi trùng qua unique key hiện có; voided_at không giải phóng UUID. Không tạo bảng batch hoặc ghi số tiền/note vào finance_audits.
+
+## Chia sẻ Bé nhà mình · 16/12/2026
+Thay quy tắc M7j chỉ chủ đọc bằng opt-in chia sẻ (docs/CHILDREN.md). child_profiles giữ owner_user_id. child_household_shares một dòng/hồ sơ, child_id PK, owner_user_id, household_id. Unique child_profiles(id,owner_user_id) phục vụ FK child_share_profile; FK child_share_member(owner_user_id,household_id) → household_members(user_id,household_id) theo đúng thứ tự unique hiện có. Cả hai cascade khi nguồn bị xóa; gỡ membership không xóa hồ sơ. Share không sống lại khi tham gia lại.
+
+```mermaid
+erDiagram
+  child_profiles ||--o| child_household_shares : shares
+  household_members ||--o{ child_household_shares : author_membership
+  child_profiles ||--o{ child_records : records
+```
+
+Người tạo quản lý, member/viewer khác chỉ đọc theo membership hiện tại đúng hộ share, không kế thừa đại gia đình. Nhật ký luôn qua profile đã cấp quyền; khóa user/profile/version/membership khi ghi. Không chép nội dung vào audit.

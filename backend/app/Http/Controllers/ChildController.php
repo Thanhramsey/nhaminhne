@@ -8,6 +8,24 @@ use Illuminate\Support\Facades\DB;
 
 final class ChildController
 {
+    private function sharedWith(int $user)
+    {
+        return DB::table('child_household_shares as shares')
+            ->join('household_members as readers', 'readers.household_id', '=', 'shares.household_id')
+            ->where('readers.user_id', $user)->select('shares.child_id');
+    }
+
+    private function shares()
+    {
+        return DB::table('child_household_shares')->join('households', 'households.id', '=', 'household_id');
+    }
+
+    private function describe($child, int $user, $share): array
+    {
+        return ['id' => $child->id, 'name' => $child->name, 'birth_on' => $child->birth_on, 'note' => $child->note, 'version' => $child->version,
+            'can_manage' => (int) $child->owner_user_id === $user, 'shared_household_id' => $share?->id, 'shared_household_name' => $share?->name];
+    }
+
     public function __invoke(Request $r)
     {
         try {
@@ -15,8 +33,14 @@ final class ChildController
                 $user = auth()->id();
                 DB::table('users')->where('id', $user)->lockForUpdate()->first(['id']);
                 $profiles = DB::table('child_profiles')->where('owner_user_id', $user);
+                $readable = DB::table('child_profiles')->where(fn ($q) => $q->where('owner_user_id', $user)->orWhereIn('id', $this->sharedWith($user)));
+                if ($r->isMethodSafe() && $r->has('household')) {
+                    $household = $r->validate(['household' => 'required|integer|min:1'])['household'];
+                    abort_unless(DB::table('household_members')->where('household_id', $household)->where('user_id', $user)->exists(), 404);
+                    $readable->whereIn('id', DB::table('child_household_shares')->where('household_id', $household)->select('child_id'));
+                }
                 $id = $r->route('id');
-                $child = $id ? (clone $profiles)->where('id', $id)->lockForUpdate()->first() : null;
+                $child = $id ? (clone $readable)->where('id', $id)->lockForUpdate()->first() : null;
                 if ($id) {
                     abort_unless($child, 404);
                 }
@@ -25,7 +49,13 @@ final class ChildController
                 if ($r->isMethodSafe()) {
                     $r->validate(['page' => 'sometimes|integer|min:1|max:100000']);
                     if (! $child) {
-                        return response()->json(['items' => $profiles->orderBy('id')->get()]);
+                        $items = $r->has('household') ? $readable : $profiles;
+                        $households = DB::table('household_members')->join('households', 'households.id', '=', 'household_id')->where('user_id', $user)->whereIn('role', ['owner', 'member'])->orderBy('households.id')->get(['households.id', 'households.name']);
+
+                        $items = $items->orderBy('id')->get();
+                        $shares = $this->shares()->whereIn('child_id', $items->pluck('id'))->get(['child_id', 'households.id', 'households.name'])->keyBy('child_id');
+
+                        return response()->json(['items' => $items->map(fn ($p) => $this->describe($p, $user, $shares->get($p->id))), 'households' => $households]);
                     }
                     $page = $records->orderByDesc('recorded_on')->orderByDesc('id')->paginate(24);
                     foreach ($page as $item) {
@@ -33,8 +63,9 @@ final class ChildController
                         $item->weight_kg = $item->weight_kg === null ? null : (string) $item->weight_kg;
                     }
 
-                    return response()->json(['child' => $child, 'items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage()]);
+                    return response()->json(['child' => $this->describe($child, $user, $this->shares()->where('child_id', $child->id)->first(['households.id', 'households.name'])), 'items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage()]);
                 }
+                abort_if($child && (int) $child->owner_user_id !== $user, 403);
                 if ($child) {
                     $version = $r->validate(['version' => 'required|integer|min:1'])['version'];
                     abort_if((int) $version !== $child->version, 409);
@@ -79,12 +110,26 @@ final class ChildController
                     $profiles->where('id', $id)->delete();
                 } else {
                     $data = $r->validate(['name' => 'required|string|max:100', 'birth_on' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.$today, 'note' => 'nullable|string|max:240']);
+                    $sharing = $r->validate(['shared_household_id' => 'sometimes|nullable|integer|min:1']);
+                    $household = $sharing['shared_household_id'] ?? null;
+                    if ($household !== null) {
+                        $role = DB::table('household_members')->where('household_id', $household)->where('user_id', $user)->lockForUpdate()->value('role');
+                        abort_unless($role, 404);
+                        abort_unless(in_array($role, ['owner', 'member'], true), 403);
+                    }
                     if ($child) {
                         abort_if($records->exists() && $data['birth_on'] !== $child->birth_on, 422, 'Không đổi ngày sinh khi đã có nhật ký.');
                         $profiles->where('id', $id)->update($data + ['version' => $child->version + 1, 'updated_at' => now()]);
                     } else {
                         abort_if($profiles->count() >= 20, 422);
                         $subject = DB::table('child_profiles')->insertGetId(['owner_user_id' => $user, 'created_at' => now(), 'updated_at' => now()] + $data);
+                    }
+                    if (array_key_exists('shared_household_id', $sharing)) {
+                        $profileId = $child?->id ?? $subject;
+                        DB::table('child_household_shares')->where('child_id', $profileId)->delete();
+                        if ($household !== null) {
+                            DB::table('child_household_shares')->insert(['child_id' => $profileId, 'owner_user_id' => $user, 'household_id' => $household, 'created_at' => now(), 'updated_at' => now()]);
+                        }
                     }
                 }
                 DB::table('child_audits')->insert(['owner_user_id' => $user, 'action' => $action, 'record_id' => $subject, 'created_at' => now()]);
@@ -95,7 +140,7 @@ final class ChildController
 
             return $response;
         } catch (QueryException) {
-            abort(503,'Không cập nhật được sổ của bé.');
+            abort(503, 'Không cập nhật được sổ của bé.');
         }
     }
 }

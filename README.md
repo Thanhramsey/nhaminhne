@@ -155,3 +155,6 @@ Menu góc phải → Thông tin tài khoản: ngày sinh tùy chọn, giới tí
 Không có migration mới. Build frontend, mở Trả góp → Chọn nhiều kỳ → chọn các ô hoặc Chọn tất cả kỳ tháng này → Xác nhận các kỳ đã chọn. Chọn ngày thực đóng một lần trong dialog. Trong Lịch các kỳ có thể chọn các kỳ khác tháng. Các kỳ khác ngày đóng cần ghi thành nhóm riêng; không tự đối soát hoặc đổi ví thu chi. Xem docs/INSTALLMENTS.md.
 
 Tử vi 2026 có liên kết bài tham khảo theo từng con giáp tại nguồn; chưa phát hành toàn bộ nội dung luận giải trong ứng dụng vì chưa có quyền sử dụng. Xem docs/ALMANAC.md.
+
+## Bố mẹ cùng xem Bé nhà mình
+Migration 000027 rồi build frontend. Người tạo mở Sửa hồ sơ bé → Ai được xem hồ sơ bé? → chọn hộ. Thành viên chọn Hộ gia đình → Bé nhà mình để xem; chỉ người tạo sửa/xóa. Hồ sơ cũ mặc định vẫn riêng; chọn Chỉ mình tôi để thu hồi. Xem docs/CHILDREN.md.

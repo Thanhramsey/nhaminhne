@@ -92,3 +92,6 @@ Cây dùng card 190px, vòng avatar64px, initials theo tên khi chưa có ảnh,
 
 ## Trả góp
 Thẻ full-width theo lưới responsive có icon món mua, chip trạng thái, tiến độ và hai cột tiền. Bo 6–8px, không lặp giá trị gốc khi bằng tổng. Tác vụ thường dùng ở cuối thẻ; quản lý vòng đời trong details riêng. Chế độ chọn nhiều có thanh tổng kỳ/tiền và hộp xác nhận VDialog 960px, DateField. Không dùng ô tích để ghi ngay khi chưa xác nhận. Giữ tương phản theme tối và vùng chạm tối thiểu 44px.
+
+## Bé nhà mình · chia sẻ
+VSelect trong dialog hồ sơ: Chỉ mình tôi hoặc tên hộ, ghi rõ chia sẻ cả hồ sơ/nhật ký. Thẻ/chi tiết có tên hộ và Bạn quản lý/Chỉ xem; người đọc không hiện sửa/xóa. Hộ có Bé nhà mình trong nhóm Gia đình & nhà cửa và hub; mobile giữ 5 đích, không có trong Đại gia đình.

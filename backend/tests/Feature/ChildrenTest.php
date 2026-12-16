@@ -67,6 +67,76 @@ class ChildrenTest extends TestCase
         $this->postJson($u.'/1/records', $this->record(['recorded_on' => now('Asia/Ho_Chi_Minh')->addDay()->toDateString()]))->assertUnprocessable();
         $this->postJson($u.'/1/records', $this->record(['kind' => 'vaccine', 'status' => 'planned', 'recorded_on' => now('Asia/Ho_Chi_Minh')->addDay()->toDateString()]))->assertNoContent();
         $this->getJson($u.'/1/records')->assertJsonPath('items.0.height_cm', null);
-        $this->deleteJson($u.'/1/records/1',['version' => 2])->assertNoContent();
+        $this->deleteJson($u.'/1/records/1', ['version' => 2])->assertNoContent();
+    }
+
+    public function test_shared_household_read_only_including_viewer_and_other_tenant_denied(): void
+    {
+        $u = '/api/v1/children';
+        $this->postJson($u, ['shared_household_id' => 1] + $this->profile())->assertNoContent();
+        $this->postJson($u.'/1/records', $this->record())->assertNoContent();
+        $this->postJson($u, $this->profile())->assertNoContent();
+        $this->getJson($u.'?household=1')->assertJsonCount(1, 'items')->assertJsonPath('items.0.can_manage', true);
+        $this->login(2);
+        $this->getJson($u)->assertJsonCount(0, 'items');
+        $this->getJson($u.'?household=1')->assertJsonCount(1, 'items')->assertJsonPath('items.0.can_manage', false)->assertJsonPath('items.0.shared_household_id', 1);
+        $this->getJson($u.'/1/records?household=1')->assertJsonCount(1, 'items')->assertHeader('Cache-Control', 'no-store, private');
+        $this->putJson($u.'/1', ['version' => 2, 'shared_household_id' => null] + $this->profile())->assertForbidden();
+        $this->deleteJson($u.'/1', ['version' => 2, 'confirmation' => 'Bé demo'])->assertForbidden();
+        $this->postJson($u.'/1/records', $this->record(['version' => 2]))->assertForbidden();
+        $this->putJson($u.'/1/records/1', $this->record(['version' => 2]))->assertForbidden();
+        $this->deleteJson($u.'/1/records/1', ['version' => 2])->assertForbidden();
+        $this->getJson($u.'/2/records')->assertNotFound();
+        $this->getJson($u.'?household=3')->assertNotFound();
+        $this->getJson($u.'/1/records?household=2')->assertNotFound();
+        DB::table('household_members')->where(['household_id' => 1, 'user_id' => 2])->update(['role' => 'viewer']);
+        $this->getJson($u.'/1/records')->assertOk();
+        $this->postJson($u, ['shared_household_id' => 1] + $this->profile())->assertForbidden();
+        $this->login(3);
+        $this->getJson($u.'?household=1')->assertNotFound();
+        $this->getJson($u.'/1/records')->assertNotFound();
+        $this->putJson($u.'/1', ['version' => 2] + $this->profile())->assertNotFound();
+        $this->assertDatabaseCount('child_profiles', 2);
+        $this->assertDatabaseCount('child_records', 1);
+        $this->login(1);
+        $this->deleteJson($u.'/1', ['version' => 2, 'confirmation' => 'Bé demo'])->assertNoContent();
+        $this->assertDatabaseCount('child_household_shares', 0);
+        $this->assertDatabaseCount('child_records', 0);
+    }
+
+    public function test_sharing_requires_membership_and_can_be_revoked_without_changing_history(): void
+    {
+        $u = '/api/v1/children';
+        $this->postJson($u, ['shared_household_id' => 2] + $this->profile())->assertNotFound();
+        $this->postJson($u, ['shared_household_id' => 3] + $this->profile())->assertForbidden();
+        $this->postJson($u, ['shared_household_id' => 1] + $this->profile())->assertNoContent();
+        $this->postJson($u.'/1/records', $this->record())->assertNoContent();
+        $this->putJson($u.'/1', ['version' => 1, 'shared_household_id' => null] + $this->profile())->assertConflict();
+        $this->putJson($u.'/1', ['version' => 2] + $this->profile())->assertNoContent();
+        $this->assertDatabaseCount('child_household_shares', 1);
+        $this->putJson($u.'/1', ['version' => 3, 'shared_household_id' => null] + $this->profile())->assertNoContent();
+        $this->assertDatabaseCount('child_household_shares', 0);
+        $this->assertDatabaseCount('child_records', 1);
+        $this->login(2);
+        $this->getJson($u.'/1/records')->assertNotFound();
+        $this->getJson($u.'?household=1')->assertJsonCount(0, 'items');
+    }
+
+    public function test_removing_reader_revokes_access_and_removing_creator_cascades_consent(): void
+    {
+        $u = '/api/v1/children';
+        $this->postJson($u, ['shared_household_id' => 1] + $this->profile())->assertNoContent();
+        DB::table('household_members')->where(['household_id' => 1, 'user_id' => 2])->delete();
+        $this->login(2);
+        $this->getJson($u.'/1/records')->assertNotFound();
+        $this->getJson($u.'?household=1')->assertNotFound();
+        $this->postJson($u, ['shared_household_id' => 2] + $this->profile())->assertNoContent();
+        DB::table('household_members')->where(['household_id' => 2, 'user_id' => 2])->delete();
+        $this->assertDatabaseMissing('child_household_shares', ['child_id' => 2]);
+        $this->getJson($u.'/2/records')->assertOk();
+        $this->assertDatabaseCount('child_profiles', 2);
+        DB::table('household_members')->insert(['household_id' => 2, 'user_id' => 2, 'role' => 'owner', 'created_at' => now(), 'updated_at' => now()]);
+        $this->login(3);
+        $this->getJson($u.'/2/records')->assertNotFound();
     }
 }

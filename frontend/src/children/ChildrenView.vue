@@ -11,6 +11,9 @@ type Child = {
   birth_on: string
   note: string | null
   version: number
+  can_manage: boolean
+  shared_household_id: number | null
+  shared_household_name: string | null
 }
 type Entry = {
   id: number
@@ -31,6 +34,10 @@ const account = useAccount(),
   busy = ref(false),
   error = ref(''),
   notice = ref('')
+const active = account.profile!.active
+const context = active.type === 'household' ? { household: active.id } : {}
+const households = ref<{ id: number; name: string }[]>([])
+const sharedHousehold = ref<number | null>(null)
 const open = ref(false),
   mode = ref<'profile' | 'record' | 'delete'>('profile'),
   editingChild = ref<Child>(),
@@ -55,11 +62,13 @@ const controller = new AbortController(),
   signal = controller.signal
 onUnmounted(() => controller.abort())
 async function list() {
-  children.value = (await api.get('/children', { signal })).data.items
+  const { data } = await api.get('/children', { params: context, signal })
+  children.value = data.items
+  households.value = data.households
 }
 async function detail(id: number, n = 1) {
   const { data } = await api.get('/children/' + id + '/records', {
-    params: { page: n },
+    params: { ...context, page: n },
     signal,
   })
   child.value = data.child
@@ -99,7 +108,12 @@ async function run(work: () => Promise<void>) {
 function load() {
   run(async () => {
     await list()
-    if (child.value) await detail(child.value.id)
+    if (child.value && children.value.some((c) => c.id === child.value!.id))
+      await detail(child.value.id)
+    else {
+      child.value = undefined
+      rows.value = []
+    }
   })
 }
 function pick(id: number, n = 1) {
@@ -111,6 +125,11 @@ function profile(r?: Child) {
   name.value = r?.name ?? ''
   birth.value = r?.birth_on ?? today()
   note.value = r?.note ?? ''
+  sharedHousehold.value = r
+    ? r.shared_household_id
+    : active.type === 'household'
+      ? active.id
+      : null
   error.value = ''
   open.value = true
 }
@@ -143,13 +162,20 @@ function save() {
         data: {
           name: name.value,
           birth_on: birth.value,
+          shared_household_id: sharedHousehold.value,
           note: note.value,
           version: r?.version,
         },
         signal,
       })
       await list()
-      if (r && child.value?.id === r.id) await detail(r.id)
+      if (r && child.value?.id === r.id) {
+        if (children.value.some((c) => c.id === r.id)) await detail(r.id)
+        else {
+          child.value = undefined
+          rows.value = []
+        }
+      }
     } else if (mode.value === 'delete') {
       await api.delete('/children/' + child.value!.id, {
         data: {
@@ -215,11 +241,16 @@ load()
     <p role="status">{{ busy ? 'Đang cập nhật…' : notice }}</p>
     <section>
       <p>
-        🔒 Chỉ tài khoản tạo hồ sơ được xem. Không tự chia sẻ cho chủ hộ hoặc họ
-        hàng. Chỉ nhập thông tin giả khi dùng thử.
+        🏠 Bố mẹ cùng theo dõi khi người tạo chia sẻ hồ sơ với hộ gia đình. Hồ
+        sơ riêng chỉ người tạo xem. Thành viên trong hộ được xem, người tạo quản
+        lý nội dung.
       </p>
       <div class="actions">
-        <v-btn color="primary" :disabled="busy" @click="profile()"
+        <v-btn
+          v-if="active.type === 'personal' || active.role !== 'viewer'"
+          color="primary"
+          :disabled="busy"
+          @click="profile()"
           >Thêm hồ sơ bé</v-btn
         ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
       </div>
@@ -237,7 +268,15 @@ load()
             @click="pick(r.id)"
           >
             <strong>🧸 {{ r.name }}</strong
-            ><span>Sinh {{ viDate(r.birth_on) }}</span>
+            ><span>Sinh {{ viDate(r.birth_on) }}</span
+            ><small
+              >{{
+                r.shared_household_name
+                  ? '🏠 ' + r.shared_household_name
+                  : '🔒 Chỉ mình tôi'
+              }}
+              · {{ r.can_manage ? 'Bạn quản lý' : 'Chỉ xem' }}</small
+            >
           </button>
         </div>
       </section>
@@ -247,7 +286,15 @@ load()
           Sinh {{ viDate(child.birth_on)
           }}{{ child.note ? ' · ' + child.note : '' }}
         </p>
-        <div class="actions">
+        <p class="child-sharing-label">
+          {{
+            child.shared_household_name
+              ? '🏠 Chia sẻ với ' + child.shared_household_name
+              : '🔒 Chỉ mình tôi'
+          }}
+          · {{ child.can_manage ? 'Bạn quản lý hồ sơ' : 'Bạn có quyền xem' }}
+        </p>
+        <div v-if="child.can_manage" class="actions">
           <v-btn color="primary" :disabled="busy" @click="record()"
             >Thêm nhật ký bé</v-btn
           ><v-btn :disabled="busy" @click="profile(child)">Sửa hồ sơ bé</v-btn
@@ -277,7 +324,7 @@ load()
             }}{{ r.weight_kg ? ' · ' + r.weight_kg + ' kg' : '' }}
           </p>
           <p v-if="r.note">{{ r.note }}</p>
-          <div class="actions">
+          <div v-if="child.can_manage" class="actions">
             <v-btn variant="text" :disabled="busy" @click="record(r)"
               >Sửa nhật ký bé</v-btn
             ><v-btn
@@ -319,7 +366,15 @@ load()
                 : 'Nhật ký của bé'
           }}
         </h2>
-        <p>🔒 Riêng tư trong tài khoản này.</p>
+        <p>
+          {{
+            mode === 'profile'
+              ? 'Chọn ai được xem hồ sơ và toàn bộ nhật ký của bé.'
+              : child?.shared_household_name
+                ? '🏠 Chia sẻ với ' + child.shared_household_name
+                : '🔒 Riêng tư trong tài khoản này.'
+          }}
+        </p>
         <form @submit.prevent="save">
           <fieldset :disabled="busy">
             <template v-if="mode === 'profile'"
@@ -329,7 +384,21 @@ load()
                 required
                 maxlength="100" /><DateField
                 label="Ngày sinh của bé"
-                v-model="birth" /><v-textarea
+                v-model="birth"
+                :latest="today()" />
+              <v-select
+                label="Ai được xem hồ sơ bé?"
+                v-model="sharedHousehold"
+                :items="[
+                  { title: '🔒 Chỉ mình tôi', value: null },
+                  ...households.map((h) => ({
+                    title: '🏠 ' + h.name,
+                    value: h.id,
+                  })),
+                ]"
+                hint="Chia sẻ cả ngày sinh, ghi chú, số đo và lịch học/tiêm. Chỉ người tạo được sửa hoặc thu hồi chia sẻ."
+                persistent-hint />
+              <v-textarea
                 label="Ghi chú hồ sơ bé"
                 v-model.trim="note"
                 maxlength="240"

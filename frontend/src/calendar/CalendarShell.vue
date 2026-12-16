@@ -554,7 +554,7 @@ function go(key: string) {
       />
       <ReadinessView v-else-if="tab === 'readiness'" />
       <ChildrenView
-        v-else-if="tab === 'children' && active.type === 'personal'"
+        v-else-if="tab === 'children' && active.type !== 'family_group'"
       />
       <InstallmentsView
         v-else-if="tab === 'installments' && active.type !== 'family_group'"

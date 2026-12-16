@@ -18,8 +18,8 @@ const cards = computed(() =>
       key: 'children',
       icon: '🧸',
       title: 'Bé nhà mình',
-      text: 'Cột mốc, số đo và lịch tự nhập, mặc định riêng tư.',
-      show: props.scope === 'personal',
+      text: 'Cột mốc, số đo và lịch tự nhập; chia sẻ với hộ theo lựa chọn.',
+      show: props.scope !== 'family_group',
     },
     {
       key: 'debts',

@@ -94,6 +94,7 @@ const navGroups = computed<NavGroup[]>(() => {
         : family
           ? [link('registry:people', 'Gia phả', mdiFamilyTree)]
           : [
+              link('children', 'Bé nhà mình', mdiBabyFaceOutline),
               link('kitchen', 'Bếp nhà mình', mdiFoodOutline),
               link('items', 'Đồ cất đâu', mdiPackageVariantClosed),
               link(

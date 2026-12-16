@@ -53,7 +53,7 @@ test('Menu theo nhóm • đúng không gian, mở thẳng phân hệ và thu g�
       ).toHaveCount(0)
       await expect(
         nav.getByRole('button', { name: 'Bé nhà mình', exact: true }),
-      ).toHaveCount(0)
+      ).toBeVisible()
       await nav.getByRole('button', { name: 'Xe cộ', exact: true }).click()
       await expect(page.locator('.tool-picker .v-select')).toContainText(
         'Xe cộ',

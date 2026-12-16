@@ -3,7 +3,7 @@ import { withSandbox } from './sandbox'
 test('Bé • số đo, lịch tự nhập, riêng tư và xóa xác nhận', async ({
   page,
 }, info) => {
-  test.setTimeout(100000)
+  test.setTimeout(150000)
   await withSandbox(page, async (password) => {
     const button = (name: string) =>
       page.getByRole('button', { name, exact: true })
@@ -16,6 +16,7 @@ test('Bé • số đo, lịch tự nhập, riêng tư và xóa xác nhận', as
       await page.getByLabel('Mật khẩu', { exact: true }).fill(password(key))
       await button('Đăng nhập').click()
       await expect(button('Menu tài khoản')).toBeVisible()
+      await expect(page.getByText('Đang tải lịch…')).toHaveCount(0)
       await button('Tiện ích').click()
       await button('🧸 Bé nhà mình').click()
     }
@@ -63,6 +64,43 @@ test('Bé • số đo, lịch tự nhập, riêng tư và xóa xác nhận', as
       path: info.outputPath('children.png'),
       fullPage: true,
     })
+    await logout()
+    await login('b')
+    await expect(page.locator('.children-list button')).toHaveCount(0)
+    await logout()
+    await login('a')
+    await page.locator('.children-list button').click()
+    await button('Sửa hồ sơ bé').click()
+    await select('Ai được xem hồ sơ bé?', '🏠 Nhà Mây')
+    await button('Lưu sổ của bé').click()
+    await expect(page.locator('.child-sharing-label')).toContainText('Nhà Mây')
+    await logout()
+    await login('b')
+    await expect(page.locator('.children-list button')).toHaveCount(0)
+    await page.locator('.switcher summary').click()
+    await page.getByRole('button', { name: /Hộ gia đình · Nhà Mây/ }).click()
+    await expect(page.locator('.switcher summary')).toContainText('Nhà Mây')
+    await expect(page.getByText('Đang tải lịch…')).toHaveCount(0)
+    await button('Tiện ích').click()
+    await button('🧸 Bé nhà mình').click()
+    await page.locator('.children-list button').click()
+    await expect(page.locator('.child-record')).toHaveCount(2)
+    await expect(page.locator('.child-sharing-label')).toContainText(
+      'Bạn có quyền xem',
+    )
+    await expect(button('Sửa hồ sơ bé')).toHaveCount(0)
+    await expect(button('Thêm nhật ký bé')).toHaveCount(0)
+    await expect(button('Xóa nhật ký bé')).toHaveCount(0)
+    await page.screenshot({
+      path: info.outputPath('children-shared.png'),
+      fullPage: true,
+    })
+    await logout()
+    await login('a')
+    await page.locator('.children-list button').click()
+    await button('Sửa hồ sơ bé').click()
+    await select('Ai được xem hồ sơ bé?', '🔒 Chỉ mình tôi')
+    await button('Lưu sổ của bé').click()
     await logout()
     await login('b')
     await expect(page.locator('.children-list button')).toHaveCount(0)
