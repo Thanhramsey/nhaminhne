@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Profiles\ChildPhoto;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -9,6 +10,15 @@ use Illuminate\Support\Facades\Storage;
 
 final class ChildController
 {
+    private function mediaResponse(Request $r, int $version)
+    {
+        $photo = DB::table('child_record_photos')->where(['child_record_id' => $r->route('record'), 'request_id' => $r->input('request_id')])->first(['id', 'mime']);
+        $query = $r->has('household') ? '?household='.(int) $r->input('household') : '';
+
+        return response()->json(['record_id' => (int) $r->route('record'), 'version' => $version,
+            'photo' => ['id' => $photo->id, 'mime' => $photo->mime, 'url' => '/api/v1/children/'.$r->route('id').'/records/'.$r->route('record').'/photos/'.$photo->id.$query]]);
+    }
+
     private function shares()
     {
         return DB::table('child_household_shares')->join('households', 'households.id', '=', 'household_id');
@@ -54,8 +64,11 @@ final class ChildController
 
     public function __invoke(Request $r)
     {
+        $committed = false;
+        $newPhotos = [];
+        $deletedPhotos = [];
         try {
-            $response = DB::transaction(function () use ($r) {
+            $response = DB::transaction(function () use ($r, &$newPhotos, &$deletedPhotos) {
                 $user = auth()->id();
                 DB::table('users')->where('id', $user)->lockForUpdate()->first(['id']);
                 if (! $r->isMethodSafe() && $r->has('family_group')) {
@@ -99,6 +112,19 @@ final class ChildController
                 }
                 $records = DB::table('child_records')->where('child_id', $id);
                 $today = now('Asia/Ho_Chi_Minh')->toDateString();
+                if ($r->route()->getName() === 'children.photo') {
+                    abort_unless($child && (clone $records)->where('id', $r->route('record'))->exists(), 404);
+                    $photo = DB::table('child_record_photos')->where('child_record_id', $r->route('record'))->where('id', $r->route('photo'))->first(['path', 'mime']);
+                    abort_unless($photo && Storage::disk('local')->exists($photo->path), 404);
+
+                    $headers = ['Content-Type' => $photo->mime, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+                    if ($r->boolean('download')) {
+                        return response()->download(Storage::disk('local')->path($photo->path), 'anh-nhat-ky-be.jpg', $headers);
+                    }
+
+                    return response()->file(Storage::disk('local')->path($photo->path), $headers);
+                }
+
                 if ($r->isMethodSafe()) {
                     $r->validate(['page' => 'sometimes|integer|min:1|max:100000']);
                     if (! $child) {
@@ -128,15 +154,23 @@ final class ChildController
                         $familyShares = $this->familyShares()->whereIn('child_id', $items->pluck('id'))->get(['child_id', 'family_groups.id', 'family_groups.name'])->keyBy('child_id');
                         $editors = $this->editors($items->pluck('id')->all());
 
-                        return response()->json(['items' => $items->map(fn ($p) => $this->describe($p, $user, $shares->get($p->id), $familyShares->get($p->id), $editors->get($p->id, collect()), $contextScope, $contextSpace)), 'households' => $households, 'family_groups' => $familyGroups, 'link_accounts' => $linkAccounts]);
+                        return response()->json(['items' => $items->map(fn ($p) => $this->describe($p, $user, $shares->get($p->id), $familyShares->get($p->id), $editors->get($p->id, collect()), $contextScope, $contextSpace)), 'households' => $households, 'family_groups' => $familyGroups, 'link_accounts' => $linkAccounts, 'media_limits' => ChildPhoto::limits()]);
                     }
-                    $page = $records->orderByDesc('recorded_on')->orderByDesc('id')->paginate(24);
+                    $filters = $r->validate(['year' => 'nullable|integer|min:2000|max:2099', 'month' => 'nullable|integer|min:1|max:12', 'order' => 'nullable|in:asc,desc']);
+                    $periods = (clone $records)->orderByDesc('recorded_on')->pluck('recorded_on')->groupBy(fn ($date) => substr($date, 0, 7))->map(fn ($dates, $period) => ['year' => (int) substr($period, 0, 4), 'month' => (int) substr($period, 5, 2), 'count' => $dates->count()])->values();
+                    if (!empty($filters['year'])) $records->whereYear('recorded_on', $filters['year']);
+                    if (!empty($filters['month'])) $records->whereMonth('recorded_on', $filters['month']);
+                    $order = $filters['order'] ?? 'desc';
+                    $page = $records->orderBy('recorded_on', $order)->orderBy('id', $order)->paginate(24);
+                    $photos = DB::table('child_record_photos')->whereIn('child_record_id', collect($page->items())->pluck('id'))->orderBy('id')->get(['id', 'child_record_id', 'mime'])->groupBy('child_record_id');
+                    $photoQuery = $contextScope ? '?'.$contextScope.'='.$contextSpace : '';
                     foreach ($page as $item) {
+                        $item->photos = $photos->get($item->id, collect())->map(fn ($photo) => ['id' => $photo->id, 'mime' => $photo->mime, 'url' => '/api/v1/children/'.$id.'/records/'.$item->id.'/photos/'.$photo->id.$photoQuery])->values();
                         $item->height_cm = $item->height_cm === null ? null : (string) $item->height_cm;
                         $item->weight_kg = $item->weight_kg === null ? null : (string) $item->weight_kg;
                     }
 
-                    return response()->json(['child' => $this->describe($child, $user, $this->shares()->where('child_id', $child->id)->first(['households.id', 'households.name']), $this->familyShares()->where('child_id', $child->id)->first(['family_groups.id', 'family_groups.name']), $this->editors([(int) $id])->get($id, collect()), $contextScope, $contextSpace), 'items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage()]);
+                    return response()->json(['child' => $this->describe($child, $user, $this->shares()->where('child_id', $child->id)->first(['households.id', 'households.name']), $this->familyShares()->where('child_id', $child->id)->first(['family_groups.id', 'family_groups.name']), $this->editors([(int) $id])->get($id, collect()), $contextScope, $contextSpace), 'items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage(), 'periods' => $periods]);
                 }
                 $recordAction = str_starts_with($r->route()->getName(), 'children.record-');
                 if ($child && (int) $child->owner_user_id !== $user) {
@@ -146,24 +180,51 @@ final class ChildController
                         ->where('e.child_id', $id)->where('e.user_id', $user)->where('e.household_id', $mutationHousehold)->whereIn('m.role', ['owner', 'member'])->lockForUpdate()->first();
                     abort_unless($grant, 403);
                 }
+                if ($r->route()->getName() === 'children.record-media') {
+                    $upload = $r->validate(['request_id' => 'required|uuid']);
+                    abort_unless((clone $records)->where('id', $r->route('record'))->exists(), 404);
+                    if (DB::table('child_record_photos')->where(['child_record_id' => $r->route('record'), 'request_id' => $upload['request_id']])->exists()) {
+                        return $this->mediaResponse($r, $child->version);
+                    }
+                }
                 if ($child) {
                     $version = $r->validate(['version' => 'required|integer|min:1'])['version'];
                     abort_if((int) $version !== $child->version, 409);
                 }
                 $action = $r->route()->getName();
                 $subject = (int) $id;
-                if (str_starts_with($action, 'children.record-')) {
+                if ($action === 'children.record-media') {
+                    $limits = ChildPhoto::limits();
+                    $r->validate(['media' => 'required|file|max:'.(int) ceil($limits['video_bytes'] / 1024)]);
+                    $file = $r->file('media');
+                    $mime = $file->getMimeType();
+                    $image = in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true);
+                    abort_unless($image || in_array($mime, ['video/mp4', 'video/webm', 'video/quicktime'], true), 422);
+                    if ($image) {
+                        $r->validate(['media' => 'image|dimensions:max_width=8192,max_height=8192|max:'.(int) floor($limits['image_bytes'] / 1024)]);
+                        $path = ChildPhoto::store($file);
+                    } else {
+                        $extension = ['video/mp4' => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mov'][$mime];
+                        $path = $file->storeAs('child-photos', \Illuminate\Support\Str::uuid().'.'.$extension, 'local');
+                        abort_unless($path, 503);
+                    }
+                    $newPhotos[] = $path;
+                    $subject = (int) $r->route('record');
+                    DB::table('child_record_photos')->insert(['child_record_id' => $subject, 'path' => $path, 'mime' => $image ? 'image/jpeg' : $mime, 'request_id' => $r->input('request_id'), 'created_at' => now()]);
+                    DB::table('child_profiles')->where('id', $id)->update(['version' => $child->version + 1, 'updated_at' => now()]);
+                } elseif (str_starts_with($action, 'children.record-')) {
                     $recordId = $r->route('record');
                     $record = $recordId ? (clone $records)->where('id', $recordId)->lockForUpdate()->first() : null;
                     if ($recordId) {
                         abort_unless($record, 404);
                     }
                     if ($r->isMethod('delete')) {
+                        $deletedPhotos = DB::table('child_record_photos')->where('child_record_id', $recordId)->pluck('path')->all();
                         $records->where('id', $recordId)->delete();
                         $subject = (int) $recordId;
                     } else {
-                        $data = $r->validate(['kind' => 'required|in:milestone,growth,school,vaccine', 'status' => 'required|in:planned,done', 'recorded_on' => 'required|date_format:Y-m-d|after_or_equal:'.$child->birth_on.'|before_or_equal:2099-12-31', 'title' => 'required|string|max:100', 'height_cm' => ['nullable', 'numeric', 'gt:0', 'max:300', 'regex:/\\A[0-9]{1,3}(?:\\.[0-9])?\\z/'], 'weight_kg' => ['nullable', 'numeric', 'gt:0', 'max:500', 'regex:/\\A[0-9]{1,3}(?:\\.[0-9]{1,3})?\\z/'], 'note' => 'nullable|string|max:500']);
-                        if (in_array($data['kind'], ['milestone', 'growth'], true)) {
+                        $data = $r->validate(['kind' => 'required|in:milestone,growth,school,vaccine,memory,outing,birthday,daily,other', 'status' => 'required|in:planned,done', 'recorded_on' => 'required|date_format:Y-m-d|after_or_equal:'.$child->birth_on.'|before_or_equal:2099-12-31', 'title' => 'required|string|max:100', 'height_cm' => ['nullable', 'numeric', 'gt:0', 'max:300', 'regex:/\\A[0-9]{1,3}(?:\\.[0-9])?\\z/'], 'weight_kg' => ['nullable', 'numeric', 'gt:0', 'max:500', 'regex:/\\A[0-9]{1,3}(?:\\.[0-9]{1,3})?\\z/'], 'note' => 'nullable|string|max:500']);
+                        if (!in_array($data['kind'], ['school', 'vaccine'], true)) {
                             abort_unless($data['status'] === 'done', 422);
                         }
                         if ($data['status'] === 'done') {
@@ -175,6 +236,10 @@ final class ChildController
                             $data['height_cm'] = null;
                             $data['weight_kg'] = null;
                         }
+                        $upload = $r->validate(['photos' => 'sometimes|array|max:50', 'photos.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:20480|dimensions:max_width=8192,max_height=8192', 'remove_photo_ids' => 'sometimes|array|max:10000', 'remove_photo_ids.*' => 'required|integer|min:1|distinct']);
+                        $existing = $record ? DB::table('child_record_photos')->where('child_record_id', $recordId)->lockForUpdate()->get() : collect();
+                        $remove = $upload['remove_photo_ids'] ?? [];
+                        abort_if(collect($remove)->diff($existing->pluck('id'))->isNotEmpty(), 422);
                         if ($record) {
                             $records->where('id', $recordId)->update($data + ['updated_at' => now()]);
                             $subject = (int) $recordId;
@@ -183,10 +248,20 @@ final class ChildController
                             $subject = DB::table('child_records')->insertGetId(['child_id' => $id, 'created_at' => now(), 'updated_at' => now()] + $data);
                         }
                     }
+                    if (! $r->isMethod('delete')) {
+                        $deletedPhotos = $existing->whereIn('id', $remove)->pluck('path')->all();
+                        DB::table('child_record_photos')->where('child_record_id', $subject)->whereIn('id', $remove)->delete();
+                        foreach ($r->file('photos', []) as $file) {
+                            $path = ChildPhoto::store($file);
+                            $newPhotos[] = $path;
+                            DB::table('child_record_photos')->insert(['child_record_id' => $subject, 'path' => $path, 'created_at' => now()]);
+                        }
+                    }
                     DB::table('child_profiles')->where('id', $id)->where('owner_user_id', $child->owner_user_id)->update(['version' => $child->version + 1, 'updated_at' => now()]);
                 } elseif ($r->isMethod('delete')) {
                     $confirm = $r->validate(['confirmation' => 'required|string|max:100'])['confirmation'];
                     abort_unless(hash_equals($child->name, $confirm), 422);
+                    $deletedPhotos = DB::table('child_record_photos')->whereIn('child_record_id', (clone $records)->select('id'))->pluck('path')->all();
                     $profiles->where('id', $id)->delete();
                 } else {
                     $data = $r->validate(['name' => 'required|string|max:100', 'birth_on' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.$today, 'note' => 'nullable|string|max:240']);
@@ -255,8 +330,15 @@ final class ChildController
                 }
                 DB::table('child_audits')->insert(['owner_user_id' => $child?->owner_user_id ?? $user, 'actor_user_id' => $user, 'action' => $action, 'record_id' => $subject, 'created_at' => now()]);
 
-                return response()->noContent();
-            }, 3);
+                if ($action === 'children.record-media') {
+                    return $this->mediaResponse($r, $child->version + 1);
+                }
+                return $recordAction && !$r->isMethod('delete')
+                    ? response()->json(['record_id' => $subject, 'version' => $child->version + 1])
+                    : response()->noContent();
+            });
+            $committed = true;
+            if ($deletedPhotos) Storage::disk('local')->delete($deletedPhotos);
             $response->headers->set('Cache-Control', 'private, no-store');
 
             return $response;

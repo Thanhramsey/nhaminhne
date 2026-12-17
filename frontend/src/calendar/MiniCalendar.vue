@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
-import { monthDays, viDate, iso } from './dates'
+import { monthDays, viDate, iso, lunar, lunarLabel, weekday, holiday, plus } from './dates'
 const props = defineProps<{ now: string }>()
 defineEmits<{ pick: [day: string] }>()
 const date = ref(props.now)
+const calendarMode = ref(false)
 watch(
   () => props.now,
   (d) => (date.value = d),
 )
 const days = computed(() => monthDays(date.value))
+const lunarInfo = computed(() => lunar(date.value))
 function shift(n: number) {
   const d = new Date(date.value)
   d.setUTCDate(1)
@@ -19,6 +21,22 @@ function shift(n: number) {
 </script>
 <template>
   <section class="mini-month">
+    <template v-if="!calendarMode">
+      <div class="tear-header">
+        <button aria-label="Ngày trước" :disabled="date <= '2000-01-01'" @click="date = plus(date, -1)"><v-icon :icon="mdiChevronLeft" /></button>
+        <strong>THÁNG {{ Number(date.slice(5, 7)) }} NĂM {{ date.slice(0, 4) }}</strong>
+        <button aria-label="Ngày sau" :disabled="date >= '2099-12-31'" @click="date = plus(date, 1)"><v-icon :icon="mdiChevronRight" /></button>
+      </div>
+      <button class="tear-day" :aria-label="'Chọn ngày ' + viDate(date)" @click="$emit('pick', date)">{{ Number(date.slice(8, 10)) }}</button>
+      <strong class="tear-weekday">{{ weekday(date) }}</strong>
+      <div class="tear-details">
+        <span class="tear-lunar-number">{{ lunarInfo.date }}</span>
+        <span><b>Ngày âm lịch</b>{{ lunarLabel(date) }}</span>
+      </div>
+      <p v-if="holiday(date)" class="tear-holiday">✦ {{ holiday(date) }}</p>
+      <button class="tear-switch" @click="calendarMode = true">Xem lịch tháng</button>
+    </template>
+    <template v-else>
     <div class="toolbar">
       <h2>Tháng {{ Number(date.slice(5, 7)) }} · {{ date.slice(0, 4) }}</h2>
       <button
@@ -52,5 +70,7 @@ function shift(n: number) {
         {{ d.number }}
       </button>
     </div>
+    <button class="tear-switch" @click="calendarMode = false">Xem tờ lịch</button>
+    </template>
   </section>
 </template>

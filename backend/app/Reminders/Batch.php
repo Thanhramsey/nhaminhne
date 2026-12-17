@@ -27,7 +27,8 @@ final class Batch
             Cache::put('reminders:user', $users->count() === 10 ? $users->last() : 0, 86400);
             $old = DB::table('inbox_items')->where('due_on', '<', Inbox::today()->subDays(29)->toDateString())->limit(200)->pluck('id');
             DB::table('inbox_items')->whereIn('id', $old)->delete();
-            if (! Push::enabled() || now('Asia/Ho_Chi_Minh')->hour < 8) {
+            if (! Push::enabled() || now('Asia/Ho_Chi_Minh')->hour < config('reminders.send_hour', 8)) {
+                Cache::put('reminders:last_run', now()->timestamp, 86400);
                 return;
             }
             $pairs = DB::table('inbox_items as i')->join('push_subscriptions as s', 's.user_id', '=', 'i.user_id')->whereNull('i.read_at')->where('i.due_on', Inbox::today()->toDateString())->whereNotExists(function ($q) {
@@ -40,6 +41,7 @@ final class Batch
             foreach ($jobs as $job) {
                 $this->deliver($job);
             }
+            Cache::put('reminders:last_run', now()->timestamp, 86400);
         });
     }
 

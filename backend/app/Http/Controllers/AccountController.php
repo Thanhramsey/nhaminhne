@@ -21,8 +21,10 @@ class AccountController
             $r->merge(['username' => strtolower(trim($r->input('username')))]);
         }
         $credentials = $r->validate(['username' => ['required', 'string', 'regex:'.AccountFields::USERNAME_PATTERN], 'password' => 'required|string|max:255']);
+        $r->validate(['remember' => 'sometimes|boolean']);
         abort_if(Auth::guard('web')->check(), 409);
-        abort_unless(Auth::guard('web')->attempt($credentials), 401, 'Tên đăng nhập hoặc mật khẩu chưa đúng.');
+        Auth::guard('web')->setRememberDuration(30 * 24 * 60);
+        abort_unless(Auth::guard('web')->attempt($credentials, $r->boolean('remember')), 401, 'Tên đăng nhập hoặc mật khẩu chưa đúng.');
         $r->session()->regenerate();
 
         return $this->me($r);

@@ -1,98 +1,127 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import axios from 'axios'
 import { mdiCellphoneArrowDown, mdiBellRingOutline } from '@mdi/js'
 import { api } from '../account/store'
 import { currentDevice, fingerprint } from './device'
 const url = '/push-subscriptions'
-const enabled = ref(false),
-  busy = ref(true),
-  message = ref(''),
-  key = ref('')
+const enabled = ref(false), busy = ref(false), message = ref(''), key = ref('')
+const supported = ref(false)
+const status = ref<{ enabled: boolean; schedulerActive: boolean; automationEnabled: boolean; sendHour: number }>()
+const controller = new AbortController()
 let registration: ServiceWorkerRegistration | undefined
-onMounted(async () => {
+onUnmounted(() => controller.abort())
+async function refresh() {
+  busy.value = true
+  message.value = ''
   try {
-    registration = await navigator.serviceWorker?.getRegistration()
-    const { data } = await api.get<{
-      publicKey: string | null
-      devices: string[]
-    }>(url)
+    const { data } = await api.get<{ publicKey: string | null; devices: string[]; status?: typeof status.value }>(url, { signal: controller.signal })
+    key.value = data.publicKey ?? ''
+    status.value = data.status
+    supported.value = window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+    if (!supported.value) {
+      message.value = window.isSecureContext ? 'Thiết bị chưa hỗ trợ thông báo ở chế độ này. Trên iPhone/iPad, thêm vào Màn hình chính rồi mở từ biểu tượng app.' : 'Thông báo cần mở app qua HTTPS. Địa chỉ IP Wi-Fi dùng HTTP chưa nhận được Push.'
+      enabled.value = false
+      return
+    }
+    registration = await navigator.serviceWorker.getRegistration()
     const sub = await currentDevice()
-    enabled.value = !!sub && data.devices.includes(await fingerprint(sub))
-    if (!data.publicKey)
-      message.value =
-        'Máy chủ đang tắt thông báo đẩy. Bạn vẫn nhận lời nhắc tại đây.'
-    else if (
-      !registration?.active ||
-      !registration.pushManager ||
-      !('Notification' in window)
-    )
-      message.value = 'Hãy mở bản cài trên trình duyệt hỗ trợ thông báo.'
-    else key.value = data.publicKey
-  } catch {
-    message.value = 'Không kiểm tra được thiết bị. Hãy mở lại hộp thông báo.'
-  } finally {
-    busy.value = false
-  }
-})
+    enabled.value = Notification.permission === 'granted' && !!sub && data.devices.includes(await fingerprint(sub))
+    if (!key.value) message.value = 'Máy chủ chưa bật hoặc chưa cấu hình đầy đủ Push. Lời nhắc trong app vẫn hoạt động.'
+    else if (!registration?.active) message.value = 'Ứng dụng chưa có Service Worker hoạt động. Cập nhật app rồi kiểm tra lại.'
+    else if (Notification.permission === 'denied') message.value = 'Thông báo đang bị chặn. Cho phép thông báo trong cài đặt trình duyệt/điện thoại rồi kiểm tra lại.'
+  } catch (e) {
+    if (!axios.isCancel(e)) message.value = 'Chưa kiểm tra được trạng thái. Kiểm tra kết nối rồi thử lại.'
+  } finally { busy.value = false }
+}
+onMounted(refresh)
 async function toggle() {
-  if (busy.value || !registration) return
+  if (busy.value || !registration || !supported.value) return
   busy.value = true
   try {
     if (enabled.value) {
       const sub = await currentDevice()
       if (sub) {
-        await api.delete(url, { data: { fingerprint: await fingerprint(sub) } })
+        await api.delete(url, { data: { fingerprint: await fingerprint(sub) }, signal: controller.signal })
         await sub.unsubscribe()
       }
       enabled.value = false
       message.value = 'Đã tắt thông báo trên thiết bị này.'
-    } else {
-      if ((await Notification.requestPermission()) !== 'granted') {
-        message.value =
-          'Chưa được cấp quyền. Bạn có thể đổi quyền trong cài đặt trình duyệt.'
-        return
-      }
-      const sub = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: key.value,
-      })
-      try {
-        await api.post(url, sub.toJSON())
-      } catch (error) {
-        await sub.unsubscribe()
-        throw error
-      }
-      enabled.value = true
-      message.value = 'Đã bật thông báo trên thiết bị này.'
+      return
     }
-  } catch {
-    message.value =
-      'Không thay đổi được thông báo. Kiểm tra mạng và quyền của trình duyệt.'
-  } finally {
-    busy.value = false
-  }
+    if (!key.value) return
+    // Permission must follow the button gesture, before other awaited work.
+    if ((await Notification.requestPermission()) !== 'granted') {
+      message.value = 'Chưa được cấp quyền. Bạn có thể đổi quyền trong cài đặt trình duyệt.'
+      return
+    }
+    let sub = await registration.pushManager.getSubscription()
+    if (sub?.options.applicationServerKey) {
+      const previous = btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+      if (previous !== key.value) { await sub.unsubscribe(); sub = null }
+    }
+    let created = false
+    if (!sub) {
+      sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key.value })
+      created = true
+    }
+    try { await api.post(url, sub.toJSON(), { signal: controller.signal }) }
+    catch (e) { if (created) await sub.unsubscribe(); throw e }
+    enabled.value = true
+    message.value = 'Đã bật Push cho thiết bị này. Bạn có thể gửi thông báo thử bên dưới.'
+  } catch (e) {
+    message.value = axios.isAxiosError(e) && e.response?.status === 409
+      ? 'Thiết bị đang đăng ký với tài khoản khác. Đăng xuất tài khoản cũ trên thiết bị rồi bật lại.'
+      : 'Chưa thay đổi được thông báo. Kiểm tra kết nối và quyền thiết bị.'
+  } finally { busy.value = false }
+}
+async function sendTest() {
+  if (busy.value || !enabled.value) return
+  busy.value = true
+  try {
+    const sub = await currentDevice()
+    if (!sub) { enabled.value = false; message.value = 'Đăng ký thiết bị đã hết. Hãy bật thông báo lại.'; return }
+    await api.post(url + '/test', { fingerprint: await fingerprint(sub) }, { signal: controller.signal })
+    message.value = 'Dịch vụ đã nhận yêu cầu gửi thử tới thiết bị này. Kiểm tra khay thông báo của điện thoại.'
+  } catch (e) {
+    const code = axios.isAxiosError(e) ? e.response?.status : 0
+    if (code === 404 || code === 410) enabled.value = false
+    message.value = code === 429 ? 'Bạn gửi thử quá nhanh. Chờ một phút rồi thử lại.' : code === 404 || code === 410 ? 'Đăng ký thiết bị hết hạn. Hãy bật thông báo lại.' : 'Chưa gửi được thông báo thử. Kiểm tra kết nối và cấu hình máy chủ.'
+  } finally { busy.value = false }
 }
 </script>
 <template>
   <div class="device-settings">
     <section>
-      <h2><v-icon :icon="mdiBellRingOutline" /> Trên thiết bị này</h2>
-      <p>
-        Nhận lời nhắc từ các không gian của bạn từ 8 giờ sáng. Thông báo có thể
-        đến muộn tùy kết nối và lịch chạy máy chủ.
-      </p>
-      <p v-if="message" role="status">{{ message }}</p>
+      <div class="device-heading">
+        <h2><v-icon :icon="mdiBellRingOutline" /> Thông báo thiết bị</h2>
+        <span class="device-state" :class="{ 'is-enabled': enabled }">{{ enabled ? 'Đã bật' : 'Chưa bật' }}</span>
+      </div>
+      <p v-if="status?.enabled && !status.schedulerActive" class="push-status-warning">Lịch gửi tự động đang gián đoạn. Bạn vẫn có thể gửi thử.</p>
+      <p v-else-if="status?.schedulerActive && status.enabled" class="device-caption">Nhắc tự động từ {{ status.sendHour }}:00 · Giờ Việt Nam</p>
+      <p v-if="message" class="device-message" role="status">{{ message }}</p>
+      <div class="actions">
       <v-btn
-        v-if="key || enabled"
+        v-if="supported && (key || enabled)"
+        :disabled="busy || !registration?.active"
         :loading="busy"
         color="primary"
         variant="tonal"
         @click="toggle"
         >{{ enabled ? 'Tắt thông báo' : 'Bật thông báo' }}</v-btn
       >
+      <v-btn v-if="enabled" :disabled="busy" variant="tonal" @click="sendTest">Gửi thử</v-btn>
+      <v-btn :disabled="busy" variant="text" @click="refresh">Kiểm tra lại</v-btn>
+      </div>
+      <details class="device-help">
+        <summary>Cách nhận lời nhắc</summary>
+        <p>Nhận thông báo kể cả khi đóng app. Chọn số ngày nhắc trước khi tạo sự kiện; máy chủ gửi từ {{ status?.sendHour ?? 8 }} giờ sáng ngày đến hạn (giờ Việt Nam).</p>
+        <p>Nội dung sự kiện được ẩn trên màn hình khóa.</p>
+      </details>
     </section>
-    <section>
-      <h2><v-icon :icon="mdiCellphoneArrowDown" /> Cài Nhà Mình Nè!</h2>
+    <section class="install-section">
+      <details class="install-help">
+      <summary><v-icon :icon="mdiCellphoneArrowDown" /> Cài ứng dụng <span>Hướng dẫn</span></summary>
       <p>
         <strong>Android</strong> · Mở Chrome, chọn menu ⋮ rồi Cài đặt ứng dụng
         hoặc Thêm vào màn hình chính.
@@ -106,6 +135,7 @@ async function toggle() {
         <strong>Máy tính</strong> · Chọn biểu tượng cài đặt trên thanh địa chỉ
         Chrome.
       </p>
+      </details>
     </section>
   </div>
 </template>
@@ -118,5 +148,29 @@ async function toggle() {
 .device-settings p {
   margin: 12px 0;
   line-height: 1.65;
+}
+.device-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.device-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.device-state { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: var(--surface-soft, rgba(127, 127, 127, .08)); color: var(--muted); }
+.device-state.is-enabled { color: var(--accent); background: rgba(22, 124, 104, .1); }
+.device-caption { color: var(--muted); font-size: 13px; }
+.device-message { padding: 10px 12px; border-radius: 8px; background: rgba(22, 124, 104, .06); overflow-wrap: anywhere; }
+.device-help { margin-top: 12px; border-top: 1px solid var(--border, rgba(127, 127, 127, .2)); padding-top: 4px; }
+summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.device-help summary { color: var(--muted); font-size: 13px; }
+.install-help summary { font-size: 16px; }
+.install-help summary .v-icon { margin-right: 6px; }
+.install-help summary span { float: right; font-size: 12px; font-weight: 400; color: var(--muted); }
+@media (max-width: 959px) {
+  .device-settings { gap: 12px; }
+  .device-settings > section { padding: 16px; min-width: 0; }
+  .device-settings h2 { font-size: 16px; line-height: 1.4; }
+  .device-settings h2 .v-icon { font-size: 22px; }
+  .device-settings p { font-size: 14px; line-height: 1.55; margin: 10px 0; }
+  .device-settings .device-caption { font-size: 12px; }
+  .device-settings .actions { gap: 6px; margin-top: 12px; }
+  .device-settings .actions .v-btn { font-size: 12px; padding-inline: 10px; min-width: 0; }
+  .device-settings .install-section { padding-block: 8px; }
 }
 </style>

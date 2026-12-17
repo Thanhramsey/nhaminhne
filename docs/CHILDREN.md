@@ -1,5 +1,19 @@
 # Bé nhà mình · chia sẻ hồ sơ và liên kết tài khoản
 
+## Nhóm nhật ký · cập nhật 000035
+Giữ milestone/growth/school/vaccine và bổ sung memory (Kỷ niệm), outing (Đi chơi/du lịch), birthday (Sinh nhật), daily (Sinh hoạt hằng ngày), other (Khác). Nhóm mới chỉ ghi nhận ngày đã qua hoặc hôm nay, không trạng thái dự kiến; chỉ school/vaccine giữ planned. Ảnh/video, quyền xem/ghi, version và timeline áp dụng như trước. Migration chỉ mở rộng enum kind, không đổi bản ghi cũ; down chặn nếu còn nhật ký dùng nhóm mới.
+
+## Ảnh và video · cập nhật 000034 (thay giới hạn 000033 bên dưới)
+Không giới hạn tổng số tệp ở mức4ảnh/nhật ký. POST `/children/{id}/records/{record}/media` nhận một `media`, `version`, `request_id` UUID. Ảnh JPEG/PNG/WebP tối đa20MB/8192px, video MP4/WebM/MOV tối đa100MB; API `media_limits` lấy min mức này và upload_max_filesize/post_max_size hiện tại. Không tự tăng cấu hình host. Nội dung lưu trước, từng tệp ghi riêng có khóa profile/editor/version, UUID chống trùng trong cùng record. Lỗi upload báo partial, giữ tệp chưa thành công để người dùng thử lại. Timeline hiển thị ảnh/video, video controls/playsinline/preload none và liên kết mở video. GET ảnh cũ được dùng chung cho media, kiểm quyền hiện tại và Range cho video qua BinaryFileResponse, private/no-store/nosniff. Trình duyệt có thể không hỗ trợ codec của MOV/MP4; chưa chuyển mã hoặc lọc metadata video. Không có album riêng hoặc dịch vụ ngoài.
+
+Migration000034 thêm mime mặc định image/jpeg, request_id nullable và unique(record,request_id); ảnh cũ giữ nguyên. Down chặn nếu còn media ngoài JPEG để tránh mất loại dữ liệu. Nội dung và media có thể lưu một phần nếu mạng ngắt; UI giữ đúng ID nhật ký đã tạo để không tạo lại cha khi bấm lưu tiếp.
+
+## Ảnh nhật ký và dòng thời gian · 000033
+- Thêm/sửa nhật ký gửi multipart; sửa qua POST có `_method=PUT`. `photos[]` tối đa4 ảnh/nhật ký, JPEG/PNG/WebP, 2MB/ảnh, tổng6MB/lần, kích thước tối đa4096px mỗi cạnh. `remove_photo_ids[]` chỉ chứa ID ảnh thuộc đúng nhật ký. Version/quyền owner/editor áp dụng cho cả nội dung và ảnh trong một transaction.
+- Ảnh tái mã hóa JPEG85%, cạnh dài tối đa1600px để loại metadata; tên UUID, disk local private `child-photos`, không public symlink/CDN. `child_record_photos` FK child_records cascade. Ghi DB thất bại xóa file mới; gỡ ảnh/xóa nhật ký/hồ sơ dọn file sau commit. Không tự retry transaction có file. File cleanup thất bại cần vận hành xử lý; không tự quét/xóa theo prefix.
+- GET `/children/{id}/records/{record}/photos/{photo}` đi qua cùng lọc hồ sơ, scope/membership hiện tại rồi kiểm cặp nhật ký/ảnh; trả JPEG private/no-store/nosniff. Người xem nhật ký cũng xem ảnh đính kèm. Consent avatar tài khoản không thay đổi.
+- GET records hỗ trợ `year`2000–2099, `month`1–12, `order`asc/desc; lọc server trước phân trang24 mục. Trả `periods` năm/tháng của đúng hồ sơ và `photos` ID/URL, không đường dẫn disk. UI timeline mới nhất, nhóm tháng/năm, lọc năm/tháng, chọn từ bé đến lớn và mở ảnh lớn trong dialog. Ảnh thuộc nhật ký, không album riêng; chưa HEIC/video.
+
 Cá nhân quản lý hồ sơ do mình tạo. Tác giả có thể chia sẻ trọn hồ sơ và nhật ký với một hộ và một đại gia đình (độc lập nhau); người xem chỉ nhận hồ sơ được chia sẻ đúng không gian đang mở. Không tự đồng bộ gia phả, suy diễn quan hệ hoặc chia sẻ dữ liệu cũ khi nâng cấp.
 
 ## Quyền truy cập
@@ -26,3 +40,5 @@ Giữ giới hạn 20 hồ sơ/tác giả, 2000 nhật ký/bé, 24 bản ghi/tra
 Màn Bé nhà mình có trong Cá nhân, Hộ và Đại gia đình. Đại gia đình chỉ hiện hồ sơ đã chia sẻ đúng nhóm và chế độ chỉ xem. Form dùng VSelect; vùng chọn quyền editor dùng lưới có khoảng cách riêng để nhãn/ô chọn không chồng lên nhau. Avatar hồ sơ dùng ảnh riêng của tài khoản đã liên kết, nếu chưa có ảnh dùng biểu tượng mặc định.
 
 Giữ DB/env/APP_KEY. Áp dụng migration bằng quy trình đã chốt trước khi chạy phiên bản mới; không seed/reset/restore. Migration mới additive, không đổi dữ liệu hồ sơ cũ. Tests SQLite memory/sandbox chỉ dùng dữ liệu giả; khi kiểm tra thay đổi này cần bao gồm household/family viewer, chéo tenant, revoke, linked user read-only, avatar private và tài khoản trùng. Người dùng hiện yêu cầu không chạy test/lint; không ghi nhận đã đạt kiểm thử thực tế.
+
+JPEG ảnh nhật ký chuẩn hóa EXIF orientation trước resize/re-encode để ảnh chụp dọc không bị xoay. Trình xem dùng Vuetify Dialog: nền tối, zoom qua nút/bánh xe/chạm, kéo khi zoom và tải ảnh qua endpoint private hiện hữu (no-store + quyền hiện hành). Ảnh cũ bị sai hướng cần tải lại sau cập nhật.

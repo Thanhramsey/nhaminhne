@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, onUnmounted } from 'vue'
-import { VDialog, VTextarea } from 'vuetify/components'
+import UtilityHelp from '../shared/UtilityHelp.vue'
+import UtilityToolbar from '../shared/UtilityToolbar.vue'
+import RecordView from '../shared/RecordView.vue'
+import { ref, computed, onUnmounted, watch } from 'vue'
+import { VDialog, VTextarea, VFileInput, VCard, VCardActions, VSpacer } from 'vuetify/components'
 import axios from 'axios'
 import { api, useAccount } from '../account/store'
 import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
+import { mdiMinus, mdiPlus, mdiDownload, mdiClose } from '@mdi/js'
 type Child = {
   id: number
   name: string
@@ -22,7 +26,9 @@ type Child = {
   linked_account_avatar_url: string | null
   is_linked_account: boolean
 }
+type Photo = { id: number; url: string; mime: string }
 type Entry = {
+  photos: Photo[]
   id: number
   kind: string
   status: string
@@ -42,6 +48,43 @@ const account = useAccount(),
   loaded = ref(false),
   error = ref(''),
   notice = ref('')
+const filterYear = ref<number | null>(null)
+const filterMonth = ref<number | null>(null)
+const sortOrder = ref('desc')
+const periods = ref<{ year: number; month: number; count: number }[]>([])
+const yearChoices = computed(() => [...new Set(periods.value.map((p) => p.year))].sort((a, b) => b - a))
+const selectedPhotos = ref<File[]>([])
+const removedPhotos = ref<number[]>([])
+const previewUrls = ref<string[]>([])
+const viewingPhoto = ref<Photo | null>(null)
+const photoZoom = ref(1), photoPan = ref({ x: 0, y: 0 })
+let photoPointer: { id: number; x: number; y: number; panX: number; panY: number } | null = null
+function openPhoto(photo: Photo) { viewingPhoto.value = photo; photoZoom.value = 1; photoPan.value = { x: 0, y: 0 } }
+function closePhoto() { viewingPhoto.value = null; photoPointer = null }
+function startPhotoDrag(event: PointerEvent) {
+  if (photoZoom.value <= 1) return
+  photoPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, panX: photoPan.value.x, panY: photoPan.value.y }
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+}
+function movePhotoDrag(event: PointerEvent) {
+  if (!photoPointer || photoPointer.id !== event.pointerId) return
+  photoPan.value = { x: photoPointer.panX + event.clientX - photoPointer.x, y: photoPointer.panY + event.clientY - photoPointer.y }
+}
+const uploadProgress = ref('')
+const contentSaved = ref(false)
+const mediaLimits = ref({ image_bytes: 20 * 1024 * 1024, video_bytes: 100 * 1024 * 1024 })
+const uploadIds = new WeakMap<File, string>()
+const isVideo = (mime: string) => mime.startsWith('video/')
+const fileLimit = (file: File) => isVideo(file.type) ? mediaLimits.value.video_bytes : mediaLimits.value.image_bytes
+function mediaValidationMessage() {
+  const mb = (bytes: number) => Math.floor(bytes / 1024 / 1024)
+  return `Chọn ảnh JPEG/PNG/WebP tối đa ${mb(mediaLimits.value.image_bytes)} MB hoặc video MP4/WebM/MOV tối đa ${mb(mediaLimits.value.video_bytes)} MB mỗi tệp.`
+}
+const retainedPhotos = computed(() => (editingRecord.value?.photos ?? []).filter((p) => !removedPhotos.value.includes(p.id)))
+watch(selectedPhotos, (files) => {
+  previewUrls.value.forEach((url) => URL.revokeObjectURL(url))
+  previewUrls.value = files.map((file) => URL.createObjectURL(file))
+})
 const active = account.profile!.active
 const context =
   active.type === 'household'
@@ -100,30 +143,41 @@ const open = ref(false),
   height = ref(''),
   weight = ref(''),
   confirmation = ref('')
+watch(open, (value) => { if (!value) selectedPhotos.value = [] })
 const kinds = [
   { value: 'milestone', title: '🌟 Cột mốc' },
   { value: 'growth', title: '📏 Chiều cao / cân nặng' },
   { value: 'school', title: '🎒 Lịch học' },
   { value: 'vaccine', title: '💉 Lịch tiêm tự nhập' },
+  { value: 'memory', title: '💛 Kỷ niệm' },
+  { value: 'outing', title: '🌳 Đi chơi / du lịch' },
+  { value: 'birthday', title: '🎂 Sinh nhật' },
+  { value: 'daily', title: '🏡 Sinh hoạt hằng ngày' },
+  { value: 'other', title: '📝 Khác' },
 ]
 const controller = new AbortController(),
   signal = controller.signal
-onUnmounted(() => controller.abort())
+onUnmounted(() => {
+  controller.abort()
+  previewUrls.value.forEach((url) => URL.revokeObjectURL(url))
+})
 async function list() {
   const { data } = await api.get('/children', { params: context, signal })
   children.value = data.items
   households.value = data.households
   familyGroups.value = data.family_groups ?? []
   linkAccounts.value = data.link_accounts ?? []
+  mediaLimits.value = data.media_limits ?? mediaLimits.value
   loaded.value = true
 }
 async function detail(id: number, n = 1) {
   const { data } = await api.get('/children/' + id + '/records', {
-    params: { ...context, page: n },
+    params: { ...context, page: n, year: filterYear.value, month: filterMonth.value, order: sortOrder.value },
     signal,
   })
   child.value = data.child
   rows.value = data.items
+  periods.value = data.periods ?? []
   page.value = n
   last.value = data.last_page
 }
@@ -151,9 +205,16 @@ async function run(work: () => Promise<void>) {
         ? 'Hồ sơ đã thay đổi. Làm mới rồi mở lại biểu mẫu.'
         : code === 503
           ? 'Chưa tải hoặc lưu được hồ sơ bé. Hãy làm mới danh sách; nếu lỗi tiếp tục, liên hệ người quản lý ứng dụng.'
+        : code === 413
+          ? 'Tệp vượt giới hạn tải lên của máy chủ. Hãy giảm dung lượng tệp.'
         : code === 422
-          ? 'Kiểm tra tên, ngày, trạng thái và số đo. Không đổi ngày sinh khi đã có nhật ký.'
+          ? mode.value === 'record'
+            ? 'Kiểm tra ngày, trạng thái, số đo. ' + mediaValidationMessage()
+            : 'Kiểm tra tên, ngày sinh và quyền chia sẻ. Không đổi ngày sinh khi đã có nhật ký.'
           : 'Không cập nhật được hồ sơ. Kiểm tra kết nối và quyền.'
+    if (contentSaved.value && mode.value === 'record') {
+      error.value = 'Nội dung nhật ký đã lưu. Còn tệp chưa tải xong; các tệp còn lại được giữ để bạn bấm Lưu thử lại. ' + error.value
+    }
   } finally {
     busy.value = false
   }
@@ -170,6 +231,10 @@ function load() {
   })
 }
 function pick(id: number, n = 1) {
+  if (id !== child.value?.id) {
+    filterYear.value = filterMonth.value = null
+    viewingPhoto.value = null
+  }
   run(() => detail(id, n))
 }
 function profile(r?: Child) {
@@ -191,8 +256,11 @@ function profile(r?: Child) {
   open.value = true
 }
 function record(r?: Entry) {
+  contentSaved.value = false
   mode.value = 'record'
   editingRecord.value = r
+  selectedPhotos.value = []
+  removedPhotos.value = []
   kind.value = r?.kind ?? 'milestone'
   status.value = r?.status ?? 'done'
   date.value = r?.recorded_on ?? today()
@@ -251,26 +319,75 @@ function save() {
       await list()
     } else {
       const r = editingRecord.value
-      await api.request({
-        method: r ? 'put' : 'post',
+      const files = selectedPhotos.value
+      if (files.some((file) => !['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime'].includes(file.type) || file.size > fileLimit(file))) {
+        error.value = mediaValidationMessage()
+        return
+      }
+      const body = new FormData()
+      if (r) body.append('_method', 'PUT')
+      const fields = {
+        version: child.value!.version,
+        kind: kind.value,
+        status: ['school', 'vaccine'].includes(kind.value) ? status.value : 'done',
+        recorded_on: date.value,
+        title: title.value,
+        height_cm: kind.value === 'growth' ? height.value : '',
+        weight_kg: kind.value === 'growth' ? weight.value : '',
+        note: note.value,
+      }
+      Object.entries(fields).forEach(([key, value]) => body.append(key, String(value)))
+      removedPhotos.value.forEach((id) => body.append('remove_photo_ids[]', String(id)))
+      const saved = await api.request<{ record_id: number; version: number }>({
+        method: 'post',
         url:
           '/children/' + child.value!.id + '/records' + (r ? '/' + r.id : ''),
-        data: {
-          version: child.value!.version,
-          kind: kind.value,
-          status:
-            kind.value === 'growth' || kind.value === 'milestone'
-              ? 'done'
-              : status.value,
-          recorded_on: date.value,
-          title: title.value,
-          height_cm: kind.value === 'growth' ? height.value || null : null,
-          weight_kg: kind.value === 'growth' ? weight.value || null : null,
-          note: note.value,
-        },
+        data: body,
         params: context,
         signal,
       })
+      child.value!.version = saved.data.version
+      contentSaved.value = true
+      editingRecord.value = {
+        id: saved.data.record_id, photos: retainedPhotos.value,
+        kind: kind.value, status: fields.status, recorded_on: date.value,
+        title: title.value, height_cm: height.value || null, weight_kg: weight.value || null, note: note.value,
+      }
+      removedPhotos.value = []
+      let uploaded = 0
+      try {
+        for (const file of files) {
+          uploadProgress.value = `${uploaded + 1}/${files.length}`
+          let requestId = uploadIds.get(file)
+          if (!requestId) {
+            requestId = crypto.randomUUID()
+            uploadIds.set(file, requestId)
+          }
+          const media = new FormData()
+          media.append('media', file)
+          media.append('version', String(child.value!.version))
+          media.append('request_id', requestId)
+          const result = await api.post<{ version: number; photo: Photo }>(`/children/${child.value!.id}/records/${saved.data.record_id}/media`, media, {
+            params: context, signal, timeout: 300000,
+          })
+          child.value!.version = result.data.version
+          if (!editingRecord.value.photos.some((photo) => photo.id === result.data.photo.id)) {
+            editingRecord.value.photos.push(result.data.photo)
+          }
+          uploaded++
+        }
+      } catch (e) {
+        selectedPhotos.value = files.slice(uploaded)
+        try {
+          await detail(child.value!.id)
+          editingRecord.value = rows.value.find((entry) => entry.id === saved.data.record_id) ?? editingRecord.value
+        } catch { /* Preserve pending files and record identity for manual retry. */ }
+        throw e
+      } finally {
+        uploadProgress.value = ''
+      }
+      selectedPhotos.value = []
+      contentSaved.value = false
       await detail(child.value!.id)
       await list()
     }
@@ -293,12 +410,12 @@ function removeRecord(r: Entry) {
 load()
 </script>
 <template>
-  <div class="children-module">
+  <div class="children-module utility-compact">
     <v-alert v-if="error && !open" type="error">{{ error }}</v-alert>
     <p v-if="busy || notice" class="children-status" role="status">
       {{ busy ? 'Đang cập nhật…' : notice }}
     </p>
-    <div class="children-toolbar">
+    <UtilityToolbar>
       <div class="actions">
         <v-btn
           v-if="active.type !== 'family_group' && (active.type === 'personal' || active.role !== 'viewer')"
@@ -308,7 +425,7 @@ load()
           >Thêm hồ sơ bé</v-btn
         ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
       </div>
-    </div>
+    </UtilityToolbar>
     <div class="children-layout" :class="{ 'has-child': !!child }">
       <section>
         <h2 class="children-section-title">
@@ -318,33 +435,35 @@ load()
         <p v-if="!children.length" class="children-empty">
           🧸 Thêm hồ sơ bằng tên gọi ở nhà để bắt đầu.
         </p>
-        <div class="children-list">
-          <button
-            v-for="r in children"
-            :key="r.id"
-            :aria-pressed="child?.id === r.id"
-            :disabled="busy"
-            @click="pick(r.id)"
-          >
-            <img
-              v-if="r.linked_account_avatar_url"
-              class="children-card-avatar"
-              :src="r.linked_account_avatar_url"
-              alt=""
-            />
-            <span v-else class="children-card-icon" aria-hidden="true">🧸</span>
-            <span class="children-card-copy">
-              <strong>{{ r.name }}</strong>
-              <span class="children-card-date">Sinh {{ viDate(r.birth_on) }}</span>
-              <small class="children-card-access"
-                >{{ sharingLabel(r) }} · {{ roleLabel(r) }}</small
-              >
-            </span>
-            <span class="children-card-arrow" aria-hidden="true">›</span>
-          </button>
-        </div>
+        <RecordView preference="children">
+          <div data-records class="children-list">
+            <button
+              v-for="r in children"
+              :key="r.id"
+              :aria-pressed="child?.id === r.id"
+              :disabled="busy"
+              @click="pick(r.id)"
+            >
+              <img
+                v-if="r.linked_account_avatar_url"
+                class="children-card-avatar"
+                :src="r.linked_account_avatar_url"
+                alt=""
+              />
+              <span v-else class="children-card-icon" aria-hidden="true">🧸</span>
+              <span class="children-card-copy">
+                <strong>{{ r.name }}</strong>
+                <span class="children-card-date">Sinh {{ viDate(r.birth_on) }}</span>
+                <small class="children-card-access"
+                  >{{ sharingLabel(r) }} · {{ roleLabel(r) }}</small
+                >
+              </span>
+              <span class="children-card-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </RecordView>
       </section>
-      <section v-if="child" class="child-detail">
+      <section v-if="child" class="child-detail utility-controls-panel">
         <h2 class="child-detail-title">
           <img
             v-if="child.linked_account_avatar_url"
@@ -354,16 +473,16 @@ load()
           />
           {{ child.name }}
         </h2>
-        <p class="child-detail-meta">
+        <UtilityHelp><p class="child-detail-meta">
           Sinh {{ viDate(child.birth_on)
           }}{{ child.note ? ' · ' + child.note : '' }}
-        </p>
+        </p></UtilityHelp>
         <div v-if="child.can_edit_records && active.type !== 'family_group'" class="actions">
           <v-btn color="primary" :disabled="busy" @click="record()"
             aria-label="Thêm nhật ký"
             >Thêm nhật ký</v-btn
           ><v-btn
-            v-if="child.can_manage && active.type !== 'family_group'"
+            v-if="child.can_manage"
             :disabled="busy"
             @click="profile(child)"
             aria-label="Sửa hồ sơ"
@@ -372,14 +491,22 @@ load()
             color="error"
             variant="text"
             :disabled="busy"
-            v-if="child.can_manage && active.type !== 'family_group'"
+            v-if="child.can_manage"
             @click="askDelete()"
             aria-label="Xóa hồ sơ bé"
             >Xóa hồ sơ</v-btn
           >
         </div>
-        <p v-if="!rows.length">Chưa có nhật ký.</p>
-        <article class="child-record" v-for="r in rows" :key="r.id">
+        <UtilityToolbar><div class="utility-toolbar-fields">
+          <v-select v-model="filterYear" label="Năm" :disabled="busy" :items="[{ title: 'Tất cả năm', value: null }, ...yearChoices.map((y) => ({ title: String(y), value: y }))]" @update:model-value="pick(child.id)" hide-details />
+          <v-select v-model="filterMonth" label="Tháng" :disabled="busy" :items="[{ title: 'Tất cả tháng', value: null }, ...Array.from({ length: 12 }, (_, i) => ({ title: 'Tháng ' + (i + 1), value: i + 1 }))]" @update:model-value="pick(child.id)" hide-details />
+          <v-select v-model="sortOrder" label="Thứ tự" :disabled="busy" :items="[{ title: 'Mới nhất trước', value: 'desc' }, { title: 'Từ khi bé còn nhỏ', value: 'asc' }]" @update:model-value="pick(child.id)" hide-details />
+        </div></UtilityToolbar>
+        <p v-if="!rows.length">Chưa có nhật ký trong thời gian này.</p>
+        <div class="child-timeline">
+        <template v-for="(r, index) in rows" :key="r.id">
+        <h3 v-if="index === 0 || rows[index - 1]?.recorded_on.slice(0, 7) !== r.recorded_on.slice(0, 7)" class="child-timeline-month">Tháng {{ Number(r.recorded_on.slice(5, 7)) }} · {{ r.recorded_on.slice(0, 4) }}</h3>
+        <article class="child-record">
           <span
             >{{ kinds.find((k) => k.value === r.kind)?.title }} ·
             {{ r.status === 'planned' ? 'Dự kiến' : 'Đã ghi nhận' }}</span
@@ -391,6 +518,17 @@ load()
             }}{{ r.weight_kg ? ' · ' + r.weight_kg + ' kg' : '' }}
           </p>
           <p v-if="r.note">{{ r.note }}</p>
+          <div v-if="r.photos?.length" class="child-photo-grid">
+            <div v-for="photo in r.photos" :key="photo.id">
+              <template v-if="isVideo(photo.mime)">
+                <video :src="photo.url" controls playsinline preload="none" />
+                <a :href="photo.url" target="_blank" rel="noopener">Mở video</a>
+              </template>
+              <button v-else type="button" :aria-label="'Xem ảnh nhật ký ' + r.title" @click="openPhoto(photo)">
+                <img :src="photo.url" :alt="r.title" loading="lazy" />
+              </button>
+            </div>
+          </div>
           <div v-if="child.can_edit_records && active.type !== 'family_group'" class="actions">
             <v-btn
               variant="text"
@@ -408,6 +546,8 @@ load()
             >
           </div>
         </article>
+        </template>
+        </div>
         <div v-if="last > 1" class="actions">
           <v-btn
             :disabled="busy || page === 1"
@@ -422,6 +562,21 @@ load()
         </div>
       </section>
     </div>
+    <v-dialog :model-value="!!viewingPhoto" max-width="1100" content-class="child-photo-viewer" @update:model-value="(value) => { if (!value) closePhoto() }" aria-label="Xem ảnh nhật ký">
+      <v-card v-if="viewingPhoto" class="photo-viewer-card">
+        <div class="photo-viewer-tools">
+          <v-btn :icon="mdiMinus" aria-label="Thu nhỏ ảnh" :disabled="photoZoom <= 1" @click="photoZoom = Math.max(1, photoZoom - 0.25)" />
+          <span>{{ Math.round(photoZoom * 100) }}%</span>
+          <v-btn :icon="mdiPlus" aria-label="Phóng to ảnh" :disabled="photoZoom >= 4" @click="photoZoom = Math.min(4, photoZoom + 0.25)" />
+          <v-spacer />
+          <v-btn :href="viewingPhoto.url + (viewingPhoto.url.includes('?') ? '&' : '?') + 'download=1'" download="anh-nhat-ky-be.jpg" :prepend-icon="mdiDownload">Tải ảnh</v-btn>
+          <v-btn :icon="mdiClose" aria-label="Đóng ảnh" @click="closePhoto" />
+        </div>
+        <div class="photo-viewer-stage" @wheel.prevent="photoZoom = Math.min(4, Math.max(1, photoZoom + ( $event.deltaY < 0 ? 0.25 : -0.25)))" @pointerdown="startPhotoDrag" @pointermove="movePhotoDrag" @pointerup="photoPointer = null" @pointercancel="photoPointer = null">
+          <img :src="viewingPhoto.url" alt="Ảnh nhật ký của bé" class="child-photo-full" :style="{ transform: `translate(${photoPan.x}px, ${photoPan.y}px) scale(${photoZoom})`, cursor: photoZoom > 1 ? 'grab' : 'zoom-in' }" @dblclick="photoZoom = photoZoom > 1 ? 1 : 2" @click="photoZoom === 1 && (photoZoom = 2)" />
+        </div>
+      </v-card>
+    </v-dialog>
     <v-dialog
       v-model="open"
       class="child-dialog"
@@ -566,7 +721,22 @@ load()
                 v-model.trim="note"
                 maxlength="500"
                 rows="3"
-            /></template>
+              />
+              <v-file-input v-model="selectedPhotos" label="Thêm ảnh / video nhật ký" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov" multiple show-size clearable :hint="mediaValidationMessage() + ' Có thể thêm nhiều tệp và bổ sung về sau; tải lần lượt từng tệp.'" persistent-hint />
+              <p v-if="uploadProgress" role="status">Đang tải tệp {{ uploadProgress }}…</p>
+              <div class="child-photo-grid child-photo-editor">
+                <div v-for="photo in retainedPhotos" :key="photo.id">
+                  <video v-if="isVideo(photo.mime)" :src="photo.url" controls playsinline preload="metadata" />
+                  <img v-else :src="photo.url" alt="Ảnh nhật ký hiện có" />
+                  <v-btn variant="text" color="error" @click="removedPhotos.push(photo.id)">Gỡ tệp</v-btn>
+                </div>
+                <div v-for="(url, index) in previewUrls" :key="url">
+                  <video v-if="isVideo(selectedPhotos[index]?.type ?? '')" :src="url" controls playsinline preload="metadata" />
+                  <img v-else :src="url" alt="Ảnh mới chọn" />
+                  <v-btn variant="text" @click="selectedPhotos = selectedPhotos.filter((_, i) => i !== index)">Bỏ chọn</v-btn>
+                </div>
+              </div>
+            </template>
             <template v-else
               ><p>
                 Xóa vĩnh viễn hồ sơ và toàn bộ nhật ký, số đo, lịch học/lịch
@@ -594,6 +764,21 @@ load()
   </div>
 </template>
 <style>
+.child-history-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 24px 0; }
+.child-timeline { border-left: 2px solid var(--line); margin-left: 8px; padding-left: 22px; }
+.child-timeline-month { color: var(--accent); margin: 24px 0 6px; }
+.child-timeline .child-record { position: relative; }
+.child-timeline .child-record::before { content: ''; position: absolute; left: -29px; top: 25px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
+.child-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; margin: 14px 0; }
+.child-photo-grid img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; display: block; }
+.child-photo-grid video { width: 100%; height: 180px; object-fit: contain; background: #101c24; border-radius: 8px; display: block; }
+.child-photo-grid button { min-width: 0; border-radius: 8px; overflow: hidden; }
+.photo-viewer-card { overflow: hidden; background: #101c24; color: #fff; }
+.photo-viewer-tools { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px 8px; background: #fff; color: #183648; }
+.photo-viewer-stage { display: grid; place-items: center; width: 100%; height: min(78dvh, 820px); overflow: hidden; touch-action: none; background: #101c24; }
+.child-photo-full { display: block; max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; transition: transform 100ms ease-out; }
+@media (max-width: 600px) { .photo-viewer-tools { min-height: 48px; gap: 0; padding: 2px 4px; } .photo-viewer-tools .v-btn { min-width: 40px; } }
+
 .children-toolbar {
   display: flex;
   align-items: center;
@@ -733,6 +918,22 @@ load()
 }
 .child-detail-meta {
   color: var(--muted);
+}
+.child-detail > .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 22px;
+}
+.child-detail > .utility-toolbar {
+  margin: 0 0 22px;
+}
+.child-detail > .utility-toolbar .utility-toolbar-fields {
+  gap: 12px;
+}
+.child-detail > .child-timeline {
+  margin-top: 18px;
 }
 .child-record {
   padding: 20px 0;

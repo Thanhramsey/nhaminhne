@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Reminders\Push;
+use App\Reminders\PushStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +12,27 @@ class PushController
 {
     public function index(Request $r)
     {
-        return response()->json(['publicKey' => Push::enabled() ? config('reminders.public') : null, 'devices' => DB::table('push_subscriptions')->where('user_id', $r->user()->id)->pluck('fingerprint')])->header('Cache-Control', 'no-store');
+        return response()->json(['publicKey' => Push::enabled() ? config('reminders.public') : null, 'devices' => DB::table('push_subscriptions')->where('user_id', $r->user()->id)->pluck('fingerprint'), 'status' => PushStatus::read()])->header('Cache-Control', 'no-store');
+    }
+
+    public function test(Request $r, Push $push)
+    {
+        abort_unless(Push::enabled(), 503);
+        $data = $r->validate(['fingerprint' => 'required|string|size:64|regex:/\A[a-f0-9]+\z/']);
+        $device = DB::table('push_subscriptions')->where('user_id', $r->user()->id)->where('fingerprint', $data['fingerprint'])->first();
+        abort_unless($device, 404);
+        try {
+            $code = $push->send($device->encrypted_subscription, $device->id, true);
+        } catch (\Throwable) {
+            abort(503, 'Chưa kết nối được dịch vụ thông báo.');
+        }
+        if (in_array($code, [404, 410], true)) {
+            DB::table('push_subscriptions')->where('id', $device->id)->where('user_id', $r->user()->id)->delete();
+            abort(410, 'Đăng ký thiết bị hết hạn. Hãy bật thông báo lại.');
+        }
+        abort_unless($code >= 200 && $code < 300, 503, 'Dịch vụ chưa nhận yêu cầu gửi thông báo.');
+
+        return response()->json(['accepted' => true], 202)->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $r)

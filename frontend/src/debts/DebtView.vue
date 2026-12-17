@@ -1,146 +1,149 @@
 <script setup lang="ts">
-import RecordLifecycle from '../finance/RecordLifecycle.vue'
-import { ref, onUnmounted } from 'vue'
-import { VDialog, VTextarea } from 'vuetify/components'
-import axios from 'axios'
-import { api, useAccount } from '../account/store'
-import DateField from '../calendar/DateField.vue'
-import { today, viDate } from '../calendar/dates'
-import { money } from '../finance/ledger'
+import UtilityHelp from '../shared/UtilityHelp.vue'
+import UtilityToolbar from "../shared/UtilityToolbar.vue";
+import RecordView from "../shared/RecordView.vue";
+import RecordLifecycle from "../finance/RecordLifecycle.vue";
+import { ref, onUnmounted } from "vue";
+import { VDialog, VTextarea } from "vuetify/components";
+import axios from "axios";
+import { api, useAccount } from "../account/store";
+import DateField from "../calendar/DateField.vue";
+import { today, viDate } from "../calendar/dates";
+import { money } from "../finance/ledger";
 type Debt = {
-  closed: boolean
-  id: number
-  version: number
-  counterparty: string
-  direction: string
-  principal: string
-  started_on: string
-  due_on: string | null
-  note: string | null
-  paid: string
-  remaining: string
-  payment_count: number
-  overdue: boolean
-}
+  closed: boolean;
+  id: number;
+  version: number;
+  counterparty: string;
+  direction: string;
+  principal: string;
+  started_on: string;
+  due_on: string | null;
+  note: string | null;
+  paid: string;
+  remaining: string;
+  payment_count: number;
+  overdue: boolean;
+};
 type Payment = {
-  id: number
-  amount: string
-  paid_on: string
-  note: string | null
-  voided_at: string | null
-}
-defineEmits<{ finance: [] }>()
+  id: number;
+  amount: string;
+  paid_on: string;
+  note: string | null;
+  voided_at: string | null;
+};
+defineEmits<{ finance: [] }>();
 const account = useAccount(),
   rows = ref<Debt[]>([]),
   enabled = ref<boolean>(),
   busy = ref(false),
-  error = ref(''),
-  notice = ref(''),
-  q = ref(''),
+  error = ref(""),
+  notice = ref(""),
+  q = ref(""),
   page = ref(1),
-  last = ref(1)
+  last = ref(1);
 const open = ref(false),
-  mode = ref<'debt' | 'pay'>('debt'),
+  mode = ref<"debt" | "pay">("debt"),
   selected = ref<Debt>(),
-  counterparty = ref(''),
-  direction = ref('lend'),
-  principal = ref(''),
+  counterparty = ref(""),
+  direction = ref("lend"),
+  principal = ref(""),
   started = ref(today()),
   dated = ref(false),
   due = ref(today()),
-  note = ref(''),
-  amount = ref(''),
+  note = ref(""),
+  amount = ref(""),
   paidOn = ref(today()),
-  request = ref('')
+  request = ref("");
 const historyOpen = ref(false),
   historyDebt = ref<Debt>(),
   payments = ref<Payment[]>([]),
   historyPage = ref(1),
   historyLast = ref(1),
-  historyVersion = ref(0)
+  historyVersion = ref(0);
 const controller = new AbortController(),
-  signal = controller.signal
-onUnmounted(() => controller.abort())
+  signal = controller.signal;
+onUnmounted(() => controller.abort());
 function disable() {
-  enabled.value = false
-  rows.value = []
-  payments.value = []
-  open.value = historyOpen.value = false
+  enabled.value = false;
+  rows.value = [];
+  payments.value = [];
+  open.value = historyOpen.value = false;
 }
 async function fetch(n = 1) {
-  const { data } = await api.get('/debts', {
+  const { data } = await api.get("/debts", {
     params: { q: q.value || undefined, page: n },
     signal,
-  })
+  });
   if (!data.enabled) {
-    disable()
-    return
+    disable();
+    return;
   }
-  enabled.value = true
-  rows.value = data.items
-  page.value = n
-  last.value = data.last_page
+  enabled.value = true;
+  rows.value = data.items;
+  page.value = n;
+  last.value = data.last_page;
 }
 async function run(work: () => Promise<void>) {
-  if (busy.value) return
-  busy.value = true
-  error.value = notice.value = ''
+  if (busy.value) return;
+  busy.value = true;
+  error.value = notice.value = "";
   try {
-    await work()
+    await work();
   } catch (e) {
-    if (signal.aborted) return
-    const code = axios.isAxiosError(e) ? e.response?.status : 0
+    if (signal.aborted) return;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
     if (code === 401 || code === 419) {
-      account.$reset()
-      return
+      account.$reset();
+      return;
     }
     if (code === 403 || code === 404) {
-      rows.value = []
-      payments.value = []
-      open.value = historyOpen.value = false
+      rows.value = [];
+      payments.value = [];
+      open.value = historyOpen.value = false;
     }
     error.value =
       code === 409
-        ? 'Dữ liệu đã thay đổi, yêu cầu trùng hoặc sổ đang tắt. Làm mới và kiểm tra lịch sử trước khi ghi lại.'
+        ? "Dữ liệu đã thay đổi, yêu cầu trùng hoặc sổ đang tắt. Làm mới và kiểm tra lịch sử trước khi ghi lại."
         : code === 422
-          ? 'Kiểm tra số tiền nguyên, ngày và số còn lại. Không đổi tiền gốc/chiều vay/ngày bắt đầu khi đã có lịch sử.'
-          : 'Không cập nhật được sổ nợ. Kiểm tra kết nối và lịch sử trước khi ghi lại.'
+          ? "Kiểm tra số tiền nguyên, ngày và số còn lại. Không đổi tiền gốc/chiều vay/ngày bắt đầu khi đã có lịch sử."
+          : "Không cập nhật được sổ nợ. Kiểm tra kết nối và lịch sử trước khi ghi lại.";
   } finally {
-    busy.value = false
+    busy.value = false;
   }
 }
 function load(n = 1) {
-  run(() => fetch(n))
+  run(() => fetch(n));
 }
 function edit(r?: Debt) {
-  selected.value = r
-  mode.value = 'debt'
-  counterparty.value = r?.counterparty ?? ''
-  direction.value = r?.direction ?? 'lend'
-  principal.value = r?.principal ?? ''
-  started.value = r?.started_on ?? today()
-  dated.value = !!r?.due_on
-  due.value = r?.due_on ?? today()
-  note.value = r?.note ?? ''
-  error.value = ''
-  open.value = true
+  selected.value = r;
+  mode.value = "debt";
+  counterparty.value = r?.counterparty ?? "";
+  direction.value = r?.direction ?? "lend";
+  principal.value = r?.principal ?? "";
+  started.value = r?.started_on ?? today();
+  dated.value = !!r?.due_on;
+  due.value = r?.due_on ?? today();
+  note.value = r?.note ?? "";
+  error.value = "";
+  open.value = true;
 }
 function pay(r: Debt) {
-  selected.value = r
-  mode.value = 'pay'
-  amount.value = ''
-  paidOn.value = today()
-  request.value = crypto.randomUUID()
-  note.value = ''
-  error.value = ''
-  open.value = true
+  selected.value = r;
+  mode.value = "pay";
+  amount.value = "";
+  paidOn.value = today();
+  request.value = crypto.randomUUID();
+  note.value = "";
+  error.value = "";
+  open.value = true;
 }
 function save() {
   run(async () => {
-    if (mode.value === 'debt') {
+    if (mode.value === "debt") {
       await api.request({
-        method: selected.value ? 'put' : 'post',
-        url: '/debts' + (selected.value ? '/' + selected.value.id : ''),
+        method: selected.value ? "put" : "post",
+        url: "/debts" + (selected.value ? "/" + selected.value.id : ""),
         data: {
           counterparty: counterparty.value,
           direction: direction.value,
@@ -151,10 +154,10 @@ function save() {
           version: selected.value?.version,
         },
         signal,
-      })
+      });
     } else {
       await api.post(
-        '/debts/' + selected.value!.id + '/payments',
+        "/debts/" + selected.value!.id + "/payments",
         {
           amount: amount.value,
           paid_on: paidOn.value,
@@ -163,60 +166,63 @@ function save() {
           version: selected.value!.version,
         },
         { signal },
-      )
+      );
     }
-    open.value = false
-    await fetch()
-    notice.value = 'Đã lưu ghi chép. Ví thu chi không thay đổi.'
-  })
+    open.value = false;
+    await fetch();
+    notice.value = "Đã lưu ghi chép. Ví thu chi không thay đổi.";
+  });
 }
 function remove(r: Debt) {
-  if (!confirm('Xóa khoản nợ chưa có lịch sử?')) return
+  if (!confirm("Xóa khoản nợ chưa có lịch sử?")) return;
   run(async () => {
-    await api.delete('/debts/' + r.id, { data: { version: r.version }, signal })
-    await fetch()
-  })
+    await api.delete("/debts/" + r.id, {
+      data: { version: r.version },
+      signal,
+    });
+    await fetch();
+  });
 }
 async function fetchHistory(r: Debt, n = 1) {
-  const { data } = await api.get('/debts/' + r.id + '/payments', {
+  const { data } = await api.get("/debts/" + r.id + "/payments", {
     params: { page: n },
     signal,
-  })
+  });
   if (!data.enabled) {
-    disable()
-    return
+    disable();
+    return;
   }
-  historyDebt.value = r
-  payments.value = data.items
-  historyPage.value = n
-  historyLast.value = data.last_page
-  historyVersion.value = data.version
-  historyOpen.value = true
+  historyDebt.value = r;
+  payments.value = data.items;
+  historyPage.value = n;
+  historyLast.value = data.last_page;
+  historyVersion.value = data.version;
+  historyOpen.value = true;
 }
 function history(r: Debt, n = 1) {
-  run(() => fetchHistory(r, n))
+  run(() => fetchHistory(r, n));
 }
 function voidPayment(p: Payment) {
   if (
     !confirm(
-      'Hủy khoản trả ghi nhầm? Giữ dấu hủy trong lịch sử và tính lại số còn lại.',
+      "Hủy khoản trả ghi nhầm? Giữ dấu hủy trong lịch sử và tính lại số còn lại.",
     )
   )
-    return
+    return;
   run(async () => {
-    await api.delete('/debts/' + historyDebt.value!.id + '/payments/' + p.id, {
+    await api.delete("/debts/" + historyDebt.value!.id + "/payments/" + p.id, {
       data: { version: historyVersion.value },
       signal,
-    })
-    await fetchHistory(historyDebt.value!, historyPage.value)
-    await fetch()
-    notice.value = 'Đã hủy khoản trả.'
-  })
+    });
+    await fetchHistory(historyDebt.value!, historyPage.value);
+    await fetch();
+    notice.value = "Đã hủy khoản trả.";
+  });
 }
-load()
+load();
 </script>
 <template>
-  <div class="debt-module">
+  <div class="debt-module utility-compact">
     <section class="debt-hero">
       <span aria-hidden="true">📓</span>
       <div>
@@ -228,7 +234,7 @@ load()
       </div>
     </section>
     <v-alert v-if="error && !open" type="error">{{ error }}</v-alert>
-    <p role="status">{{ busy ? 'Đang cập nhật…' : notice }}</p>
+    <p role="status">{{ busy ? "Đang cập nhật…" : notice }}</p>
     <section v-if="enabled === false">
       <h3>Sổ cá nhân đang tắt</h3>
       <p>Chủ động bật thu chi cá nhân trước khi dùng sổ nợ riêng.</p>
@@ -237,82 +243,93 @@ load()
       >
     </section>
     <template v-if="enabled">
-      <section>
-        <form class="debt-filter" @submit.prevent="load()">
-          <v-text-field
-            label="Tìm người ghi nợ"
-            v-model.trim="q"
-            maxlength="100"
-            hide-details
-          /><v-btn type="submit" :disabled="busy">Tìm khoản nợ</v-btn>
-        </form>
-        <div class="actions">
-          <v-btn color="primary" :disabled="busy" @click="edit()"
-            >Thêm khoản nợ</v-btn
-          ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
-        </div>
-        <p>
+      <section class="utility-controls-panel">
+        <UtilityToolbar
+          ><form class="debt-filter" @submit.prevent="load()">
+            <v-text-field
+              label="Tìm người ghi nợ"
+              v-model.trim="q"
+              maxlength="100"
+              hide-details
+            /><v-btn type="submit" :disabled="busy">Tìm khoản nợ</v-btn>
+          </form>
+          <div class="actions">
+            <v-btn color="primary" :disabled="busy" @click="edit()"
+              >Thêm khoản nợ</v-btn
+            ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
+          </div></UtilityToolbar
+        >
+        <UtilityHelp><p>
           🔒 Chỉ bạn xem. Đây là ghi chép thủ công, không xác nhận thanh toán,
           không nhắc đòi nợ và không thay số dư ví.
-        </p>
+        </p></UtilityHelp>
       </section>
       <p v-if="!busy && !rows.length">Chưa có khoản nợ phù hợp.</p>
-      <div class="debt-grid">
-        <section class="debt-card" v-for="r in rows" :key="r.id">
-          <p>{{ r.direction === 'lend' ? '↗ Bạn cho vay' : '↙ Bạn đi vay' }}</p>
-          <h3>{{ r.counterparty }}</h3>
-          <p>Còn lại</p>
-          <strong class="debt-remaining">{{ money(r.remaining) }}</strong>
-          <p>Gốc {{ money(r.principal) }} · Đã trả {{ money(r.paid) }}</p>
-          <p>
-            {{
-              BigInt(r.remaining) === 0n
-                ? '✅ Đã trả đủ'
-                : r.overdue
-                  ? '⏰ Đã qua ngày hẹn trả'
-                  : 'Đang theo dõi'
-            }}
-          </p>
-          <p>
-            Bắt đầu {{ viDate(r.started_on)
-            }}{{ r.due_on ? ' · Hẹn trả ' + viDate(r.due_on) : '' }}
-          </p>
-          <p v-if="r.note">{{ r.note }}</p>
-          <div class="actions">
-            <v-btn
-              v-if="BigInt(r.remaining) > 0n && !r.closed"
-              color="primary"
-              variant="tonal"
-              :disabled="busy"
-              @click="pay(r)"
-              >Ghi khoản trả</v-btn
-            ><v-btn :disabled="busy" @click="history(r)">Lịch sử trả</v-btn
-            ><v-btn
-              variant="text"
-              :disabled="busy"
-              @click="edit(r)"
-              v-if="!r.closed"
-              >Sửa khoản nợ</v-btn
-            ><v-btn
-              v-if="!r.payment_count && !r.closed"
-              color="error"
-              variant="text"
-              :disabled="busy"
-              @click="remove(r)"
-              >Xóa khoản nợ</v-btn
-            >
-          </div>
-          <RecordLifecycle
-            root="/debts"
-            :id="r.id"
-            :version="r.version"
-            :name="r.counterparty"
-            :closed="!!r.closed"
-            :disabled="busy"
-            @refresh="load()"
-          />
-        </section>
-      </div>
+      <RecordView preference="debts">
+        <div data-records class="debt-grid">
+          <section class="debt-card" v-for="r in rows" :key="r.id">
+            <div class="record-body">
+              <p>
+                {{ r.direction === "lend" ? "↗ Bạn cho vay" : "↙ Bạn đi vay" }}
+              </p>
+              <h3>{{ r.counterparty }}</h3>
+              <p>Còn lại</p>
+              <strong class="debt-remaining">{{ money(r.remaining) }}</strong>
+              <p>Gốc {{ money(r.principal) }} · Đã trả {{ money(r.paid) }}</p>
+              <p>
+                {{
+                  BigInt(r.remaining) === 0n
+                    ? "✅ Đã trả đủ"
+                    : r.overdue
+                      ? "⏰ Đã qua ngày hẹn trả"
+                      : "Đang theo dõi"
+                }}
+              </p>
+              <p>
+                Bắt đầu {{ viDate(r.started_on)
+                }}{{ r.due_on ? " · Hẹn trả " + viDate(r.due_on) : "" }}
+              </p>
+              <p v-if="r.note">{{ r.note }}</p>
+            </div>
+
+            <div class="record-actions">
+              <div class="actions">
+                <v-btn
+                  v-if="BigInt(r.remaining) > 0n && !r.closed"
+                  color="primary"
+                  variant="tonal"
+                  :disabled="busy"
+                  @click="pay(r)"
+                  >Ghi khoản trả</v-btn
+                ><v-btn :disabled="busy" @click="history(r)">Lịch sử trả</v-btn
+                ><v-btn
+                  variant="text"
+                  :disabled="busy"
+                  @click="edit(r)"
+                  v-if="!r.closed"
+                  >Sửa khoản nợ</v-btn
+                ><v-btn
+                  v-if="!r.payment_count && !r.closed"
+                  color="error"
+                  variant="text"
+                  :disabled="busy"
+                  @click="remove(r)"
+                  >Xóa khoản nợ</v-btn
+                >
+              </div>
+              <RecordLifecycle
+                root="/debts"
+                :id="r.id"
+                :version="r.version"
+                :name="r.counterparty"
+                :closed="!!r.closed"
+                :disabled="busy"
+                @refresh="load()"
+              />
+            </div>
+          </section>
+        </div>
+      </RecordView>
       <div v-if="last > 1" class="actions">
         <v-btn :disabled="busy || page === 1" @click="load(page - 1)"
           >Trước</v-btn
@@ -331,11 +348,11 @@ load()
       ><section>
         <h2>
           {{
-            mode === 'pay'
-              ? 'Ghi khoản trả'
+            mode === "pay"
+              ? "Ghi khoản trả"
               : selected
-                ? 'Sửa khoản nợ'
-                : 'Thêm khoản nợ'
+                ? "Sửa khoản nợ"
+                : "Thêm khoản nợ"
           }}
         </h2>
         <p>🔒 Riêng tư · {{ account.profile?.user.name }}</p>
@@ -387,7 +404,7 @@ load()
             ><template v-else
               ><p>
                 {{ selected?.counterparty }} · Còn
-                {{ selected ? money(selected.remaining) : '' }}
+                {{ selected ? money(selected.remaining) : "" }}
               </p>
               <v-text-field
                 label="Số tiền trả (đồng)"
@@ -408,7 +425,7 @@ load()
             /><v-alert v-if="error" type="error">{{ error }}</v-alert>
             <div class="actions">
               <v-btn type="submit" color="primary">{{
-                mode === 'pay' ? 'Lưu khoản trả' : 'Lưu khoản nợ'
+                mode === "pay" ? "Lưu khoản trả" : "Lưu khoản nợ"
               }}</v-btn><v-btn @click="open = false">Hủy</v-btn>
             </div>
           </fieldset>
@@ -427,9 +444,9 @@ load()
         <article class="debt-payment" v-for="p in payments" :key="p.id">
           <strong
             >{{ money(p.amount) }} ·
-            {{ p.voided_at ? 'Đã hủy' : 'Đã ghi trả' }}</strong
+            {{ p.voided_at ? "Đã hủy" : "Đã ghi trả" }}</strong
           >
-          <p>{{ viDate(p.paid_on) }}{{ p.note ? ' · ' + p.note : '' }}</p>
+          <p>{{ viDate(p.paid_on) }}{{ p.note ? " · " + p.note : "" }}</p>
           <v-btn
             v-if="!p.voided_at && !historyDebt?.closed"
             variant="text"
@@ -509,7 +526,7 @@ load()
   border: 0;
   min-width: 0;
 }
-.debt-dialog input[type='checkbox'] {
+.debt-dialog input[type="checkbox"] {
   width: 20px;
   height: 20px;
   vertical-align: middle;

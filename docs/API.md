@@ -1,4 +1,8 @@
 # REST /api/v1
+
+## Push nền · 17/12/2026
+GET `/push-subscriptions` có thêm status `{configured,enabled,automationEnabled,schedulerActive,sendHour}` chỉ metadata. Heartbeat active nếu batch kết thúc thành công trong15phút; không đồng nghĩa thiết bị đã nhận. publicKey chỉ xuất khi Push cấu hình/bật; private key không ra API.
+POST `/push-subscriptions/test` nhận `{fingerprint}` SHA256hex64, Sanctum/CSRF/first-password và throttle3/phút. Chỉ gửi đăng ký thuộc auth;404 nếu không đúng chủ,410 nếu dịch vụ báo đăng ký hết hạn (thu hồi riêng thiết bị này),503 nếu chưa bật/lỗi provider;202 `{accepted:true}` chỉ xác nhận provider nhận yêu cầu. Không gửi nhiều người hoặc nhận user/endpoint tùy ý. Gửi qua nút chủ động trên thiết bị; payload test không chứa sự kiện/dữ liệu cá nhân.
 Gửi Accept application/json. GET /health công khai kiểm tra SQL trả 200 {"status":"ok"}, lỗi kết nối trả 5xx. Gọi GET /sanctum/csrf-cookie (ngoài v1) trước đăng nhập hoặc nhận mã. Gửi cookie phiên và X-XSRF-TOKEN từ XSRF-TOKEN, cùng origin. Không gửi mã trên URL.
 
 | Phương thức và đường dẫn | JSON vào | Kết quả |

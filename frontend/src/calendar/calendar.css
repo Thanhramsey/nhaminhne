@@ -16,6 +16,18 @@
   display: block;
   overflow-wrap: anywhere;
 }
+.actions .event-action-complete {
+  background: #e5f4ed;
+  color: #126b50;
+  font-weight: 700;
+}
+.actions .event-action-complete:hover { background: #ccebdc; }
+.actions .event-action-edit {
+  color: #176f83;
+  border: 1px solid #b7dce3;
+  font-weight: 600;
+}
+.actions .event-action-edit:hover { background: #e7f4f6; }
 article,
 .agenda {
   border-top: 1px solid var(--line);

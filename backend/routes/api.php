@@ -50,6 +50,7 @@ Route::prefix('v1')->middleware('web')->group(function () {
         Route::put('calendar/{scope}/{space}/notifications/{item}', [InboxController::class, 'read'])->whereNumber(['space', 'item']);
         Route::get('push-subscriptions', [PushController::class, 'index']);
         Route::post('push-subscriptions', [PushController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('push-subscriptions/test', [PushController::class, 'test'])->middleware('throttle:3,1');
         Route::delete('push-subscriptions', [PushController::class, 'destroy']);
         Route::get('me', [AccountController::class, 'me']);
         Route::get('me/avatar', [ProfileMediaController::class, 'avatar']);

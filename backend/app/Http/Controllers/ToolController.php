@@ -130,9 +130,14 @@ final class ToolController
                         abort_if(DB::table('tool_logs')->where('request_id', $data['request_id'])->exists(), 409);
                         if ($module === 'vehicles') {
                             $details = json_decode($row->details, true);
-                            abort_if(DB::table('tool_logs')->where('tool_record_id', $row->id)->where('day', '>', $data['day'])->exists(), 422);
-                            abort_if((int) $data['odo'] < ($details['odo'] ?? 0), 422);
-                            $details['odo'] = (int) $data['odo'];
+                            $logs = DB::table('tool_logs')->where('tool_record_id', $row->id)->orderBy('day')->orderBy('id')->lockForUpdate()->get(['day', 'odo']);
+                            $previous = $logs->where('day', '<=', $data['day'])->groupBy('day')->last();
+                            $next = $logs->where('day', '>', $data['day'])->groupBy('day')->first();
+                            $previousOdo = $previous?->max('odo');
+                            $nextOdo = $next?->min('odo');
+                            abort_if($previousOdo !== null && (int) $data['odo'] < $previousOdo, 422, 'Số km thấp hơn nhật ký trước đó.');
+                            abort_if($nextOdo !== null && (int) $data['odo'] > $nextOdo, 422, 'Số km cao hơn nhật ký sau đó.');
+                            $details['odo'] = max((int) ($details['odo'] ?? 0), (int) $data['odo']);
                             $tools->rows()->where('id', $row->id)->update(['details' => json_encode($details), 'version' => $row->version + 1, 'updated_at' => now()]);
                         }
                         if ($module === 'bills') {

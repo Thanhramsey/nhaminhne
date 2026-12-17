@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { VProgressLinear } from 'vuetify/components'
 import PwaStatus from './reminders/PwaStatus.vue'
 import { mdiHomeHeart } from '@mdi/js'
@@ -9,6 +10,14 @@ import AccountForm from './account/AccountForm.vue'
 import CalendarShell from './calendar/CalendarShell.vue'
 const health = useHealth()
 const account = useAccount()
+const router = useRouter()
+function rememberPushDestination(event: MessageEvent) {
+  if (event.data?.type === 'OPEN_INBOX' && !account.profile) {
+    router.replace({ path: '/', query: router.currentRoute.value.query, hash: '#screen=inbox' })
+  }
+}
+navigator.serviceWorker?.addEventListener('message', rememberPushDestination)
+onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', rememberPushDestination))
 async function start() {
   await health.check()
   if (health.unavailable) return

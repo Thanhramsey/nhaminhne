@@ -1,5 +1,148 @@
 # Tiến độ Nhà Mình Nè!
+
+## Xe cộ: cải thiện hồ sơ, tổng chi dịch vụ, lọc loại nhật ký · 17/12/2026
+- Dialog nhật ký: loại nhật ký ép chiều cao52px, density compact để đồng chiều cao ngày/chi phí/km.
+- Hồ sơ xe có khối tóm tắt loại/biển số/odo, thẻ tổng Sửa chữa+Bảo dưỡng (không tính đổ xăng), bộ lọc Tất cả/Đổ xăng/Sửa chữa/Bảo dưỡng; empty state; lịch sử dạng card tinh gọn, responsive mobile.
+- Tổng tính từ tool logs hiện có, chỉ xe đang mở, không thêm API/DB/dữ liệu. Không chạy ToolsTest/tools.spec/calculator.spec hoặc build theo yêu cầu user tự review; cần người dùng kiểm tra mobile/desktop và cộng tổng.
+- File: frontend/src/tools/ToolsView.vue, IMPLEMENTATION_STATUS.md, HANDOVER.md.
+
+## Xe cộ: cho phép nhập bổ sung nhật ký lùi ngày · 17/12/2026
+- Phản hồi người dùng đúng: quy tắc cũ chặn mọi bản ghi có nhật ký sau ngày nhập, khiến không bổ sung lịch sử được. Bỏ chặn đó. Nay khóa log theo xe và so odo với mốc gần nhất cùng ngày/trước đó và mốc kế tiếp: bản nhập được nếu odo không giảm theo thời gian, vẫn từ chối khi mâu thuẫn chuỗi km.
+- Chi tiết odo trên hồ sơ luôn là max hiện tại/odo mới, nên nhập lùi không làm giảm odo; version vẫn tăng mỗi ghi. Kiểm tra ngày trong quá khứ được giữ.
+- Không chạy tests/lint/build theo yêu cầu tự review. Cần người dùng thử bổ sung lịch sử ngày14, odo110000, kiểm tra thứ tự mốc xe thật của họ; không sửa DB đã có.
+- File backend/app/Http/Controllers/ToolController.php và IMPLEMENTATION_STATUS/HANDOVER.
+
+## Xe cộ: ô chọn gọn hơn và lỗi lưu chi tiết · 17/12/2026
+- VSelect Loại nhật ký trong dialog dùng density compact và min-height52px.
+- Backend trả thông báo tiếng Việt cụ thể khi ghi lùi trước nhật ký hiện hữu hoặc odo thấp hơn hiện tại. Frontend hiển thị message 422 cụ thể; lỗi validator ngày/odo/chi phí gắn hướng dẫn theo trường thay câu generic. API vẫn kiểm tra chronology/version/tenant.
+- Đối chiếu metadata an toàn với ảnh (không đọc ghi chú hay in dữ liệu tài chính): không tìm thấy submission trùng các giá trị hiển thị; màn lỗi xảy ra trước khi lưu. PHP local hôm nay2026-12-17 nên ngày14 hợp lệ theo giới hạn ngày. Không thể xác định chính xác lỗi trước đây vì request 422 không được lưu và API cũ không trả lý do chronology/odo; sau cập nhật lần thử kế tiếp sẽ nêu nguyên nhân cụ thể.
+- Không chạy tests/build theo yêu cầu người dùng tự review. Files ToolController.php, ToolsView.vue, trạng thái/bàn giao.
+
+## Quỹ tiết kiệm: bỏ xuất JSON và đóng hồ sơ khỏi UI · 17/12/2026
+- Gỡ RecordLifecycle khỏi card quỹ nên ẩn nút xuất JSON, đóng/mở hồ sơ và purge trong màn tiết kiệm. Không đổi endpoint/nghiệp vụ backend hoặc các thao tác góp/rút/lịch sử/sửa mục tiêu/xóa quỹ trống.
+- Không chạy test/build theo lựa chọn người dùng tự review.
+- File: frontend/src/savings/SavingsView.vue, IMPLEMENTATION_STATUS.md, HANDOVER.md.
+
+## Trang chủ: thử tờ lịch thay lưới tháng nhỏ · 17/12/2026
+- MiniCalendar mặc định hiển thị tờ lịch giấy: tháng/năm, ngày dương lớn, thứ, ngày âm và lễ nếu có; mũi tên đổi ngày. Nút Xem lịch tháng khôi phục lưới lịch tháng cũ, lưới có nút quay lại tờ lịch. Bấm ngày trên tờ lịch vẫn chọn ngày cho panel lịch.
+- Không đổi dữ liệu/thuật toán ngày, dùng lunar hiện hữu. Chưa test/build theo yêu cầu người dùng tự review; cần xem desktop/mobile.
+- Files: frontend/src/calendar/MiniCalendar.vue, shell.css và trạng thái/bàn giao.
+
+## Lịch gia đình: phân biệt màu nút hoàn thành/sửa · 17/12/2026
+- Nút Hoàn thành/Đã hoàn thành dùng xanh lá dịu + icon check; nút Sửa dùng teal xanh + icon bút và viền, có hover. Áp dụng ở Cần nhớ và danh sách sự kiện ngày.
+- Không đổi thao tác nghiệp vụ. Không chạy test/build; người dùng review trực tiếp.
+- Files: frontend/src/calendar/CalendarShell.vue, calendar.css, trạng thái/bàn giao.
+
+## Lịch: dialog xác nhận đổi lịch hiển thị đúng lớp · 17/12/2026
+- Ảnh người dùng cho thấy nội dung xác nhận bị nối dưới form do VDialog lồng không được import tường minh trong Editor. Import Vuetify VDialog/VCard và gắn overlay xác nhận vào .v-application; giữ dialog ngoài của form như cũ.
+- Chưa build/test theo yêu cầu người dùng tự review. Cần bấm sửa lịch, đổi nhắc rồi xác nhận trên browser.
+- File: frontend/src/calendar/Editor.vue, IMPLEMENTATION_STATUS.md, HANDOVER.md.
+
+## Lịch: xác nhận trước khi đổi lịch nhắc · 17/12/2026
+- Bỏ hộp confirm native khi lưu đổi ngày/chu kỳ/số ngày nhắc; thay dialog Vuetify tiếng Việt nêu rõ đặt lại trạng thái nhắc của mọi người trong chuỗi, có Xác nhận lưu/Quay lại. Xóa cũng có dialog xác nhận rõ phạm vi.
+- Để nhắc sáng ngày diễn ra, đặt “Nhắc trước” = 0 ngày; Inbox/Push tự động chạy từ08:00 giờ Việt Nam vào đúng ngày đó. Nếu checkbox nhắc tắt thì không tạo lời nhắc.
+- Không chạy test/lint/build theo yêu cầu user tự review. Chưa UAT trên thiết bị. File frontend/src/calendar/Editor.vue và trạng thái/bàn giao.
+
+## Bé nhà mình: khoảng cách nút, lọc và timeline · 17/12/2026
+- Tăng gap cụm thao tác hồ sơ lên10px, margin dọc18/22px; thêm cách giữa bộ lọc và timeline22px, timeline cách phần lọc18px. Tránh các nút và trường lọc dính thành một dải.
+- Chỉ sửa CSS, không thay chức năng. Không chạy test/build theo lựa chọn người dùng. Cần xem lại web/mobile.
+- File: frontend/src/children/ChildrenView.vue; cập nhật trạng thái/bàn giao.
+
+## Nhật ký bé: sửa hướng ảnh và trình xem ảnh · 17/12/2026
+- JPEG upload được xoay pixel theo EXIF 2–8 trước resize/JPEG re-encode, metadata vẫn bị loại khỏi tệp đầu ra. Ảnh cũ đã lưu không tự biến đổi; cần tải lên lại ảnh bị xoay.
+- Dùng Vuetify VDialog hiện có, không thêm dependency: viewer nền tối, zoom nút/bánh xe chuột, double-click/chạm, kéo ảnh khi phóng to, tải file. Download dùng chính endpoint ảnh private, giữ auth/no-store/quyền đang kiểm tra, disposition attachment; không tạo URL public.
+- Không chạy test/typecheck/build theo yêu cầu user tự kiểm tra. Chưa xem ảnh mẫu có EXIF trực tiếp hoặc xác nhận trên thiết bị; cần review desktop/mobile. Cấu hình host cần GD và EXIF để đọc orientation; nếu thiếu extension EXIF, ảnh JPEG không có orientation thực thi vẫn hiển thị pixel gốc.
+- Files: backend/app/Profiles/ChildPhoto.php, ChildController.php, frontend/src/children/ChildrenView.vue, IMPLEMENTATION_STATUS.md, HANDOVER.md, docs/CHILDREN.md.
+
+## Màn thông báo mobile: bố cục gọn và hướng dẫn thu gọn · 17/12/2026
+- NoticePanel rút mô tả thành dòng thời gian/phạm vi, tiêu đề và badge chưa đọc tách gọn; empty state icon chuông. Mobile chữ nội dung14px, tiêu đề17px, giảm padding/gap.
+- DeviceSettings giữ trạng thái Đã bật/Chưa bật và thao tác trực tiếp; dòng lịch gửi ngắn, phản hồi thao tác vẫn hiện. Cách nhận lời nhắc và hướng dẫn cài ứng dụng chuyển sang details/summary mặc định đóng, có bàn phím/focus. Mobile heading16px, mô tả14px; không đổi quyền, đăng ký hoặc gửi Push/API.
+- Typecheck đạt; build đạt8,28s/PWA67mục1840,18KiB, cảnh báo chunk chính563,98KB còn. Không chạy test/lint, chưa review thiết bị thật theo yêu cầu người dùng tự kiểm tra. Cần cập nhật PWA để nhận UI mới.
+- Files: frontend/src/reminders/NoticePanel.vue, DeviceSettings.vue, DESIGN_SYSTEM.md, IMPLEMENTATION_STATUS.md và HANDOVER.md.
+
+## Icon thông báo Android/PWA · 17/12/2026
+- Người dùng xác nhận đã nhận Push, nhưng icon nhỏ thành khối trắng. SW trước đây dùng icon192 có nền kín làm badge; thêm notification-badge.png96px chỉ hình mdiHomeHeart trắng trên nền trong suốt, sinh lại bằng scripts/icons.mjs. Icon nội dung màu và manifest giữ nguyên.
+- Build đạt8,24s, PWA67mục1836,96KiB; còn cảnh báo chunk chính563,49KB. Asset badge HTTPS200/imagepng. Không chạy test/lint hoặc gửi Push thay người dùng. Cần người dùng cập nhật Service Worker rồi gửi thử lại; chưa xác nhận icon thực tế trên Android/iOS. Thông báo cũ không tự đổi icon.
+- Files: frontend/scripts/icons.mjs, frontend/public/notification-badge.png, frontend/src/sw.ts và tài liệu trạng thái/bàn giao.
+
+## Push gửi thử thất bại: sửa CA HTTPS của PHP local · 17/12/2026
+- Người dùng xác nhận UI báo Chưa gửi được thông báo thử. Chẩn đoán không gửi Push: WebPush khởi tạo/EC crypto đạt nhưng Guzzle kết nối FCM lỗi chứng chỉ. php.ini đang có curl.cainfo trỏ đường dẫn Laragon cũ không tồn tại; sửa sang cacert.pem hiện có trong Laragon hiện tại. Giữ xác minh TLS, không verify=false, không đổi VAPID/APP_KEY/DB.
+- Khởi động lại đúng API router18765, API8000 và scheduler; giữ tunnel và NHAMINH_SHARE_HOST nên origin hiện tại không đổi. PID mới phoneAPI36972, devAPI23316, scheduler12120 (chỉ runtime). Qua chính HTTPS điện thoại, crypto=true/provider_tls=true; health trả lại chỉ statusok, gỡ toàn bộ chẩn đoán tạm. GET gốc FCM trả404 là kết nối TLS thành công, không phải endpoint gửi thử.
+- Không gửi thông báo thay người dùng, không đọc subscription/token/dữ liệu sự kiện, không chạy test/lint/build. Người dùng cần bấm Gửi thông báo thử lại; chưa khẳng định provider nhận payload hoặc thiết bị hiển thị. Chỉnh php.ini là cấu hình máy local ngoài repository; tài liệu PUSH cập nhật cách nhận diện CA sai sau di chuyển Laragon.
+
+## Sửa cấu hình Push trên API thực sự phục vụ điện thoại · 17/12/2026
+- Ảnh người dùng báo Push tắt: tunnel thực tế trỏ custom router local port18765, không phải API8000. Health metadata tạm xác nhận port18765 inherited PUSH_ENABLED/AUTOMATION_ENABLED=false dù CLI/8000 đã true. Khởi động lại đúng router với flags và OPENSSL_CONF trước process; giữ khóa VAPID và dữ liệu hiện có.
+- Quick Tunnel cũ ngắt trong quá trình khởi động lại, trả1033; tạo lại tunnel local theo phạm vi HTTPS đã được yêu cầu. Router có allowlist NHAMINH_SHARE_HOST nên cần cập nhật đúng host mới trong môi trường tiến trình; không bỏ kiểm tra host. Không ghi URL tạm/secret vào Git.
+- Endpoint HTTPS mới: root200, health200, csrf-cookie204; chẩn đoán chỉ bool xác nhận configured/enabled/automationEnabled/schedulerActive=true. Đã gỡ field chẩn đoán khỏi health, API health chỉ status. Router PID24884, tunnel9536, scheduler39832 tại thời điểm bàn giao; PID chỉ tham khảo runtime, không cam kết qua reboot.
+- Origin mới cần mở/đăng nhập và đăng ký quyền Push lại; PWA cài từ origin cũ không tự chuyển sang origin mới. Chưa gửi thông báo thử, chưa xác nhận nhận trên điện thoại hoặc closed-app; người dùng tự thao tác bật và gửi thử. Không chạy test/lint/build, không production, không ghi DB nghiệp vụ hoặc reset mật khẩu.
 ## Trạng thái hiện hành khi bàn giao · 17/12/2026
+
+## Kích hoạt Push local qua HTTPS theo URL người dùng · 17/12/2026
+- Người dùng đã cung cấp URL Quick Tunnel HTTPS; xác nhận root200/bundle mới và public APIhealth200. Không ghi URL tạm vào Git, không đọc/in dữ liệu cá nhân hoặc khóa. CLI push:setup --enable sinh VAPID riêng vào env đã ignore, giữ APP_KEY/DB/các cấu hình khác. Runtime configured/enabled/automationEnabled=true.
+- Lượt setup đầu thất bại do PHP Windows chưa có OPENSSL_CONF; đặt config extras/ssl trước khởi động PHP rồi setup thành công. Thêm cấu hình startup/crypto helper và giữ đường dẫn OpenSSL riêng local. Chẩn đoán chỉ bool cho thấy putenv sau bootstrap không đủ, nên backend devserver đã được khởi động lại đúng port8000/router Laravel với môi trường OpenSSL trước process; không sửa policyWindows hoặc env hệ thống.
+- LauncherPS1 bị execution policy Windows chặn. Không bypass/đổi policy; dùng Start-Process native -WindowStyleHidden để khởi động PHP scheduler. APIprocess39072, worker39832 khi kích hoạt. Chạy lượt batch đầu theo vận hành được yêu cầu, PushStatus xác nhận schedulerActive=true. Không gọi endpoint gửi thử, chưa xác nhận nhận Push trên điện thoại; chỉ người dùng bấm gửi thử cho thiết bị của họ.
+- PHPsyntax Push/push-console đạt. Không test/lint theo yêu cầu, không schema/migration mới. Không production; máy local/tunnel cần tiếp tục chạy. Reboot cần khởi động lại API/worker với OpenSSL, URL Quick Tunnel đổi cần mở/cài lại đúng origin. Lịch gửi5phút, từ08:00giờVN ngày đến hạn. Chưa UAT Android/iOS/permission/closedapp/tapnotification/delivery thực tế.
+- Files bổ sung lượt này: config/reminders, Reminders/Push, routes/push-console, tools/start-reminders.ps1, docs/PUSH và trạng thái/bàn giao. Env có secret không đưa Git; chưa commit theo yêu cầu người dùng.
+
+## Push nền: triển khai code, chờ cấu hình môi trường · 17/12/2026
+- Kiểm cấu hình runtime chỉ bool: local/DBloopback, chưa có VAPID public/private/subject, APP_URL khôngHTTPS, PUSH_ENABLED/AUTOMATION_ENABLED=false. Không đọc/in credential hoặc bản ghi sự kiện thật. Đã hỏi URL HTTPS dùng trên điện thoại và cách mở PWA; chưa nhận câu trả lời, không tự tạo domain/địa chỉ liên hệ.
+- PushStatus trả configured/enabled/schedulerActive/automationEnabled/sendHour. Batch cập nhật heartbeat sau lượt thành công; lịch cũ5phút và gửi từ08:00 Asia/Ho_Chi_Minh giữ nguyên. PushController thêm endpointtest chỉ subscription của auth, throttle3/phút,202provideraccepted/404ngoài quyền/410hếthạn/503unavailable. Payload chỉ hash/kind, không tên/sự kiện/số tiền.
+- DeviceSettings phân biệt HTTPS/device/SW/permission/server/scheduler, có Kiểm tra lại và Gửi thông báo thử cho chính thiết bị. Permission gắn nút usergesture, giữ subscription có trước nếu API đăng ký lỗi, xử lý khóaVAPIDđổi và cảnh báo sở hữu tài khoản khác. SW payload lỗi vẫn hiện nhắc chung; tap focusapp hiện có và OPEN_INBOX, khôi phục đích inbox khi chưa login; không APIcache.
+- Thêm CLI push:setup (local, cần subject hợp lệ, giữ khóa cũ, không insecret), push:status và backend/tools/start-reminders.ps1 (worker ẩn, không autostart/reboot, không chạy nếu Push chưa cấu hình). docs/PUSH.md hướng dẫn CronCLI/sharedhosting có điều kiện, không endpoint cron, không claim hosting đạt.
+- PHPsyntax đạt, push:status chạy read-only xác nhậnfalse; lệnhphp-l đầu dùng nhầm prefixbackend trong cwdbackend nên không thấyfile, đã chạy lại đúng đường dẫn đạt. Typecheck/build đạt6,85s/PWA66mục1835,59KiB, chunkchính563,49KB còn cảnh báo500KB. Không chạy test/lint hoặc gửi thông báo thật. Chưa chạy setup/worker, chưa đổi env, chưa UAT Android/iOS/permission/cookie/tenant/revoke/delivery. Không gọi là đã kích hoạt Push trên điện thoại.
+- Files backend Reminders/PushStatus,Batch,Push,PushController,routes/api,console,push-console,config/reminders,tools/start-reminders.ps1; frontend DeviceSettings,sw,CalendarShell,Home; docs/PUSH,API,DEPLOYMENT,AGENTS,IMPLEMENTATION_STATUS,HANDOVER. Bước còn phụ thuộc người dùng: URLHTTPS→setupkeys/localworker→người dùng bật quyền và bấm gửi thử trên điện thoại. Không production.
+
+## Tiện ích mobile/PWA: thu gọn nội dung và chuyển kiểu bằng icon · 17/12/2026
+- RecordView <=959px chỉ hiện icon Thẻ/List, giữ aria-label/title/pressed và vùng bấm44px. Card/list giảm padding/gap, tiêu đề/meta phân cấp, mọi thao tác vẫn hiển thị. Desktop giữ chữ/spacing cũ.
+- UtilityHelp (Vuetify useDisplay) gom hướng dẫn dài cạnh vùng lọc vào details trên mobile, desktop mở sẵn. utilityMobile.css chỉ tác động12module được gắn utility-compact: ẩn hero lặp tiêu đề shell, bỏ khung/padding dư quanh search/actions; pantry giữ số lô sắp/quá hạn. Tab bếp cuộn ngang, summary trả góp nhỏ hơn nhưng giữ số/chú thích. Không ẩn nội dung bản ghi, cảnh báo, quyền hoặc nút chức năng.
+- Không API/schema/dữ liệu mới. Typecheck/build cuối đạt6,87s/PWA66mục1832,26KiB, diff-check đạt; bundle web/PWA đã cập nhật. Cảnh báo chunk chính560,08KB >500KB còn. Không chạy test/lint theo yêu cầu người dùng; chưa UAT browser/mobile/PWA thật, screenreader hoặc dark mode. Giới hạn CSS viewport không phải bằng chứng thử Android/iOS.
+- Files shared/RecordView.vue, UtilityToolbar.vue, UtilityHelp.vue mới, utilityMobile.css mới,12View tiện ích có markroot/control/helper; DESIGN_SYSTEM, IMPLEMENTATION_STATUS, HANDOVER. Các thay đổi trước được giữ nguyên.
+
+## Bé nhà mình: thêm nhóm nhật ký · 17/12/2026
+- VSelect/API/DB cùng hỗ trợ Kỷ niệm, Đi chơi/du lịch, Sinh nhật, Sinh hoạt hằng ngày, Khác; giữ4nhóm cũ. Icon nhóm hiện trong timeline như các loại cũ, ảnh/video không đổi. Nhóm mới luôn done/ngày không tương lai; chỉ học/tiêm giữ dự kiến, UI tự chuẩn hóa done nếu chuyển từ nhóm học/tiêm planned sang nhóm khác.
+- Migration000035 mở rộng enum, down chặn khi còn nhật ký thuộc nhóm mới. Đã áp dụng riêng migration local với guard local/loopback/schema nhaminh_local; đăng ký thành công. Không seed/reset/đọc nhật ký thật hoặc tạo fixture trên DB local.
+- PHP syntax/typecheck/build đạt6,78s/PWA64mục1826,99KiB; bundle web/PWA đã cập nhật, còn cảnh báo chunk chính559,96KB >500KB. Không test/lint theo yêu cầu, chưa thử tạo/sửa nhóm mới trên browser hoặc thiết bị. Files ChildController.php, migration000035, ChildrenView.vue, docs/CHILDREN, DATABASE_DESIGN, IMPLEMENTATION_STATUS, HANDOVER.
+
+## Xe cộ: Sửa/Xóa trực tiếp ở grid · 17/12/2026
+- Đổi item registry sang article chứa nút mở chi tiết và footer Sửa/Xóa độc lập, áp dụng Xe/Tài sản/Định kỳ ở cả mode card/list. Owner có quyền mọi row, member chỉ row mình, viewer không thấy ghi. Không lồng button.
+- Sửa từ grid đọc lại đúng chi tiết/metadata/nhắc/version trước mở form, không mở dialog chi tiết xe. Lưu xe xong trở lại grid. Xóa từ grid có dialog ghi tên/hậu quả, DELETE đúng row.id và row.version; giữ kiểm version/server cũ. Bỏ Sửa/Xóa hồ sơ khỏi chi tiết xe để không trùng nơi thao tác.
+- Không backend/schema hay dữ liệu mới. Typecheck/build đạt7,83s/PWA64mục1826,77KiB, diff-check đạt; bundle web/PWA đã cập nhật, cảnh báo chunk chính559,96KB >500KB còn. Không test/lint theo yêu cầu. Chưa UAT browser/mobile/role/version/conflict thực tế. Files ToolsView.vue, shared/RecordView.vue, DESIGN_SYSTEM.md, IMPLEMENTATION_STATUS.md, HANDOVER.md.
+
+## Xe cộ: chi tiết trong dialog, bỏ chia hai khối · 17/12/2026
+- Thêm tools/ToolRecordDetail.vue: riêng xe dùng VDialog1040px với header/footer cố định và body cuộn; các module khác vẫn render section hiện hữu. ToolsView chỉ bật has-detail cho module khác xe, danh sách xe giữ full-width.
+- Bấm xe nạp chi tiết rồi mở dialog; đóng giữ lựa chọn. Làm mới danh sách không tự mở lại chi tiết đã đóng. Dialog giữ nội dung hồ sơ, lời nhắc, hóa đơn và lịch sử; sửa/thêm nhật ký mở các dialog đã có. Chặn đóng trong lúc ghi hoặc khi form con đang mở.
+- Không đổi API/schema/quyền hay ghi dữ liệu. Typecheck/build local đạt6,93s/PWA64mục1822,93KiB, diff-check đạt; bundle web/PWA đã cập nhật. Cảnh báo chunk chính559,96KB >500KB còn. Không chạy test/lint theo yêu cầu; chưa kiểm tương tác/stack dialog/Back/mobile thực tế. Files ToolRecordDetail.vue, ToolsView.vue, DESIGN_SYSTEM, IMPLEMENTATION_STATUS, HANDOVER.
+
+## Làm lại hình thức card/list và dialog xe cộ · 17/12/2026
+- RecordView dùng surface trung tính, viền mềm14px/shadow nhẹ, primary chỉ làm điểm nhấn, segmented Thẻ/Danh sách. Mười bộ card section được nhóm heading/body/actions; list chia3vùng rõ ràng thay flex-wrap tất cả nội dung. Container850px giảm2cột và500px xếp dọc, giữ trạng thái overdue/expired/selected và các thao tác/điều kiện quyền. Thẻ Xe/Tài sản/Định kỳ có icon SVG riêng, tên và metadata phân cấp, mũi tên mở chi tiết.
+- ToolsView vốn đã có dialog thêm/sửa hồ sơ nhưng form thô; nay VCard/header/footer cố định, cuộn body, form2cột/1cộtmobile. Thêm nhật ký xe/thanh toán theo cùng thiết kế. Phát hiện sửa chi phí còn prompt native: thay bằng dialog640px chỉnh amount/note, giữ PUT/version/kiểm quyền cũ; xóa nhật ký vẫn giữ xác nhận hiện có.
+- Chỉ thay frontend; không migration/API/quy tắc tài chính/dữ liệu. Các màn cards vẫn giữ nội dung; nhóm lifecycle/details vào vùng thao tác. Có format lại12file liên quan để giữ markup mới dễ đọc. Giữ diff từ các task trước.
+- Typecheck/build cuối đạt6,81s/PWA64mục1820KiB, diff-check đạt. Bundle web/PWA local đã cập nhật; còn cảnh báo chunk chính559,96KB >500KB. Không chạy test/lint theo yêu cầu, chưa xem browser/mobile/dark-theme thực tế hoặc kiểm luồng ghi; không nhận đã nghiệm thu UI/thiết bị.
+- Files: shared/RecordView.vue; ToolsView; Contacts/Items/Trip/Countdown/Kitchen/Pantry/Price/Savings/Debt/Installments views; DESIGN_SYSTEM, IMPLEMENTATION_STATUS, HANDOVER. Người dùng tự test/review/commit.
+
+## Tiện ích: căn tìm kiếm/bộ lọc/nút chức năng · 17/12/2026
+- Thêm shared/UtilityToolbar.vue dùng VDefaultsProvider giới hạn trong vùng điều khiển, input/select compact outlined, border-box và field/nút tối thiểu44px. Desktop tìm/lọc bên trái co giãn, nhóm hành động bên phải; wrap khi thiếu chỗ. Mobile ô tìm full hàng, bộ lọc hai cột, hành động hàng riêng với gap12px.
+- Áp dụng contacts/items/trips/countdowns/savings/debts, phân hệ Tools, Price, Kho món/Tủ lạnh, tháng/bộ lọc trả góp và nút/bộ lọc nhật ký bé. Kho món gom chọn món/thêm/gợi ý/làm mới cùng khu vực lọc; Tủ lạnh gom nhập hóa đơn/thêm/làm mới cùng bộ lọc thay vì rải đầu trang. Giữ callback/submit/điều kiện quyền, không thêm API hoặc sửa dữ liệu.
+- Typecheck/build cuối đạt7,98s/PWA64mục1810,02KiB; bundle web/PWA local đã cập nhật. Còn cảnh báo chunk chính559,96KB >500KB. Đã dọn2dòng whitespace mới trong PantryView. Không chạy test/lint theo yêu cầu. Chưa xác nhận tương tác/responsive/theme trên browser hay thiết bị thật.
+- Files: UtilityToolbar.vue,12 View liên quan ở frontend/src, DESIGN_SYSTEM.md, IMPLEMENTATION_STATUS.md, HANDOVER.md. Giữ các diff login/media/list-card có trước. Người dùng tự review/test/commit.
+
+## Tiện ích: chọn dạng danh sách hoặc thẻ · 17/12/2026
+- Thêm shared/RecordView.vue, hai nút Thẻ/Danh sách với icon/aria-pressed/focus và mục tiêu44px. Mặc định Thẻ; list sắp xếp metadata và hành động thành hàng full-width, xuống dòng trên mobile, giữ nội dung và thao tác. localStorage chỉ lưu cards/list theo user/module, lỗi storage vẫn chuyển được trong phiên. Không có request mới khi đổi mode.
+- Áp dụng12 bộ danh sách: hồ sơ bé, liên hệ, đồ dùng, chuyến đi, countdown, món ăn, lô tủ lạnh, lịch sử giá, quỹ, nợ, trả góp và ToolsView (xe/tài sản/định kỳ có key riêng). Cây gia phả, timeline bé, lịch tuần bữa ăn, bộ tính và lưới UtilityHub giữ bố cục chuyên biệt. Không sửa API/schema/nghiệp vụ/phân quyền hoặc ghi bản ghi.
+- Typecheck/build cuối đạt6,80s/PWA64mục1806,98KiB; giữ selected/overdue trong list. Bundle web/PWA local đã cập nhật, chunk chính559,96KB còn cảnh báo >500KB. Diff-check đạt. Không chạy test/lint theo yêu cầu người dùng; chưa kiểm UI/browser/Android/iOS/dark-mode thực tế. Một lệnh typecheck gọi nhầm thư mục root thiếu package.json, đã chạy lại đúng frontend thành công.
+- Files: RecordView.vue và12 View ở children/contacts/items/trips/countdowns/kitchen/savings/debts/installments/tools, DESIGN_SYSTEM.md, IMPLEMENTATION_STATUS.md, HANDOVER.md. Các thay đổi login/media có trước được giữ nguyên. Người dùng tự review/test/commit.
+
+## Ghi nhớ đăng nhập và mở rộng ảnh/video nhật ký · 17/12/2026
+- AccountForm thêm checkbox Ghi nhớ đăng nhập30ngày cho web/PWA, mặc định tắt; POST login gửi boolean remember. AccountController dùng Laravel remember cookie30ngày, giữ CSRF/throttle/regenerate session và logout thu hồi. Form/input có autocomplete/name để trình quản lý mật khẩu thiết bị lưu/tự điền; không lưu username/password trong localStorage hay API cache. Chưa xác nhận prompt lưu/tự điền trên trình duyệt/thiết bị thật.
+- Tiếp tục phần ảnh/video bị ngắt: bỏ giới hạn tổng4ảnh/nhật ký. Upload riêng từng tệp, ảnh tối đa20MB/8192px và video100MB (MP4/WebM/MOV), giới hạn thực lấy min cấu hình PHP upload/post của server và trả cho UI. Video private có HTTP Range qua BinaryFileResponse; trình duyệt quyết định codec hỗ trợ, MOV không bảo đảm phát trên mọi máy. Không chuyển mã video hoặc bỏ metadata video.
+- Nội dung nhật ký lưu trước rồi tải tệp lần lượt, hiển thị tiến độ và giữ các tệp còn lại khi lỗi; mỗi tệp có UUID chống ghi trùng, version/quyền owner/editor kiểm lại. Lỗi giữa chừng báo rõ nội dung đã lưu; không tự replay ghi. Migration000034 thêm mime/request_id vào bảng ảnh hiện có, giữ ảnh cũ JPEG; đã áp dụng riêng local/loopback/schema có guard. Không seed/reset hay đọc dữ liệu cá nhân.
+- PHP syntax và typecheck đạt. Build cuối thành công6,74s, PWA62mục1800,79KiB, chunk chính559,83KB còn cảnh báo >500KB. Bundle web/PWA local đã cập nhật. Không chạy test/lint theo yêu cầu. Chưa kiểm luồng remember/cookie/password-manager, upload/video/Range/revoke/IDOR trên trình duyệt hoặc hosting. Thay đổi tài chính không nằm trong phạm vi.
+
+## Nhật ký bé: ảnh và timeline · 17/12/2026
+- Thêm/sửa tối đa4 ảnh/nhật ký JPEG/PNG/WebP, 2MB/ảnh và6MB/lần, max4096px; preview/gỡ trước lưu và ảnh lớn khi xem. Server tái mã hóa JPEG1600px bỏ metadata, UUID private, chỉ người xem đúng hồ sơ/nhật ký đọc qua endpoint auth/no-store. Version/editor hiện tại áp dụng cho cả ảnh/nội dung. Rollback xóa file mới, sau commit dọn file gỡ/xóa nhật ký/hồ sơ; không tự retry ghi.
+- Timeline nhóm tháng/năm, lọc năm/tháng phía server trước phân trang24, thứ tự mới nhất hoặc từ nhỏ tới lớn, ảnh lazy-load. Không đọc dữ liệu thật làm fixture, không tạo album ngoài nhật ký.
+- Đã chạy riêng migration000033 trong local/loopback/schema nhaminh_local có guard; metadata xác nhận bảng ảnh đã có. Không seed/reset. PHP syntax đạt; không chạy test/lint theo yêu cầu. Typecheck/build đầu phát hiện tag timeline thiếu và điều kiện role thừa, đã sửa. Typecheck/build cuối đạt, Vite7,55s/PWA62mục1798KiB; chunk chính559,28KB còn cảnh báo >500KB. Bundle local/PWA đã cập nhật. Chưa kiểm upload thực, quyền ảnh chéo tenant/revoke, thiết bị hay hosting.
+- Files: ChildController, routes/children, Profiles/ChildPhoto, migration000033, ChildrenView, docs/CHILDREN, DATABASE_DESIGN, DESIGN_SYSTEM, HANDOVER và IMPLEMENTATION_STATUS. Chưa hỗ trợ HEIC/video; cleanup file khi storage lỗi cần vận hành kiểm riêng. Người dùng tự review/test/commit.
 
 ## Sửa lỗi không thêm được hồ sơ bé · 17/12/2026
 - Xác nhận bằng metadata local/loopback/schema nhaminh_local: migration000032 chưa đăng ký, thiếu linked_user_id và child_family_group_shares, làm API danh sách/lưu lỗi và select trống. Đã áp dụng riêng migration000032 thành công; xác nhận metadata sau nâng cấp đủ cột/bảng/migration. Không đọc hồ sơ thật, không seed/reset hay tạo bản ghi bé.

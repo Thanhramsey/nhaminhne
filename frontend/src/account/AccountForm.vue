@@ -6,6 +6,7 @@ import { api, useAccount } from './store'
 const props = defineProps<{ inviteOnly?: boolean }>()
 const account = useAccount()
 const username = ref(''),
+  remember = ref(false),
   email = ref(''),
   password = ref(''),
   confirm = ref(''),
@@ -50,6 +51,7 @@ function submit() {
         await api.post('/login', {
           username: data.username,
           password: data.password,
+          remember: remember.value,
         })
       password.value =
         confirm.value =
@@ -84,6 +86,8 @@ function submit() {
       Đã có mã từ người thân? Nhập mã để tham gia không gian chung.
     </p>
     <form
+      autocomplete="on"
+      method="post"
       :class="{ 'invite-accept-form': props.inviteOnly && account.profile }"
       @submit.prevent="submit"
     >
@@ -98,6 +102,7 @@ function submit() {
       <v-text-field
         v-if="!account.profile"
         v-model.trim="username"
+        name="username"
         label="Tên đăng nhập"
         required
         minlength="3"
@@ -157,6 +162,7 @@ function submit() {
       <template v-if="!account.profile || !invite">
         <v-text-field
           v-model="password"
+          name="password"
           required
           :type="showPassword ? 'text' : 'password'"
           :label="
@@ -201,6 +207,13 @@ function submit() {
           </template></v-text-field
         >
       </template>
+      <div v-if="!account.profile && !invite" class="login-remember">
+        <label>
+          <input v-model="remember" type="checkbox" name="remember" />
+          <span>Ghi nhớ đăng nhập trong 30 ngày</span>
+        </label>
+        <p>Lưu tài khoản và mật khẩu bằng trình quản lý mật khẩu trên thiết bị để tự điền lần sau.</p>
+      </div>
       <v-btn
         :block="!props.inviteOnly"
         :rounded="props.inviteOnly ? undefined : 'xl'"
@@ -224,6 +237,27 @@ function submit() {
 </template>
 
 <style scoped>
+.login-remember {
+  margin: 0 0 18px;
+}
+.login-remember label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.login-remember input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.login-remember p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
 .invite-accept-card :deep(.v-input *) {
   box-sizing: border-box;
 }

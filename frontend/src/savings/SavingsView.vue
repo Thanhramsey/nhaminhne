@@ -1,154 +1,156 @@
 <script setup lang="ts">
-import RecordLifecycle from '../finance/RecordLifecycle.vue'
-import { ref, onUnmounted } from 'vue'
-import { VDialog, VTextarea, VProgressLinear } from 'vuetify/components'
-import axios from 'axios'
-import { api, useAccount } from '../account/store'
-import DateField from '../calendar/DateField.vue'
-import { today, viDate } from '../calendar/dates'
-import { money } from '../finance/ledger'
+import UtilityHelp from '../shared/UtilityHelp.vue'
+import UtilityToolbar from "../shared/UtilityToolbar.vue";
+import RecordView from "../shared/RecordView.vue";
+import { ref, onUnmounted } from "vue";
+import { VDialog, VTextarea, VProgressLinear } from "vuetify/components";
+import axios from "axios";
+import { api, useAccount } from "../account/store";
+import DateField from "../calendar/DateField.vue";
+import { today, viDate } from "../calendar/dates";
+import { money } from "../finance/ledger";
 type Goal = {
-  closed: boolean
-  id: number
-  created_by: number
-  version: number
-  name: string
-  target: string
-  balance: string
-  target_on: string | null
-  note: string | null
-  entry_count: number
-}
+  closed: boolean;
+  id: number;
+  created_by: number;
+  version: number;
+  name: string;
+  target: string;
+  balance: string;
+  target_on: string | null;
+  note: string | null;
+  entry_count: number;
+};
 type Entry = {
-  id: number
-  kind: 'deposit' | 'withdraw'
-  amount: string
-  occurred_on: string
-  note: string | null
-}
-defineEmits<{ finance: [] }>()
+  id: number;
+  kind: "deposit" | "withdraw";
+  amount: string;
+  occurred_on: string;
+  note: string | null;
+};
+defineEmits<{ finance: [] }>();
 const account = useAccount(),
   space = account.profile!.active,
-  user = account.profile!.user.id
-const root = '/savings/' + space.type + '/' + space.id
+  user = account.profile!.user.id;
+const root = "/savings/" + space.type + "/" + space.id;
 const rows = ref<Goal[]>([]),
   enabled = ref<boolean>(),
   count = ref(0),
   page = ref(1),
   last = ref(1),
   busy = ref(false),
-  error = ref(''),
-  notice = ref(''),
-  q = ref('')
+  error = ref(""),
+  notice = ref(""),
+  q = ref("");
 const open = ref(false),
-  mode = ref<'goal' | 'entry'>('goal'),
+  mode = ref<"goal" | "entry">("goal"),
   selected = ref<Goal>(),
-  name = ref(''),
-  target = ref(''),
+  name = ref(""),
+  target = ref(""),
   dated = ref(false),
   date = ref(today()),
-  note = ref(''),
-  kind = ref('deposit'),
-  amount = ref(''),
-  request = ref('')
+  note = ref(""),
+  kind = ref("deposit"),
+  amount = ref(""),
+  request = ref("");
 const historyOpen = ref(false),
   historyGoal = ref<Goal>(),
   entries = ref<Entry[]>([]),
   historyPage = ref(1),
-  historyLast = ref(1)
+  historyLast = ref(1);
 const controller = new AbortController(),
-  signal = controller.signal
-onUnmounted(() => controller.abort())
+  signal = controller.signal;
+onUnmounted(() => controller.abort());
 const canManage = (r: Goal) =>
-  space.role === 'owner' || (space.role === 'member' && r.created_by === user)
+  space.role === "owner" || (space.role === "member" && r.created_by === user);
 const ratio = (r: Goal) =>
-  Math.min(100, Number((BigInt(r.balance) * 100n) / BigInt(r.target)))
+  Math.min(100, Number((BigInt(r.balance) * 100n) / BigInt(r.target)));
 const preview = (value: string) =>
   /^[0-9]{1,12}$/.test(value)
     ? money(value)
-    : 'Nhập số đồng nguyên, tối đa 12 chữ số.'
+    : "Nhập số đồng nguyên, tối đa 12 chữ số.";
 function disabled() {
-  enabled.value = false
-  rows.value = []
-  entries.value = []
-  open.value = historyOpen.value = false
+  enabled.value = false;
+  rows.value = [];
+  entries.value = [];
+  open.value = historyOpen.value = false;
 }
 async function fetch(n = 1) {
   const { data } = await api.get(root, {
     params: { q: q.value || undefined, page: n },
     signal,
-  })
+  });
   if (!data.enabled) {
-    disabled()
-    return
+    disabled();
+    return;
   }
-  enabled.value = true
-  rows.value = data.items
-  count.value = data.count
-  page.value = n
-  last.value = data.last_page
+  enabled.value = true;
+  rows.value = data.items;
+  count.value = data.count;
+  page.value = n;
+  last.value = data.last_page;
 }
 async function run(work: () => Promise<void>) {
-  if (busy.value) return
-  busy.value = true
-  error.value = notice.value = ''
+  if (busy.value) return;
+  busy.value = true;
+  error.value = notice.value = "";
   try {
-    await work()
+    await work();
   } catch (e) {
-    if (signal.aborted) return
-    const code = axios.isAxiosError(e) ? e.response?.status : 0
+    if (signal.aborted) return;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
     if (code === 401 || code === 419) {
-      account.$reset()
-      return
+      account.$reset();
+      return;
     }
     if (code === 403 || code === 404) {
-      rows.value = []
-      entries.value = []
-      open.value = historyOpen.value = false
+      rows.value = [];
+      entries.value = [];
+      open.value = historyOpen.value = false;
     }
     error.value =
       code === 409
-        ? 'Quỹ hoặc quyền truy cập đã thay đổi, khoản ghi trùng hoặc sổ đang tắt. Hãy làm mới và kiểm tra lịch sử trước khi ghi lại.'
+        ? "Quỹ hoặc quyền truy cập đã thay đổi, khoản ghi trùng hoặc sổ đang tắt. Hãy làm mới và kiểm tra lịch sử trước khi ghi lại."
         : code === 422
-          ? 'Kiểm tra số đồng nguyên, ngày và số dư. Không rút quá số hiện có; quỹ tối đa 1000 khoản ghi.'
-          : 'Không cập nhật được quỹ. Kiểm tra kết nối, quyền và lịch sử trước khi ghi lại.'
+          ? "Kiểm tra số đồng nguyên, ngày và số dư. Không rút quá số hiện có; quỹ tối đa 1000 khoản ghi."
+          : "Không cập nhật được quỹ. Kiểm tra kết nối, quyền và lịch sử trước khi ghi lại.";
   } finally {
-    busy.value = false
+    busy.value = false;
   }
 }
 function load(n = 1) {
-  run(() => fetch(n))
+  run(() => fetch(n));
 }
 function edit(row?: Goal) {
-  if (busy.value) return
-  selected.value = row
-  mode.value = 'goal'
-  name.value = row?.name ?? ''
-  target.value = row?.target ?? ''
-  dated.value = !!row?.target_on
-  date.value = row?.target_on ?? today()
-  note.value = row?.note ?? ''
-  error.value = ''
-  open.value = true
+  if (busy.value) return;
+  selected.value = row;
+  mode.value = "goal";
+  name.value = row?.name ?? "";
+  target.value = row?.target ?? "";
+  dated.value = !!row?.target_on;
+  date.value = row?.target_on ?? today();
+  note.value = row?.note ?? "";
+  error.value = "";
+  open.value = true;
 }
 function entry(row: Goal) {
-  if (busy.value) return
-  selected.value = row
-  mode.value = 'entry'
-  kind.value = 'deposit'
-  amount.value = ''
-  date.value = today()
-  note.value = ''
-  request.value = crypto.randomUUID()
-  error.value = ''
-  open.value = true
+  if (busy.value) return;
+  selected.value = row;
+  mode.value = "entry";
+  kind.value = "deposit";
+  amount.value = "";
+  date.value = today();
+  note.value = "";
+  request.value = crypto.randomUUID();
+  error.value = "";
+  open.value = true;
 }
 function save() {
   run(async () => {
-    if (mode.value === 'goal') {
+    if (mode.value === "goal") {
       await api.request({
-        method: selected.value ? 'put' : 'post',
-        url: root + (selected.value ? '/' + selected.value.id : ''),
+        method: selected.value ? "put" : "post",
+        url: root + (selected.value ? "/" + selected.value.id : ""),
         data: {
           name: name.value,
           target: target.value,
@@ -157,10 +159,10 @@ function save() {
           version: selected.value?.version,
         },
         signal,
-      })
+      });
     } else {
       await api.post(
-        root + '/' + selected.value!.id + '/entries',
+        root + "/" + selected.value!.id + "/entries",
         {
           kind: kind.value,
           amount: amount.value,
@@ -170,47 +172,47 @@ function save() {
           version: selected.value!.version,
         },
         { signal },
-      )
+      );
     }
-    open.value = false
-    await fetch()
+    open.value = false;
+    await fetch();
     notice.value =
-      'Đã lưu quỹ. Đây là ghi chép, số dư ví thu chi không thay đổi.'
-  })
+      "Đã lưu quỹ. Đây là ghi chép, số dư ví thu chi không thay đổi.";
+  });
 }
 function remove(row: Goal) {
-  if (!confirm('Xóa quỹ chưa có khoản ghi này?')) return
+  if (!confirm("Xóa quỹ chưa có khoản ghi này?")) return;
   run(async () => {
-    await api.delete(root + '/' + row.id, {
+    await api.delete(root + "/" + row.id, {
       data: { version: row.version },
       signal,
-    })
-    await fetch()
-    notice.value = 'Đã xóa quỹ trống.'
-  })
+    });
+    await fetch();
+    notice.value = "Đã xóa quỹ trống.";
+  });
 }
 async function fetchHistory(row: Goal, n = 1) {
-  const { data } = await api.get(root + '/' + row.id + '/entries', {
+  const { data } = await api.get(root + "/" + row.id + "/entries", {
     params: { page: n },
     signal,
-  })
+  });
   if (!data.enabled) {
-    disabled()
-    return
+    disabled();
+    return;
   }
-  historyGoal.value = row
-  entries.value = data.items
-  historyPage.value = n
-  historyLast.value = data.last_page
-  historyOpen.value = true
+  historyGoal.value = row;
+  entries.value = data.items;
+  historyPage.value = n;
+  historyLast.value = data.last_page;
+  historyOpen.value = true;
 }
 function history(row: Goal, n = 1) {
-  run(() => fetchHistory(row, n))
+  run(() => fetchHistory(row, n));
 }
-load()
+load();
 </script>
 <template>
-  <div class="savings-module">
+  <div class="savings-module utility-compact">
     <section class="savings-hero">
       <span aria-hidden="true">🐷</span>
       <div>
@@ -219,7 +221,7 @@ load()
       </div>
     </section>
     <v-alert v-if="error && !open" type="error">{{ error }}</v-alert>
-    <p role="status">{{ busy ? 'Đang cập nhật quỹ…' : notice }}</p>
+    <p role="status">{{ busy ? "Đang cập nhật quỹ…" : notice }}</p>
     <section v-if="enabled === false">
       <h3>Quỹ theo sổ thu chi đang bật</h3>
       <p>
@@ -229,99 +231,103 @@ load()
       <v-btn color="primary" @click="$emit('finance')">Mở sổ thu chi</v-btn>
     </section>
     <template v-if="enabled">
-      <section>
-        <form class="savings-filter" @submit.prevent="load()">
-          <v-text-field
-            label="Tìm quỹ"
-            v-model.trim="q"
-            maxlength="100"
-            hide-details
-          /><v-btn type="submit" variant="tonal" :disabled="busy"
-            >Tìm quỹ</v-btn
-          >
-        </form>
-        <div class="actions">
-          <v-btn
-            v-if="space.role !== 'viewer'"
-            color="primary"
-            :disabled="busy"
-            @click="edit()"
-            >Tạo quỹ</v-btn
-          ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
-        </div>
-        <p>
+      <section class="utility-controls-panel">
+        <UtilityToolbar
+          ><form class="savings-filter" @submit.prevent="load()">
+            <v-text-field
+              label="Tìm quỹ"
+              v-model.trim="q"
+              maxlength="100"
+              hide-details
+            /><v-btn type="submit" variant="tonal" :disabled="busy"
+              >Tìm quỹ</v-btn
+            >
+          </form>
+          <div class="actions">
+            <v-btn
+              v-if="space.role !== 'viewer'"
+              color="primary"
+              :disabled="busy"
+              @click="edit()"
+              >Tạo quỹ</v-btn
+            ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
+          </div></UtilityToolbar
+        >
+        <UtilityHelp><p>
           {{
-            space.type === 'personal'
-              ? '🔒 Chỉ bạn được xem quỹ cá nhân.'
-              : '🏠 Quỹ này chia sẻ trong hộ, kể cả thành viên chỉ xem.'
+            space.type === "personal"
+              ? "🔒 Chỉ bạn được xem quỹ cá nhân."
+              : "🏠 Quỹ này chia sẻ trong hộ, kể cả thành viên chỉ xem."
           }}
           Góp/rút là ghi chép thủ công; không chuyển tiền hoặc thay đổi ví.
-        </p>
+        </p></UtilityHelp>
       </section>
       <p>{{ count }} quỹ phù hợp</p>
       <p v-if="!busy && !rows.length">
         Chưa có quỹ. Bắt đầu với một mục tiêu nhỏ của nhà mình nhé.
       </p>
-      <div class="savings-grid">
-        <section v-for="r in rows" :key="r.id" class="savings-card">
-          <h3>🐷 {{ r.name }}</h3>
-          <p class="savings-balance">{{ money(r.balance) }}</p>
-          <p>Mục tiêu {{ money(r.target) }} · {{ ratio(r) }}%</p>
-          <v-progress-linear
-            :model-value="ratio(r)"
-            height="8"
-            color="primary"
-            :aria-label="'Tiến độ ' + r.name"
-          />
-          <p>
-            {{
-              BigInt(r.balance) >= BigInt(r.target)
-                ? '🎉 Đã đạt mục tiêu!'
-                : 'Còn ' +
-                  money(BigInt(r.target) - BigInt(r.balance)) +
-                  ' để đạt mục tiêu.'
-            }}
-          </p>
-          <p v-if="r.target_on">📅 Mục tiêu đến {{ viDate(r.target_on) }}</p>
-          <p v-if="r.note" class="savings-note">{{ r.note }}</p>
-          <div class="actions">
-            <v-btn
-              v-if="space.role !== 'viewer' && !r.closed"
-              color="primary"
-              variant="tonal"
-              :disabled="busy"
-              @click="entry(r)"
-              >Ghi góp / rút</v-btn
-            ><v-btn :disabled="busy" @click="history(r)">Lịch sử</v-btn>
-          </div>
-          <div v-if="canManage(r) && !r.closed" class="actions">
-            <v-btn variant="text" :disabled="busy" @click="edit(r)"
-              >Sửa mục tiêu</v-btn
-            ><v-btn
-              v-if="!r.entry_count"
-              variant="text"
-              color="error"
-              :disabled="busy"
-              @click="remove(r)"
-              >Xóa quỹ trống</v-btn
-            >
-          </div>
-          <p v-if="r.entry_count">
-            {{ r.entry_count }} khoản ghi được giữ lịch sử. Ghi khoản ngược
-            chiều để điều chỉnh, kèm ghi chú.
-          </p>
-          <RecordLifecycle
-            v-if="space.role === 'owner'"
-            :root="root"
-            :id="r.id"
-            :version="r.version"
-            :name="r.name"
-            :closed="!!r.closed"
-            :disabled="busy"
-            @refresh="load()"
-          />
-        </section>
-      </div>
+      <RecordView preference="savings">
+        <div data-records class="savings-grid">
+          <section v-for="r in rows" :key="r.id" class="savings-card">
+            <div class="record-heading">
+              <h3>🐷 {{ r.name }}</h3>
+            </div>
+
+            <div class="record-body">
+              <p class="savings-balance">{{ money(r.balance) }}</p>
+              <p>Mục tiêu {{ money(r.target) }} · {{ ratio(r) }}%</p>
+              <v-progress-linear
+                :model-value="ratio(r)"
+                height="8"
+                color="primary"
+                :aria-label="'Tiến độ ' + r.name"
+              />
+              <p>
+                {{
+                  BigInt(r.balance) >= BigInt(r.target)
+                    ? "🎉 Đã đạt mục tiêu!"
+                    : "Còn " +
+                      money(BigInt(r.target) - BigInt(r.balance)) +
+                      " để đạt mục tiêu."
+                }}
+              </p>
+              <p v-if="r.target_on">
+                📅 Mục tiêu đến {{ viDate(r.target_on) }}
+              </p>
+              <p v-if="r.note" class="savings-note">{{ r.note }}</p>
+              <p v-if="r.entry_count">
+                {{ r.entry_count }} khoản ghi được giữ lịch sử. Ghi khoản ngược
+                chiều để điều chỉnh, kèm ghi chú.
+              </p>
+            </div>
+
+            <div class="record-actions">
+              <div class="actions">
+                <v-btn
+                  v-if="space.role !== 'viewer' && !r.closed"
+                  color="primary"
+                  variant="tonal"
+                  :disabled="busy"
+                  @click="entry(r)"
+                  >Ghi góp / rút</v-btn
+                ><v-btn :disabled="busy" @click="history(r)">Lịch sử</v-btn>
+              </div>
+              <div v-if="canManage(r) && !r.closed" class="actions">
+                <v-btn variant="text" :disabled="busy" @click="edit(r)"
+                  >Sửa mục tiêu</v-btn
+                ><v-btn
+                  v-if="!r.entry_count"
+                  variant="text"
+                  color="error"
+                  :disabled="busy"
+                  @click="remove(r)"
+                  >Xóa quỹ trống</v-btn
+                >
+              </div>
+            </div>
+          </section>
+        </div>
+      </RecordView>
       <div v-if="last > 1" class="actions">
         <v-btn :disabled="busy || page === 1" @click="load(page - 1)"
           >Trước</v-btn
@@ -341,16 +347,16 @@ load()
       <section>
         <h2>
           {{
-            mode === 'entry'
-              ? 'Ghi khoản quỹ'
+            mode === "entry"
+              ? "Ghi khoản quỹ"
               : selected
-                ? 'Sửa mục tiêu'
-                : 'Tạo quỹ'
+                ? "Sửa mục tiêu"
+                : "Tạo quỹ"
           }}
         </h2>
         <p>
           {{ space.name }} ·
-          {{ space.type === 'personal' ? '🔒 Cá nhân' : '🏠 Chia sẻ toàn hộ' }}
+          {{ space.type === "personal" ? "🔒 Cá nhân" : "🏠 Chia sẻ toàn hộ" }}
         </p>
         <form @submit.prevent="save">
           <fieldset :disabled="busy">
@@ -379,7 +385,7 @@ load()
             <template v-else>
               <p>
                 {{ selected?.name }} · Hiện có
-                {{ selected ? money(selected.balance) : '' }}
+                {{ selected ? money(selected.balance) : "" }}
               </p>
               <v-select
                 label="Loại khoản ghi"
@@ -416,7 +422,7 @@ load()
             <v-alert v-if="error" type="error">{{ error }}</v-alert>
             <div class="actions">
               <v-btn type="submit" color="primary">{{
-                mode === 'entry' ? 'Lưu khoản ghi' : 'Lưu mục tiêu'
+                mode === "entry" ? "Lưu khoản ghi" : "Lưu mục tiêu"
               }}</v-btn><v-btn @click="open = false">Hủy</v-btn>
             </div>
           </fieldset>
@@ -435,7 +441,7 @@ load()
         <p v-if="!entries.length">Chưa có khoản ghi.</p>
         <article class="savings-entry" v-for="r in entries" :key="r.id">
           <strong
-            >{{ r.kind === 'deposit' ? '＋ Góp' : '− Rút' }}
+            >{{ r.kind === "deposit" ? "＋ Góp" : "− Rút" }}
             {{ money(r.amount) }}</strong
           >
           <p>{{ viDate(r.occurred_on) }}</p>
@@ -516,7 +522,7 @@ load()
   display: grid;
   gap: 12px;
 }
-.savings-dialog input[type='checkbox'] {
+.savings-dialog input[type="checkbox"] {
   width: 20px;
   height: 20px;
   vertical-align: middle;

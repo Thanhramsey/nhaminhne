@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DeviceSettings from './DeviceSettings.vue'
+import { mdiBellOutline } from '@mdi/js'
 import { viDate } from '../calendar/dates'
 import type { useInbox } from './inbox'
 const props = defineProps<{ inbox: ReturnType<typeof useInbox> }>()
@@ -11,19 +12,17 @@ async function openNotice(item: (typeof items.value)[number]) {
 </script>
 <template>
   <div class="panels notices">
-    <section>
-      <h2>
-        Trong 30 ngày qua <span class="count">{{ unread }} chưa đọc</span>
-      </h2>
-      <p class="my-3">
-        Lời nhắc của không gian đang chọn. Chuyển không gian để xem lịch khác.
-      </p>
+    <section class="inbox-section">
+      <div class="inbox-heading">
+        <h2>Thông báo</h2><span class="count">{{ unread }} chưa đọc</span>
+      </div>
+      <p class="inbox-caption">30 ngày qua · Không gian đang chọn</p>
       <p v-if="busy" role="status">Đang cập nhật…</p>
       <p v-else-if="error" role="alert">
         Không thể tải thông báo. Hãy kiểm tra kết nối và quyền truy cập.
         <v-btn @click="sync()">Thử lại</v-btn>
       </p>
-      <p v-else-if="!items.length">Bạn chưa có thông báo nào.</p>
+      <div v-else-if="!items.length" class="inbox-empty"><v-icon :icon="mdiBellOutline" /><p>Chưa có thông báo</p></div>
       <template v-else>
         <article
           v-for="item in items"
@@ -62,6 +61,21 @@ async function openNotice(item: (typeof items.value)[number]) {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.inbox-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.inbox-heading h2 { margin: 0; }
+.inbox-heading .count { font-size: 12px; white-space: nowrap; }
+.inbox-caption { font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
+.inbox-empty { display: grid; justify-items: center; gap: 8px; padding: 24px 8px; color: var(--muted); }
+.inbox-empty .v-icon { font-size: 30px; opacity: .55; }
+.inbox-empty p { margin: 0; font-size: 14px; }
+@media (max-width: 959px) {
+  .notices { gap: 12px; }
+  .inbox-section { padding: 16px; min-width: 0; font-size: 14px; }
+  .inbox-heading h2 { font-size: 17px; }
+  article strong { font-size: 14px; }
+  article button:first-child { font-size: 12px; line-height: 1.6; }
+  .notices article { padding-block: 10px; }
 }
 article button:first-child {
   flex: 1 1 220px;

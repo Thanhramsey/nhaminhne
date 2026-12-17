@@ -16,11 +16,20 @@ class Push
 
     public function __construct(private ?array $options = null) {}
 
-    public function send(string $encrypted, int $id): int
+    public static function prepareCrypto(): void
     {
+        $path = config('reminders.openssl_config');
+        if (PHP_OS_FAMILY === 'Windows' && !getenv('OPENSSL_CONF') && is_string($path) && is_file($path)) {
+            putenv('OPENSSL_CONF='.$path);
+        }
+    }
+
+    public function send(string $encrypted, int $id, bool $test = false): int
+    {
+        self::prepareCrypto();
         $web = new WebPush(['VAPID' => ['subject' => config('reminders.subject'), 'publicKey' => config('reminders.public'), 'privateKey' => config('reminders.private')]], ['TTL' => 1800], new Client(($this->options ?? []) + ['timeout' => 5, 'allow_redirects' => false]));
         $sub = json_decode(Crypt::decryptString($encrypted), true, flags: JSON_THROW_ON_ERROR);
-        $report = $web->sendOneNotification(Subscription::create($sub + ['contentEncoding' => 'aes128gcm']), json_encode(['tag' => hash('sha256', 'notice-'.$id)]));
+        $report = $web->sendOneNotification(Subscription::create($sub + ['contentEncoding' => 'aes128gcm']), json_encode(['tag' => hash('sha256', ($test ? 'test-' : 'notice-').$id), 'kind' => $test ? 'test' : 'reminder']));
 
         return $report->getResponse()?->getStatusCode() ?? 0;
     }

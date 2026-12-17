@@ -10,7 +10,9 @@ Route::prefix('children')->name('children.')->where(['id' => '[1-9][0-9]*', 'rec
     Route::delete('{id}', ChildController::class)->name('remove');
     Route::get('{id}/avatar', [ChildController::class, 'avatar'])->name('avatar');
     Route::get('{id}/records', ChildController::class)->name('records');
+    Route::get('{id}/records/{record}/photos/{photo}', ChildController::class)->where('photo', '[1-9][0-9]*')->name('photo');
     Route::post('{id}/records', ChildController::class)->name('record-create');
+    Route::post('{id}/records/{record}/media', ChildController::class)->middleware('throttle:120,1')->name('record-media');
     Route::put('{id}/records/{record}', ChildController::class)->name('record-change');
     Route::delete('{id}/records/{record}', ChildController::class)->name('record-remove');
 });

@@ -6,4 +6,6 @@ return [
     'subject' => env('VAPID_SUBJECT'),
     'public' => env('VAPID_PUBLIC_KEY'),
     'private' => env('VAPID_PRIVATE_KEY'),
+    'send_hour' => 8,
+    'openssl_config' => env('PUSH_OPENSSL_CONF'),
 ];

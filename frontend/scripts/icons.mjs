@@ -13,3 +13,6 @@ for (const size of [180, 192, 512]) {
     '"/></svg>'
   writeFileSync('public/icon-' + size + '.png', new Resvg(svg).render().asPng())
 }
+// Android uses the alpha mask for the small notification/status-bar badge.
+const badge = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="-2 -2 28 28"><path fill="white" d="' + mdiHomeHeart + '"/></svg>'
+writeFileSync('public/notification-badge.png', new Resvg(badge).render().asPng())

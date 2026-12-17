@@ -1,124 +1,127 @@
 <script setup lang="ts">
-import ReceiptImport from './ReceiptImport.vue'
-import { ref, computed, onUnmounted } from 'vue'
-import axios from 'axios'
-import { api, useAccount } from '../account/store'
-import DateField from '../calendar/DateField.vue'
-import { today, viDate } from '../calendar/dates'
-import { units } from './types'
+import UtilityHelp from '../shared/UtilityHelp.vue'
+import UtilityToolbar from "../shared/UtilityToolbar.vue";
+import RecordView from "../shared/RecordView.vue";
+import ReceiptImport from "./ReceiptImport.vue";
+import { ref, computed, onUnmounted } from "vue";
+import axios from "axios";
+import { api, useAccount } from "../account/store";
+import DateField from "../calendar/DateField.vue";
+import { today, viDate } from "../calendar/dates";
+import { units } from "./types";
 type Lot = {
-  id: number
-  name: string
-  quantity: number
-  unit: string
-  expires_on: string | null
-  location: string
-  note: string | null
-  event_id: number | null
-  version: number
-  status: string
-}
-const emit = defineEmits<{ ingredient: [name: string] }>()
+  id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  expires_on: string | null;
+  location: string;
+  note: string | null;
+  event_id: number | null;
+  version: number;
+  status: string;
+};
+const emit = defineEmits<{ ingredient: [name: string] }>();
 const account = useAccount(),
   space = account.profile!.active,
-  write = space.role !== 'viewer'
-const importing = ref(false)
+  write = space.role !== "viewer";
+const importing = ref(false);
 function imported() {
-  importing.value = false
-  load()
+  importing.value = false;
+  load();
 }
-const root = '/households/' + space.id + '/kitchen/pantry'
+const root = "/households/" + space.id + "/kitchen/pantry";
 const rows = ref<Lot[]>([]),
   busy = ref(false),
-  error = ref(''),
-  notice = ref(''),
-  filter = ref('all'),
-  search = ref(''),
+  error = ref(""),
+  notice = ref(""),
+  filter = ref("all"),
+  search = ref(""),
   editing = ref(false),
-  selected = ref<Lot>()
-const name = ref(''),
-  quantity = ref('1'),
-  unit = ref('phần'),
+  selected = ref<Lot>();
+const name = ref(""),
+  quantity = ref("1"),
+  unit = ref("phần"),
   expiry = ref(today()),
   dated = ref(false),
   remind = ref(true),
-  location = ref('fridge'),
-  note = ref('')
-const used = ref<Record<number, string>>({})
+  location = ref("fridge"),
+  note = ref("");
+const used = ref<Record<number, string>>({});
 const statuses: Record<string, string> = {
-  fresh: 'Còn hạn',
-  soon: 'Sắp đến hạn',
-  expired: 'Đã qua hạn ghi trên bao bì',
-  empty: 'Đã dùng hết',
-  undated: 'Chưa ghi hạn',
-}
+  fresh: "Còn hạn",
+  soon: "Sắp đến hạn",
+  expired: "Đã qua hạn ghi trên bao bì",
+  empty: "Đã dùng hết",
+  undated: "Chưa ghi hạn",
+};
 const locations = {
-  fridge: 'Ngăn mát',
-  freezer: 'Ngăn đông',
-  shelf: 'Kệ / tủ khô',
-}
+  fridge: "Ngăn mát",
+  freezer: "Ngăn đông",
+  shelf: "Kệ / tủ khô",
+};
 const visible = computed(() =>
   rows.value.filter(
     (r) =>
       r.name
-        .toLocaleLowerCase('vi')
-        .includes(search.value.toLocaleLowerCase('vi')) &&
-      (filter.value === 'all' || r.status === filter.value),
+        .toLocaleLowerCase("vi")
+        .includes(search.value.toLocaleLowerCase("vi")) &&
+      (filter.value === "all" || r.status === filter.value),
   ),
-)
+);
 const counts = computed(() => ({
-  soon: rows.value.filter((r) => r.status === 'soon').length,
-  expired: rows.value.filter((r) => r.status === 'expired').length,
-}))
+  soon: rows.value.filter((r) => r.status === "soon").length,
+  expired: rows.value.filter((r) => r.status === "expired").length,
+}));
 const controller = new AbortController(),
-  signal = controller.signal
-onUnmounted(() => controller.abort())
+  signal = controller.signal;
+onUnmounted(() => controller.abort());
 async function fetch() {
-  rows.value = (await api.get<{ items: Lot[] }>(root, { signal })).data.items
+  rows.value = (await api.get<{ items: Lot[] }>(root, { signal })).data.items;
 }
 async function run(work: () => Promise<void>) {
-  if (busy.value) return
-  busy.value = true
-  error.value = notice.value = ''
+  if (busy.value) return;
+  busy.value = true;
+  error.value = notice.value = "";
   try {
-    await work()
+    await work();
   } catch (e) {
-    if (signal.aborted) return
-    const code = axios.isAxiosError(e) ? e.response?.status : 0
+    if (signal.aborted) return;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
     if (code === 401 || code === 419) {
-      account.$reset()
-      return
+      account.$reset();
+      return;
     }
     if (code === 403 || code === 404) {
-      rows.value = []
-      editing.value = false
+      rows.value = [];
+      editing.value = false;
     }
     error.value =
       code === 409
-        ? 'Lượng nguyên liệu đã thay đổi. Hãy làm mới trước khi thử lại.'
+        ? "Lượng nguyên liệu đã thay đổi. Hãy làm mới trước khi thử lại."
         : code === 422
-          ? 'Kiểm tra số lượng nguyên, lượng đã dùng và hạn sử dụng.'
-          : 'Không cập nhật được tủ lạnh. Kiểm tra kết nối và quyền.'
+          ? "Kiểm tra số lượng nguyên, lượng đã dùng và hạn sử dụng."
+          : "Không cập nhật được tủ lạnh. Kiểm tra kết nối và quyền.";
   } finally {
-    busy.value = false
+    busy.value = false;
   }
 }
 function load() {
-  run(fetch)
+  run(fetch);
 }
 function edit(row?: Lot) {
-  if (busy.value) return
-  selected.value = row
-  name.value = row?.name ?? ''
-  quantity.value = String(row?.quantity ?? 1)
-  unit.value = row?.unit ?? 'phần'
-  dated.value = !!row?.expires_on
-  expiry.value = row?.expires_on ?? today()
-  remind.value = row ? !!row.event_id : true
-  location.value = row?.location ?? 'fridge'
-  note.value = row?.note ?? ''
-  editing.value = true
-  error.value = ''
+  if (busy.value) return;
+  selected.value = row;
+  name.value = row?.name ?? "";
+  quantity.value = String(row?.quantity ?? 1);
+  unit.value = row?.unit ?? "phần";
+  dated.value = !!row?.expires_on;
+  expiry.value = row?.expires_on ?? today();
+  remind.value = row ? !!row.event_id : true;
+  location.value = row?.location ?? "fridge";
+  note.value = row?.note ?? "";
+  editing.value = true;
+  error.value = "";
 }
 function save() {
   run(async () => {
@@ -131,57 +134,46 @@ function save() {
       note: note.value,
       remind: dated.value && remind.value,
       version: selected.value?.version,
-    }
+    };
     await api.request({
-      url: root + (selected.value ? '/' + selected.value.id : ''),
-      method: selected.value ? 'put' : 'post',
+      url: root + (selected.value ? "/" + selected.value.id : ""),
+      method: selected.value ? "put" : "post",
       data: body,
       signal,
-    })
-    editing.value = false
-    await fetch()
-    notice.value = 'Đã lưu nguyên liệu.'
-  })
+    });
+    editing.value = false;
+    await fetch();
+    notice.value = "Đã lưu nguyên liệu.";
+  });
 }
 function consume(row: Lot) {
-  const value = used.value[row.id]
-  if (!/^[1-9]\d*$/.test(value ?? '')) return
+  const value = used.value[row.id];
+  if (!/^[1-9]\d*$/.test(value ?? "")) return;
   run(async () => {
     await api.post(
-      root + '/' + row.id + '/consume',
+      root + "/" + row.id + "/consume",
       { quantity: value, version: row.version },
       { signal },
-    )
-    used.value[row.id] = ''
-    await fetch()
-    notice.value = 'Đã cập nhật lượng còn.'
-  })
+    );
+    used.value[row.id] = "";
+    await fetch();
+    notice.value = "Đã cập nhật lượng còn.";
+  });
 }
 function remove(row: Lot) {
-  if (!confirm('Xóa lô ' + row.name + ' và gỡ lời nhắc hạn?')) return
+  if (!confirm("Xóa lô " + row.name + " và gỡ lời nhắc hạn?")) return;
   run(async () => {
-    await api.delete(root + '/' + row.id, {
+    await api.delete(root + "/" + row.id, {
       data: { version: row.version },
       signal,
-    })
-    await fetch()
-  })
+    });
+    await fetch();
+  });
 }
-load()
+load();
 </script>
 <template>
-  <div class="pantry">
-    <div v-if="write" class="actions mb-4">
-      <v-btn
-        color="primary"
-        variant="tonal"
-        :disabled="busy"
-        @click="importing = !importing"
-        >{{
-          importing ? 'Đóng đọc hóa đơn' : '📷 Chụp hóa đơn để nhập tủ'
-        }}</v-btn
-      >
-    </div>
+  <div class="pantry utility-compact">
     <ReceiptImport v-if="importing" @saved="imported" />
     <section class="pantry-banner">
       <span aria-hidden="true">🧊</span>
@@ -194,14 +186,9 @@ load()
     <v-alert v-if="error" type="error">{{ error }}</v-alert>
     <p v-if="busy" role="status">Đang cập nhật tủ lạnh…</p>
     <p v-else-if="notice" role="status">{{ notice }}</p>
-    <div class="actions mb-4">
-      <v-btn :disabled="busy" @click="load">Làm mới tủ lạnh</v-btn
-      ><v-btn v-if="write" color="primary" :disabled="busy" @click="edit()"
-        >Thêm nguyên liệu vào tủ</v-btn
-      >
-    </div>
+
     <section v-if="editing">
-      <h2>{{ selected ? 'Sửa lô nguyên liệu' : 'Thêm lô nguyên liệu' }}</h2>
+      <h2>{{ selected ? "Sửa lô nguyên liệu" : "Thêm lô nguyên liệu" }}</h2>
       <form @submit.prevent="save">
         <fieldset :disabled="busy">
           <v-text-field
@@ -256,90 +243,125 @@ load()
       </form>
     </section>
     <template v-else>
-      <section>
-        <div class="kitchen-filter">
-          <v-text-field
-            label="Tìm trong tủ"
-            v-model="search"
-            hide-details
-          /><v-select
-            label="Trạng thái nguyên liệu"
-            v-model="filter"
-            :items="[
-              { title: 'Tất cả', value: 'all' },
-              ...Object.entries(statuses).map(([value, title]) => ({
-                value,
-                title,
-              })),
-            ]"
-            hide-details
-          />
-        </div>
-        <p>
+      <section class="utility-controls-panel">
+        <UtilityToolbar
+          ><div class="utility-toolbar-fields">
+            <v-text-field
+              label="Tìm trong tủ"
+              v-model="search"
+              hide-details
+            /><v-select
+              label="Trạng thái nguyên liệu"
+              v-model="filter"
+              :items="[
+                { title: 'Tất cả', value: 'all' },
+                ...Object.entries(statuses).map(([value, title]) => ({
+                  value,
+                  title,
+                })),
+              ]"
+              hide-details
+            />
+          </div>
+          <div class="actions">
+            <v-btn :disabled="busy" @click="load">Làm mới tủ lạnh</v-btn
+            ><v-btn
+              v-if="write"
+              color="primary"
+              :disabled="busy"
+              @click="edit()"
+              >Thêm nguyên liệu vào tủ</v-btn
+            >
+            <template v-if="write">
+              <v-btn
+                color="primary"
+                variant="tonal"
+                :disabled="busy"
+                @click="importing = !importing"
+                >{{
+                  importing ? "Đóng đọc hóa đơn" : "📷 Chụp hóa đơn để nhập tủ"
+                }}</v-btn
+              >
+            </template>
+          </div></UtilityToolbar
+        >
+        <UtilityHelp><p>
           Hạn do người dùng nhập. Trạng thái và lời nhắc dựa trên ngày Việt Nam,
           không đánh giá chất lượng thực phẩm. Kiểm tra hướng dẫn trên bao bì.
-        </p>
+        </p></UtilityHelp>
       </section>
       <p v-if="!visible.length">Chưa có nguyên liệu phù hợp.</p>
-      <div class="recipe-grid">
-        <section
-          v-for="row in visible"
-          :key="row.id"
-          class="pantry-lot"
-          :class="row.status"
-        >
-          <div class="kitchen-row">
-            <h3>{{ row.name }}</h3>
-            <b>{{ row.quantity }} {{ row.unit }}</b>
-          </div>
-          <p>
-            {{ locations[row.location as keyof typeof locations] }} ·
-            {{ statuses[row.status] }}
-          </p>
-          <p>
-            {{
-              row.expires_on ? 'Hạn ' + viDate(row.expires_on) : 'Chưa ghi hạn'
-            }}{{ row.event_id ? ' · 🔔 Có lời nhắc' : '' }}
-          </p>
-          <p v-if="row.note">{{ row.note }}</p>
-          <v-btn
-            v-if="row.quantity > 0 && row.status !== 'expired'"
-            variant="tonal"
-            color="primary"
-            @click="emit('ingredient', row.name)"
-            >Tìm món với nguyên liệu này</v-btn
+      <RecordView preference="pantry">
+        <div data-records class="recipe-grid">
+          <section
+            v-for="row in visible"
+            :key="row.id"
+            class="pantry-lot"
+            :class="row.status"
           >
-          <form
-            v-if="write && row.quantity > 0"
-            @submit.prevent="consume(row)"
-            class="pantry-consume"
-          >
-            <v-text-field
-              :label="'Lượng đã dùng · ' + row.name"
-              v-model="used[row.id]"
-              type="number"
-              min="1"
-              :max="row.quantity"
-              required
-              hide-details
-              :disabled="busy"
-            /><v-btn type="submit" :disabled="busy || !used[row.id]"
-              >Ghi đã dùng</v-btn
-            >
-          </form>
-          <div v-if="write" class="actions">
-            <v-btn variant="text" :disabled="busy" @click="edit(row)"
-              >Sửa lô</v-btn
-            ><v-btn
-              variant="text"
-              color="error"
-              :disabled="busy"
-              @click="remove(row)"
-              >Xóa lô</v-btn
-            >
-          </div>
-        </section>
-      </div>
+            <div class="record-heading">
+              <div class="kitchen-row">
+                <h3>{{ row.name }}</h3>
+                <b>{{ row.quantity }} {{ row.unit }}</b>
+              </div>
+            </div>
+
+            <div class="record-body">
+              <p>
+                {{ locations[row.location as keyof typeof locations] }} ·
+                {{ statuses[row.status] }}
+              </p>
+              <p>
+                {{
+                  row.expires_on
+                    ? "Hạn " + viDate(row.expires_on)
+                    : "Chưa ghi hạn"
+                }}{{ row.event_id ? " · 🔔 Có lời nhắc" : "" }}
+              </p>
+              <p v-if="row.note">{{ row.note }}</p>
+              <form
+                v-if="write && row.quantity > 0"
+                @submit.prevent="consume(row)"
+                class="pantry-consume"
+              >
+                <v-text-field
+                  :label="'Lượng đã dùng · ' + row.name"
+                  v-model="used[row.id]"
+                  type="number"
+                  min="1"
+                  :max="row.quantity"
+                  required
+                  hide-details
+                  :disabled="busy"
+                /><v-btn type="submit" :disabled="busy || !used[row.id]"
+                  >Ghi đã dùng</v-btn
+                >
+              </form>
+            </div>
+
+            <div class="record-actions">
+              <v-btn
+                v-if="row.quantity > 0 && row.status !== 'expired'"
+                variant="tonal"
+                color="primary"
+                @click="emit('ingredient', row.name)"
+                >Tìm món với nguyên liệu này</v-btn
+              >
+              <div v-if="write" class="actions">
+                <v-btn variant="text" :disabled="busy" @click="edit(row)"
+                  >Sửa lô</v-btn
+                ><v-btn
+                  variant="text"
+                  color="error"
+                  :disabled="busy"
+                  @click="remove(row)"
+                  >Xóa lô</v-btn
+                >
+              </div>
+            </div>
+          </section>
+        </div>
+      </RecordView>
     </template>
   </div>
 </template>

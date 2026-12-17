@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DateField from './DateField.vue'
 import { reactive, ref, watch } from 'vue'
+import { VDialog, VCard } from 'vuetify/components'
 import { api } from '../account/store'
 import { min, max, lunar, lunarLabel } from './dates'
 import { repeats, type Draft, type Item } from './events'
@@ -28,27 +29,23 @@ watch(
   },
 )
 const busy = ref(false),
-  error = ref('')
+  error = ref(''), confirmOpen = ref(false), pendingRemove = ref(false)
+function reminderChanged() {
+  return !!e && (['recurrence', 'starts_on', 'lead_days', 'leap_policy', 'missing_policy'] as const)
+    .some((k) => data[k] !== e[k])
+}
+function requestSave(remove = false) {
+  if (busy.value) return
+  pendingRemove.value = remove
+  if (remove || reminderChanged()) { confirmOpen.value = true; return }
+  void save()
+}
+async function confirmSave() {
+  confirmOpen.value = false
+  await save(pendingRemove.value)
+}
 async function save(remove = false) {
   if (busy.value) return
-  if (remove && !confirm('Xóa sự kiện và tất cả lần lặp cùng lời nhắc?')) return
-  if (
-    e &&
-    !remove &&
-    (
-      [
-        'recurrence',
-        'starts_on',
-        'lead_days',
-        'leap_policy',
-        'missing_policy',
-      ] as const
-    ).some((k) => data[k] !== e[k]) &&
-    !confirm(
-      'Đổi lịch sẽ đặt lại trạng thái nhắc của mọi người trong chuỗi. Tiếp tục?',
-    )
-  )
-    return
   busy.value = true
   try {
     if (e) {
@@ -68,7 +65,7 @@ async function save(remove = false) {
   <section class="editor">
     <h2>{{ e ? 'Sửa sự kiện' : 'Thêm sự kiện' }}</h2>
     <p class="mb-4">{{ space }}</p>
-    <form @submit.prevent="save()">
+    <form @submit.prevent="requestSave()">
       <v-text-field
         v-model.trim="data.title"
         required
@@ -138,10 +135,20 @@ async function save(remove = false) {
       <div class="actions">
         <v-btn color="primary" type="submit" :loading="busy">Lưu sự kiện</v-btn
         ><v-btn :disabled="busy" @click="emit('close')">Hủy</v-btn
-        ><v-btn v-if="e" color="error" variant="text" @click="save(true)"
+        ><v-btn v-if="e" color="error" variant="text" @click="requestSave(true)"
           >Xóa</v-btn
         >
       </div>
     </form>
+    <VDialog v-model="confirmOpen" attach=".v-application" max-width="440" aria-label="Xác nhận thay đổi lịch">
+      <v-card class="pa-5">
+        <h3>{{ pendingRemove ? 'Xóa sự kiện?' : 'Đổi lịch nhắc?' }}</h3>
+        <p class="my-4">{{ pendingRemove ? 'Sự kiện và toàn bộ lời nhắc liên quan sẽ bị xóa.' : 'Thay đổi ngày, chu kỳ hoặc số ngày nhắc sẽ đặt lại trạng thái nhắc của mọi người trong chuỗi.' }}</p>
+        <div class="actions">
+          <v-btn color="primary" :loading="busy" @click="confirmSave">{{ pendingRemove ? 'Xóa sự kiện' : 'Xác nhận lưu' }}</v-btn>
+          <v-btn :disabled="busy" @click="confirmOpen = false">Quay lại</v-btn>
+        </div>
+      </v-card>
+    </VDialog>
   </section>
 </template>

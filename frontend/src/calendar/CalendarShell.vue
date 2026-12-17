@@ -25,6 +25,8 @@ import {
   mdiAccountGroupOutline,
   mdiHomeOutline,
   mdiCheck,
+  mdiCheckCircleOutline,
+  mdiPencilOutline,
   mdiBabyFaceOutline,
   mdiCreditCardOutline,
   mdiPiggyBankOutline,
@@ -456,6 +458,11 @@ function go(key: string) {
   if (key === 'home' && !loading.value) load()
   window.scrollTo(0, 0)
 }
+function openPushInbox(event: MessageEvent) {
+  if (event.data?.type === 'OPEN_INBOX') go('inbox')
+}
+navigator.serviceWorker?.addEventListener('message', openPushInbox)
+onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPushInbox))
 </script>
 <template>
   <div class="calendar-shell" :class="{ collapsed }">
@@ -668,6 +675,8 @@ function go(key: string) {
                     <v-btn
                       size="small"
                       color="primary"
+                      :prepend-icon="mdiCheckCircleOutline"
+                      class="event-action-complete"
                       @click="mark(o.event.id, o.date, 'done')"
                       >Hoàn thành</v-btn
                     >
@@ -893,10 +902,13 @@ function go(key: string) {
                 v-if="o.remind"
                 size="small"
                 variant="tonal"
+                :color="o.done ? 'secondary' : 'success'"
+                :prepend-icon="mdiCheckCircleOutline"
+                class="event-action-complete"
                 @click="mark(o.event.id, o.date, o.done ? 'reset' : 'done')"
                 >{{ o.done ? 'Mở lại' : 'Hoàn thành' }}</v-btn
               >
-              <v-btn v-if="o.event.editable" size="small" @click="open(o.event)"
+              <v-btn v-if="o.event.editable" size="small" variant="tonal" color="primary" :prepend-icon="mdiPencilOutline" class="event-action-edit" @click="open(o.event)"
                 >Sửa</v-btn
               >
             </div>

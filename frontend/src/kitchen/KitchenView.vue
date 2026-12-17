@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import PriceView from './PriceView.vue'
-import PantryView from './PantryView.vue'
-import { ref, computed, onUnmounted } from 'vue'
-import { VDialog } from 'vuetify/components'
-import { api, useAccount } from '../account/store'
-import axios from 'axios'
-import { today, plus, viDate, weekday } from '../calendar/dates'
-import DateField from '../calendar/DateField.vue'
-import RecipeEditor from './RecipeEditor.vue'
+import UtilityHelp from '../shared/UtilityHelp.vue'
+import UtilityToolbar from "../shared/UtilityToolbar.vue";
+import RecordView from "../shared/RecordView.vue";
+import PriceView from "./PriceView.vue";
+import PantryView from "./PantryView.vue";
+import { ref, computed, onUnmounted } from "vue";
+import { VDialog } from "vuetify/components";
+import { api, useAccount } from "../account/store";
+import axios from "axios";
+import { today, plus, viDate, weekday } from "../calendar/dates";
+import DateField from "../calendar/DateField.vue";
+import RecipeEditor from "./RecipeEditor.vue";
 import {
   matching,
   slots,
@@ -16,180 +19,180 @@ import {
   type Recipe,
   type Meal,
   type Shopping,
-} from './types'
+} from "./types";
 const account = useAccount(),
   space = account.profile!.active,
-  user = account.profile!.user.id
-const writable = space.role !== 'viewer'
-const root = '/households/' + space.id + '/kitchen'
+  user = account.profile!.user.id;
+const writable = space.role !== "viewer";
+const root = "/households/" + space.id + "/kitchen";
 const date = ref(today()),
-  tab = ref('recipes'),
+  tab = ref("recipes"),
   busy = ref(false),
-  error = ref(''),
-  notice = ref('')
+  error = ref(""),
+  notice = ref("");
 const data = ref<Kitchen>({
   recipes: [],
   meals: [],
   shopping: [],
   week: today(),
-})
-const name = ref(''),
-  ingredient = ref(''),
+});
+const name = ref(""),
+  ingredient = ref(""),
   max = ref(600),
-  picked = ref<Recipe>()
+  picked = ref<Recipe>();
 const open = ref(false),
-  editing = ref<Recipe>()
+  editing = ref<Recipe>();
 const day = ref(today()),
-  slot = ref('dinner'),
-  recipeId = ref<number>()
-const itemName = ref(''),
+  slot = ref("dinner"),
+  recipeId = ref<number>();
+const itemName = ref(""),
   quantity = ref(1),
-  unit = ref('phần')
+  unit = ref("phần");
 const filtered = computed(() =>
   matching(data.value.recipes, name.value, ingredient.value, max.value),
-)
+);
 const days = computed(() =>
   Array.from({ length: 7 }, (_, i) => plus(data.value.week, i)),
-)
-const usePantry = ref(false)
+);
+const usePantry = ref(false);
 function findIngredient(value: string) {
-  ingredient.value = value
-  name.value = ''
-  max.value = 600
-  tab.value = 'recipes'
+  ingredient.value = value;
+  name.value = "";
+  max.value = 600;
+  tab.value = "recipes";
 }
 const checked = computed(
   () => data.value.shopping.filter((i) => i.checked).length,
-)
+);
 const controller = new AbortController(),
-  signal = controller.signal
-onUnmounted(() => controller.abort())
+  signal = controller.signal;
+onUnmounted(() => controller.abort());
 async function run(work: () => Promise<void>) {
-  if (busy.value) return
-  busy.value = true
-  error.value = notice.value = ''
+  if (busy.value) return;
+  busy.value = true;
+  error.value = notice.value = "";
   try {
-    await work()
+    await work();
   } catch (e) {
-    if (signal.aborted) return
-    const code = axios.isAxiosError(e) ? e.response?.status : 0
+    if (signal.aborted) return;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
     if (code === 401 || code === 419) {
-      account.$reset()
-      return
+      account.$reset();
+      return;
     }
     if (code === 404 || code === 403)
-      data.value = { recipes: [], meals: [], shopping: [], week: date.value }
+      data.value = { recipes: [], meals: [], shopping: [], week: date.value };
     error.value =
       code === 409
-        ? 'Dữ liệu đã thay đổi hoặc món đang được dùng. Hãy làm mới để kiểm tra.'
+        ? "Dữ liệu đã thay đổi hoặc món đang được dùng. Hãy làm mới để kiểm tra."
         : code === 422
-          ? 'Kiểm tra tên, nguyên liệu, số lượng và ngày.'
-          : 'Không cập nhật được căn bếp. Hãy kiểm tra kết nối và quyền.'
+          ? "Kiểm tra tên, nguyên liệu, số lượng và ngày."
+          : "Không cập nhật được căn bếp. Hãy kiểm tra kết nối và quyền.";
   } finally {
-    busy.value = false
+    busy.value = false;
   }
 }
 async function fetch() {
   data.value = (
     await api.get<Kitchen>(root, { params: { week: date.value }, signal })
-  ).data
+  ).data;
   if (picked.value)
-    picked.value = data.value.recipes.find((r) => r.id === picked.value?.id)
+    picked.value = data.value.recipes.find((r) => r.id === picked.value?.id);
 }
 function load() {
-  run(fetch)
+  run(fetch);
 }
 function mutate(
-  method: 'post' | 'put' | 'delete',
+  method: "post" | "put" | "delete",
   path: string,
   body: object,
   done?: () => void,
 ) {
   run(async () => {
-    await api.request({ method, url: root + path, data: body, signal })
-    done?.()
-    await fetch()
-    notice.value = 'Đã cập nhật căn bếp.'
-  })
+    await api.request({ method, url: root + path, data: body, signal });
+    done?.();
+    await fetch();
+    notice.value = "Đã cập nhật căn bếp.";
+  });
 }
 function editor(recipe?: Recipe) {
-  editing.value = recipe
-  open.value = true
+  editing.value = recipe;
+  open.value = true;
 }
 function save(body: object) {
   mutate(
-    editing.value ? 'put' : 'post',
-    editing.value ? '/recipes/' + editing.value.id : '/recipes',
+    editing.value ? "put" : "post",
+    editing.value ? "/recipes/" + editing.value.id : "/recipes",
     body,
     () => (open.value = false),
-  )
+  );
 }
 function choose() {
-  if (!filtered.value.length) return
+  if (!filtered.value.length) return;
   picked.value =
-    filtered.value[Math.floor(Math.random() * filtered.value.length)]
+    filtered.value[Math.floor(Math.random() * filtered.value.length)];
 }
 function usePicked() {
   if (picked.value) {
-    recipeId.value = picked.value.id
-    tab.value = 'meals'
+    recipeId.value = picked.value.id;
+    tab.value = "meals";
   }
 }
 function plan() {
   const previous = data.value.meals.find(
     (m) => m.day === day.value && m.slot === slot.value,
-  )
-  if (previous && !confirm('Thay món đã lên lịch cho bữa này?')) return
-  mutate('put', '/meals', {
+  );
+  if (previous && !confirm("Thay món đã lên lịch cho bữa này?")) return;
+  mutate("put", "/meals", {
     day: day.value,
     slot: slot.value,
     recipe_id: recipeId.value,
     version: previous?.version,
-  })
+  });
 }
 const canEdit = (created: number) =>
-  space.role === 'owner' || (writable && created === user)
+  space.role === "owner" || (writable && created === user);
 function removeMeal(m: Meal) {
-  if (confirm('Bỏ món khỏi bữa này?'))
-    mutate('delete', '/meals/' + m.id, { version: m.version })
+  if (confirm("Bỏ món khỏi bữa này?"))
+    mutate("delete", "/meals/" + m.id, { version: m.version });
 }
 function removeRecipe(r: Recipe) {
   if (
     confirm(
-      'Xóa món này khỏi kho? Món đang có trong thực đơn phải được bỏ khỏi lịch trước.',
+      "Xóa món này khỏi kho? Món đang có trong thực đơn phải được bỏ khỏi lịch trước.",
     )
   )
-    mutate('delete', '/recipes/' + r.id, { version: r.version })
+    mutate("delete", "/recipes/" + r.id, { version: r.version });
 }
 function generate() {
   if (
     confirm(
-      'Tính lại nguyên liệu cho tuần đang xem? Mục tự thêm được giữ. Lượng thay đổi sẽ bỏ đánh dấu đã mua.',
+      "Tính lại nguyên liệu cho tuần đang xem? Mục tự thêm được giữ. Lượng thay đổi sẽ bỏ đánh dấu đã mua.",
     )
   )
-    mutate('post', '/shopping/generate', {
+    mutate("post", "/shopping/generate", {
       week: data.value.week,
       use_pantry: usePantry.value,
-    })
+    });
 }
 function check(item: Shopping) {
-  mutate('put', '/shopping/' + item.id, {
+  mutate("put", "/shopping/" + item.id, {
     checked: !item.checked,
     version: item.version,
-  })
+  });
 }
 function removeItem(item: Shopping) {
   if (
     confirm(
-      'Xóa mục đi chợ này? Mục từ thực đơn có thể trở lại khi tạo lại danh sách.',
+      "Xóa mục đi chợ này? Mục từ thực đơn có thể trở lại khi tạo lại danh sách.",
     )
   )
-    mutate('delete', '/shopping/' + item.id, { version: item.version })
+    mutate("delete", "/shopping/" + item.id, { version: item.version });
 }
-load()
+load();
 </script>
 <template>
-  <div class="kitchen">
+  <div class="kitchen utility-compact">
     <section class="kitchen-hero">
       <span class="kitchen-emblem" aria-hidden="true">🍲</span>
       <div>
@@ -216,7 +219,7 @@ load()
     <v-alert v-if="error" type="error">{{ error }}</v-alert>
     <p v-if="busy" role="status">Đang cập nhật…</p>
     <p v-else-if="notice" role="status">{{ notice }}</p>
-    <div class="actions mb-4">
+    <div v-if="tab !== 'recipes'" class="actions mb-4">
       <v-btn :disabled="busy" variant="text" @click="load">Làm mới</v-btn
       ><v-btn
         v-if="writable && tab === 'recipes'"
@@ -235,36 +238,53 @@ load()
     <PriceView v-if="tab === 'prices'" />
     <PantryView v-else-if="tab === 'pantry'" @ingredient="findIngredient" />
     <template v-else-if="tab === 'recipes'">
-      <section>
+      <section class="utility-controls-panel">
         <h2>Hôm nay ăn gì?</h2>
-        <p>Lọc kho món rồi chọn ngẫu nhiên để có một gợi ý mới.</p>
-        <div class="kitchen-filter">
-          <v-text-field
-            v-model="name"
-            label="Tìm tên món"
-            hide-details
-          /><v-text-field
-            v-model="ingredient"
-            label="Có nguyên liệu"
-            hide-details
-          /><v-select
-            label="Thời gian tối đa"
-            v-model="max"
-            :items="[
-              { title: '15 phút', value: 15 },
-              { title: '30 phút', value: 30 },
-              { title: '60 phút', value: 60 },
-              { title: 'Tất cả', value: 600 },
-            ]"
-            hide-details
-          />
-        </div>
-        <v-btn
-          class="mt-4"
-          color="primary"
-          :disabled="!filtered.length || busy"
-          @click="choose"
-          >🎲 Chọn món giúp tôi</v-btn
+        <UtilityHelp><p>Lọc kho món rồi chọn ngẫu nhiên để có một gợi ý mới.</p></UtilityHelp>
+        <UtilityToolbar
+          ><div class="utility-toolbar-fields">
+            <v-text-field
+              v-model="name"
+              label="Tìm tên món"
+              hide-details
+            /><v-text-field
+              v-model="ingredient"
+              label="Có nguyên liệu"
+              hide-details
+            /><v-select
+              label="Thời gian tối đa"
+              v-model="max"
+              :items="[
+                { title: '15 phút', value: 15 },
+                { title: '30 phút', value: 30 },
+                { title: '60 phút', value: 60 },
+                { title: 'Tất cả', value: 600 },
+              ]"
+              hide-details
+            />
+          </div>
+          <v-btn
+            color="primary"
+            :disabled="!filtered.length || busy"
+            @click="choose"
+            >🎲 Chọn món giúp tôi</v-btn
+          >
+          <div class="actions">
+            <v-btn :disabled="busy" variant="text" @click="load">Làm mới</v-btn
+            ><v-btn
+              v-if="writable && tab === 'recipes'"
+              color="primary"
+              :disabled="busy"
+              @click="editor()"
+              >Thêm món</v-btn
+            ><v-btn
+              v-if="writable && tab === 'recipes'"
+              variant="tonal"
+              :disabled="busy"
+              @click="mutate('post', '/presets', {})"
+              >Bổ sung món gợi ý</v-btn
+            >
+          </div></UtilityToolbar
         >
       </section>
       <section v-if="picked" class="picked-recipe" aria-live="polite">
@@ -278,7 +298,7 @@ load()
         <p class="recipe-method">
           {{
             picked.method ||
-            'Thêm cách làm riêng của nhà mình bằng nút sửa món.'
+            "Thêm cách làm riêng của nhà mình bằng nút sửa món."
           }}
         </p>
         <v-btn v-if="writable" variant="tonal" @click="usePicked"
@@ -288,30 +308,39 @@ load()
       <p v-if="!filtered.length">
         {{
           data.recipes.length
-            ? 'Chưa có món phù hợp bộ lọc.'
-            : 'Kho món đang trống. Thêm món hoặc bổ sung món gợi ý để bắt đầu.'
+            ? "Chưa có món phù hợp bộ lọc."
+            : "Kho món đang trống. Thêm món hoặc bổ sung món gợi ý để bắt đầu."
         }}
       </p>
-      <div class="recipe-grid">
-        <section v-for="r in filtered" :key="r.id" class="recipe-card">
-          <button @click="picked = r">
-            <span aria-hidden="true">🥗</span>
-            <h3>{{ r.name }}</h3>
-            <p>{{ r.minutes }} phút · {{ r.servings }} khẩu phần</p>
-            <small>{{ r.ingredients.map((i) => i.name).join(' · ') }}</small>
-          </button>
-          <div v-if="canEdit(r.created_by)" class="actions">
-            <v-btn variant="text" @click="editor(r)">Sửa món</v-btn
-            ><v-btn
-              color="error"
-              variant="text"
-              :disabled="busy"
-              @click="removeRecipe(r)"
-              >Xóa món</v-btn
-            >
-          </div>
-        </section>
-      </div>
+      <RecordView preference="recipes">
+        <div data-records class="recipe-grid">
+          <section v-for="r in filtered" :key="r.id" class="recipe-card">
+            <div class="record-heading">
+              <button @click="picked = r">
+                <span aria-hidden="true">🥗</span>
+                <h3>{{ r.name }}</h3>
+                <p>{{ r.minutes }} phút · {{ r.servings }} khẩu phần</p>
+                <small>{{
+                  r.ingredients.map((i) => i.name).join(" · ")
+                }}</small>
+              </button>
+            </div>
+
+            <div class="record-actions">
+              <div v-if="canEdit(r.created_by)" class="actions">
+                <v-btn variant="text" @click="editor(r)">Sửa món</v-btn
+                ><v-btn
+                  color="error"
+                  variant="text"
+                  :disabled="busy"
+                  @click="removeRecipe(r)"
+                  >Xóa món</v-btn
+                >
+              </div>
+            </div>
+          </section>
+        </div>
+      </RecordView>
     </template>
     <template v-else>
       <section>
@@ -434,8 +463,8 @@ load()
             :aria-pressed="!!item.checked"
             @click="check(item)"
           >
-            {{ item.checked ? '✓' : '○' }} {{ item.name }} · {{ item.quantity }}
-            {{ item.unit }} {{ item.manual ? '· Tự thêm' : '' }}</button
+            {{ item.checked ? "✓" : "○" }} {{ item.name }} · {{ item.quantity }}
+            {{ item.unit }} {{ item.manual ? "· Tự thêm" : "" }}</button
           ><v-btn
             v-if="writable"
             color="error"
@@ -567,7 +596,7 @@ load()
   text-align: left;
   flex: 1;
 }
-.shopping-row button[aria-pressed='true'] {
+.shopping-row button[aria-pressed="true"] {
   text-decoration: line-through;
   color: var(--accent);
 }

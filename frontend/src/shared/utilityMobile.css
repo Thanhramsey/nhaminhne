@@ -1,0 +1,75 @@
+@media (max-width: 959px) {
+  .utility-compact {
+    min-width: 0;
+  }
+  .utility-compact > section[class$="-hero"] {
+    display: none;
+  }
+  .utility-compact > .utility-controls-panel {
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .utility-compact > .pantry-banner {
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .utility-compact > .pantry-banner > span,
+  .utility-compact > .pantry-banner h2,
+  .utility-compact > .pantry-banner p {
+    display: none;
+  }
+  .utility-compact > .pantry-banner b {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .utility-compact > .calendar-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+  .utility-compact > .calendar-tabs button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    white-space: nowrap;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .utility-compact > .tool-toolbar {
+    margin-bottom: 10px;
+    gap: 6px;
+  }
+  .utility-compact > .tool-toolbar .tool-toolbar-heading {
+    display: none;
+  }
+  .utility-compact > p {
+    font-size: 12px;
+    margin: 8px 0;
+  }
+  .utility-compact .installments-summary {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .utility-compact .installments-summary > section {
+    margin: 0;
+    padding: 12px;
+  }
+  .utility-compact .installments-summary > section > strong {
+    font-size: 20px;
+  }
+  .utility-compact .installments-summary > section > small {
+    font-size: 11px;
+  }
+  .utility-compact .installments-list-heading {
+    gap: 8px;
+    margin-block: 10px;
+  }
+}

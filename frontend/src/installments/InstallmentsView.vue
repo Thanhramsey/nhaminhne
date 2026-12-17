@@ -1,139 +1,142 @@
 <script setup lang="ts">
-import { ref, computed, onUnmounted } from 'vue'
+import UtilityHelp from '../shared/UtilityHelp.vue'
+import UtilityToolbar from "../shared/UtilityToolbar.vue";
+import RecordView from "../shared/RecordView.vue";
+import { ref, computed, onUnmounted } from "vue";
 import {
   VDialog,
   VTextarea,
   VCheckboxBtn,
   VProgressLinear,
-} from 'vuetify/components'
-import axios from 'axios'
-import { api, useAccount } from '../account/store'
-import DateField from '../calendar/DateField.vue'
-import { today, viDate } from '../calendar/dates'
-import { money } from '../finance/ledger'
-import RecordLifecycle from '../finance/RecordLifecycle.vue'
+} from "vuetify/components";
+import axios from "axios";
+import { api, useAccount } from "../account/store";
+import DateField from "../calendar/DateField.vue";
+import { today, viDate } from "../calendar/dates";
+import { money } from "../finance/ledger";
+import RecordLifecycle from "../finance/RecordLifecycle.vue";
 type Period = {
-  id: number
-  sequence: number
-  due_on: string
-  amount: string
-  payment_id: number | null
-  paid_on: string | null
-  payment_note: string | null
-}
+  id: number;
+  sequence: number;
+  due_on: string;
+  amount: string;
+  payment_id: number | null;
+  paid_on: string | null;
+  payment_note: string | null;
+};
 type Contract = {
-  id: number
-  created_by: number
-  name: string
-  provider: string | null
-  principal: string
-  total: string
-  terms: number
-  first_due_on: string
-  monthly_amount: string | null
-  note: string | null
-  version: number
-  closed: boolean
-  state: 'scheduled' | 'ongoing' | 'completed'
-  paid_count: number
-  paid_total: string
-  remaining: string
-  next_due_on: string | null
-  next_amount: string | null
-  overdue: boolean
-  month_period: Period | null
-  history_count: number
-}
+  id: number;
+  created_by: number;
+  name: string;
+  provider: string | null;
+  principal: string;
+  total: string;
+  terms: number;
+  first_due_on: string;
+  monthly_amount: string | null;
+  note: string | null;
+  version: number;
+  closed: boolean;
+  state: "scheduled" | "ongoing" | "completed";
+  paid_count: number;
+  paid_total: string;
+  remaining: string;
+  next_due_on: string | null;
+  next_amount: string | null;
+  overdue: boolean;
+  month_period: Period | null;
+  history_count: number;
+};
 type Payment = {
-  id: number
-  sequence: number
-  due_on: string
-  paid_on: string | null
-  amount: string
-  voided_at: string | null
-  note: string | null
-}
+  id: number;
+  sequence: number;
+  due_on: string;
+  paid_on: string | null;
+  amount: string;
+  voided_at: string | null;
+  note: string | null;
+};
 type Detail = {
-  contract: Contract
-  periods: Period[]
-  history: Payment[]
-  history_page: number
-  history_last_page: number
-}
-defineEmits<{ finance: [] }>()
+  contract: Contract;
+  periods: Period[];
+  history: Payment[];
+  history_page: number;
+  history_last_page: number;
+};
+defineEmits<{ finance: [] }>();
 const account = useAccount(),
   space = account.profile!.active,
   user = account.profile!.user.id,
-  root = '/installments/' + space.type + '/' + space.id
+  root = "/installments/" + space.type + "/" + space.id;
 const now = today(),
   year = ref(now.slice(0, 4)),
   month = ref(now.slice(5, 7)),
-  monthKey = computed(() => year.value + '-' + month.value)
-const shownMonth = ref(monthKey.value)
+  monthKey = computed(() => year.value + "-" + month.value);
+const shownMonth = ref(monthKey.value);
 const monthLabel = computed(
-  () => shownMonth.value.slice(5) + '/' + shownMonth.value.slice(0, 4),
-)
+  () => shownMonth.value.slice(5) + "/" + shownMonth.value.slice(0, 4),
+);
 const enabled = ref<boolean>(),
   rows = ref<Contract[]>([]),
   summary = ref({
-    due: '0',
-    covered: '0',
-    remaining: '0',
-    actual: '0',
-    undated: '0',
+    due: "0",
+    covered: "0",
+    remaining: "0",
+    actual: "0",
+    undated: "0",
   }),
   busy = ref(false),
-  error = ref(''),
-  notice = ref(''),
-  query = ref(''),
-  filter = ref('all')
+  error = ref(""),
+  notice = ref(""),
+  query = ref(""),
+  filter = ref("all");
 const open = ref(false),
-  mode = ref<'contract' | 'pay' | 'undo'>('contract'),
+  mode = ref<"contract" | "pay" | "undo">("contract"),
   selected = ref<Contract>(),
   pending = ref<Period>(),
-  name = ref(''),
-  provider = ref(''),
-  principal = ref(''),
+  name = ref(""),
+  provider = ref(""),
+  principal = ref(""),
   customTotal = ref(false),
-  total = ref(''),
-  terms = ref('12'),
+  total = ref(""),
+  terms = ref("12"),
   first = ref(today()),
   fixed = ref(false),
-  monthly = ref(''),
-  note = ref(''),
+  monthly = ref(""),
+  note = ref(""),
   paidOn = ref(today()),
-  request = ref('')
+  request = ref("");
 const detailOpen = ref(false),
-  detail = ref<Detail>()
+  detail = ref<Detail>();
 const batchMode = ref(false),
   batchOpen = ref(false),
-  batchItems = ref<{ contract: Contract; period: Period }[]>([])
+  batchItems = ref<{ contract: Contract; period: Period }[]>([]);
 const batchDate = ref(today()),
-  batchNote = ref(''),
-  batchRequest = ref('')
+  batchNote = ref(""),
+  batchRequest = ref("");
 const batchTotal = computed(() =>
   batchItems.value.reduce((sum, x) => sum + BigInt(x.period.amount), 0n),
-)
+);
 const batchHas = (id: number) =>
-  batchItems.value.some((x) => x.period.id === id)
+  batchItems.value.some((x) => x.period.id === id);
 function choose(r: Contract, p: Period) {
-  if (busy.value || !canWrite(r) || p.payment_id) return
+  if (busy.value || !canWrite(r) || p.payment_id) return;
   if (batchHas(p.id))
-    batchItems.value = batchItems.value.filter((x) => x.period.id !== p.id)
+    batchItems.value = batchItems.value.filter((x) => x.period.id !== p.id);
   else if (batchItems.value.length < 120)
-    batchItems.value.push({ contract: r, period: p })
-  else error.value = 'Chỉ chọn tối đa 120 kỳ mỗi lần.'
+    batchItems.value.push({ contract: r, period: p });
+  else error.value = "Chỉ chọn tối đa 120 kỳ mỗi lần.";
 }
 function selectAll(items: { contract: Contract; period: Period }[]) {
   for (const x of items)
-    if (!batchHas(x.period.id)) choose(x.contract, x.period)
+    if (!batchHas(x.period.id)) choose(x.contract, x.period);
 }
 function selectMonth() {
   selectAll(
     filtered.value.flatMap((r) =>
       r.month_period ? [{ contract: r, period: r.month_period }] : [],
     ),
-  )
+  );
 }
 function selectDetail() {
   if (detail.value)
@@ -142,25 +145,25 @@ function selectDetail() {
         contract: detail.value!.contract,
         period,
       })),
-    )
+    );
 }
 function toggleBatch() {
-  batchMode.value = !batchMode.value
-  batchItems.value = []
+  batchMode.value = !batchMode.value;
+  batchItems.value = [];
 }
 function prepareBatch() {
-  if (!batchItems.value.length || busy.value) return
-  batchDate.value = today()
-  batchNote.value = ''
-  batchRequest.value = crypto.randomUUID()
-  error.value = ''
-  batchOpen.value = true
+  if (!batchItems.value.length || busy.value) return;
+  batchDate.value = today();
+  batchNote.value = "";
+  batchRequest.value = crypto.randomUUID();
+  error.value = "";
+  batchOpen.value = true;
 }
 function saveBatch() {
   run(async () => {
-    const count = batchItems.value.length
+    const count = batchItems.value.length;
     await api.post(
-      root + '/payments/batch',
+      root + "/payments/batch",
       {
         request_id: batchRequest.value,
         paid_on: batchDate.value,
@@ -172,172 +175,173 @@ function saveBatch() {
         })),
       },
       { signal },
-    )
-    batchOpen.value = batchMode.value = false
-    batchItems.value = []
-    await refresh()
-    notice.value = 'Đã ghi đóng ' + count + ' kỳ. Ví thu chi không thay đổi.'
-  })
+    );
+    batchOpen.value = batchMode.value = false;
+    batchItems.value = [];
+    await refresh();
+    notice.value = "Đã ghi đóng " + count + " kỳ. Ví thu chi không thay đổi.";
+  });
 }
 const visibleNote = (s: string | null) =>
   s
     ?.replace(
-      'Nhập theo sheet người dùng cung cấp. Hạn ngày 21. Làm tròn VND nguyên, điều chỉnh kỳ cuối; giữ ô đã tích, chưa rõ ngày đóng.',
-      '',
+      "Nhập theo sheet người dùng cung cấp. Hạn ngày 21. Làm tròn VND nguyên, điều chỉnh kỳ cuối; giữ ô đã tích, chưa rõ ngày đóng.",
+      "",
     )
-    .trim()
+    .trim();
 const cardIcon = (s: string) =>
   /điện thoại/i.test(s)
-    ? '📱'
+    ? "📱"
     : /xe/i.test(s)
-      ? '🛵'
+      ? "🛵"
       : /điều hòa/i.test(s)
-        ? '❄️'
-        : '🛍️'
+        ? "❄️"
+        : "🛍️";
 const controller = new AbortController(),
-  signal = controller.signal
-onUnmounted(() => controller.abort())
+  signal = controller.signal;
+onUnmounted(() => controller.abort());
 const labels = {
-  scheduled: 'Chưa đến kỳ',
-  ongoing: 'Đang trả',
-  completed: 'Đã trả đủ',
-}
+  scheduled: "Chưa đến kỳ",
+  ongoing: "Đang trả",
+  completed: "Đã trả đủ",
+};
 const filtered = computed(() =>
   rows.value.filter(
     (r) =>
-      (filter.value === 'all' || r.state === filter.value) &&
-      (r.name + ' ' + (r.provider ?? ''))
-        .toLocaleLowerCase('vi')
-        .includes(query.value.toLocaleLowerCase('vi')),
+      (filter.value === "all" || r.state === filter.value) &&
+      (r.name + " " + (r.provider ?? ""))
+        .toLocaleLowerCase("vi")
+        .includes(query.value.toLocaleLowerCase("vi")),
   ),
-)
+);
 const canWrite = (r: Contract) =>
   !r.closed &&
-  (space.role === 'owner' || (space.role === 'member' && r.created_by === user))
-const financialLocked = computed(() => !!selected.value?.history_count)
+  (space.role === "owner" ||
+    (space.role === "member" && r.created_by === user));
+const financialLocked = computed(() => !!selected.value?.history_count);
 const planPreview = computed(() => {
-  const value = customTotal.value ? total.value : principal.value
+  const value = customTotal.value ? total.value : principal.value;
   if (!/^[1-9][0-9]{0,11}$/.test(value) || !/^\d{1,3}$/.test(terms.value))
-    return null
-  const n = Number(terms.value)
-  if (n < 1 || n > 120 || BigInt(value) < BigInt(n)) return null
-  if (fixed.value && !/^[1-9][0-9]{0,11}$/.test(monthly.value)) return null
+    return null;
+  const n = Number(terms.value);
+  if (n < 1 || n > 120 || BigInt(value) < BigInt(n)) return null;
+  if (fixed.value && !/^[1-9][0-9]{0,11}$/.test(monthly.value)) return null;
   const base = fixed.value ? BigInt(monthly.value) : BigInt(value) / BigInt(n),
-    last = BigInt(value) - base * BigInt(n - 1)
+    last = BigInt(value) - base * BigInt(n - 1);
   return last > 0n && (!fixed.value || n !== 1 || base === last)
     ? { base, last, n }
-    : null
-})
-const percentage = (r: Contract) => Math.floor((r.paid_count * 100) / r.terms)
+    : null;
+});
+const percentage = (r: Contract) => Math.floor((r.paid_count * 100) / r.terms);
 function disabled() {
-  batchOpen.value = batchMode.value = false
-  batchItems.value = []
-  enabled.value = false
-  rows.value = []
-  detail.value = undefined
-  open.value = detailOpen.value = false
+  batchOpen.value = batchMode.value = false;
+  batchItems.value = [];
+  enabled.value = false;
+  rows.value = [];
+  detail.value = undefined;
+  open.value = detailOpen.value = false;
 }
 async function fetch() {
   const { data } = await api.get(root, {
     params: { month: monthKey.value },
     signal,
-  })
+  });
   if (!data.enabled) {
-    disabled()
-    return
+    disabled();
+    return;
   }
-  enabled.value = true
-  rows.value = data.items
-  batchItems.value = []
-  summary.value = data.summary
-  shownMonth.value = data.month
+  enabled.value = true;
+  rows.value = data.items;
+  batchItems.value = [];
+  summary.value = data.summary;
+  shownMonth.value = data.month;
 }
 async function fetchDetail(id: number, page = 1) {
-  const { data } = await api.get(root + '/' + id, { params: { page }, signal })
+  const { data } = await api.get(root + "/" + id, { params: { page }, signal });
   if (!data.enabled) {
-    disabled()
-    return
+    disabled();
+    return;
   }
-  detail.value = data
+  detail.value = data;
 }
 async function refresh() {
-  await fetch()
+  await fetch();
   if (detailOpen.value && detail.value)
-    await fetchDetail(detail.value.contract.id, detail.value.history_page)
+    await fetchDetail(detail.value.contract.id, detail.value.history_page);
 }
 async function run(work: () => Promise<void>) {
-  if (busy.value) return
-  busy.value = true
-  error.value = notice.value = ''
+  if (busy.value) return;
+  busy.value = true;
+  error.value = notice.value = "";
   try {
-    await work()
+    await work();
   } catch (e) {
-    if (signal.aborted) return
-    const code = axios.isAxiosError(e) ? e.response?.status : 0
+    if (signal.aborted) return;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
     if (code === 401 || code === 419) {
-      account.$reset()
-      return
+      account.$reset();
+      return;
     }
     if (code === 403 || code === 404) {
-      batchOpen.value = false
-      batchItems.value = []
-      rows.value = []
-      detail.value = undefined
-      open.value = detailOpen.value = false
+      batchOpen.value = false;
+      batchItems.value = [];
+      rows.value = [];
+      detail.value = undefined;
+      open.value = detailOpen.value = false;
     }
     error.value =
       code === 409
-        ? 'Dữ liệu đã thay đổi, kỳ đã được ghi, yêu cầu trùng hoặc hồ sơ đã đóng. Làm mới và kiểm tra trước khi ghi lại.'
+        ? "Dữ liệu đã thay đổi, kỳ đã được ghi, yêu cầu trùng hoặc hồ sơ đã đóng. Làm mới và kiểm tra trước khi ghi lại."
         : code === 422
-          ? 'Kiểm tra tổng tiền, số kỳ, ngày và tiền tháng. Lịch tiền không sửa khi đã có lịch sử, kể cả đã bỏ tích.'
-          : 'Không cập nhật được trả góp. Kiểm tra kết nối, quyền và lịch sử trước khi ghi lại.'
+          ? "Kiểm tra tổng tiền, số kỳ, ngày và tiền tháng. Lịch tiền không sửa khi đã có lịch sử, kể cả đã bỏ tích."
+          : "Không cập nhật được trả góp. Kiểm tra kết nối, quyền và lịch sử trước khi ghi lại.";
   } finally {
-    busy.value = false
+    busy.value = false;
   }
 }
 function load() {
-  run(refresh)
+  run(refresh);
 }
 function edit(r?: Contract) {
-  if (busy.value) return
-  selected.value = r
-  mode.value = 'contract'
-  name.value = r?.name ?? ''
-  provider.value = r?.provider ?? ''
-  principal.value = r?.principal ?? ''
-  customTotal.value = !!r && r.total !== r.principal
-  total.value = r?.total ?? ''
-  terms.value = String(r?.terms ?? 12)
-  first.value = r?.first_due_on ?? today()
-  fixed.value = r?.monthly_amount !== null && r?.monthly_amount !== undefined
-  monthly.value = r?.monthly_amount ?? ''
-  note.value = r?.note ?? ''
-  error.value = ''
-  open.value = true
+  if (busy.value) return;
+  selected.value = r;
+  mode.value = "contract";
+  name.value = r?.name ?? "";
+  provider.value = r?.provider ?? "";
+  principal.value = r?.principal ?? "";
+  customTotal.value = !!r && r.total !== r.principal;
+  total.value = r?.total ?? "";
+  terms.value = String(r?.terms ?? 12);
+  first.value = r?.first_due_on ?? today();
+  fixed.value = r?.monthly_amount !== null && r?.monthly_amount !== undefined;
+  monthly.value = r?.monthly_amount ?? "";
+  note.value = r?.note ?? "";
+  error.value = "";
+  open.value = true;
 }
 function tick(r: Contract, p: Period) {
-  if (busy.value || !canWrite(r)) return
-  selected.value = r
-  pending.value = p
-  mode.value = p.payment_id ? 'undo' : 'pay'
-  paidOn.value = today()
-  note.value = ''
-  request.value = crypto.randomUUID()
-  error.value = ''
-  open.value = true
+  if (busy.value || !canWrite(r)) return;
+  selected.value = r;
+  pending.value = p;
+  mode.value = p.payment_id ? "undo" : "pay";
+  paidOn.value = today();
+  note.value = "";
+  request.value = crypto.randomUUID();
+  error.value = "";
+  open.value = true;
 }
 async function show(r: Contract, page = 1) {
   await run(async () => {
-    await fetchDetail(r.id, page)
-    if (detail.value) detailOpen.value = true
-  })
+    await fetchDetail(r.id, page);
+    if (detail.value) detailOpen.value = true;
+  });
 }
 function save() {
   run(async () => {
-    if (mode.value === 'contract') {
+    if (mode.value === "contract") {
       await api.request({
-        method: selected.value ? 'put' : 'post',
-        url: root + (selected.value ? '/' + selected.value.id : ''),
+        method: selected.value ? "put" : "post",
+        url: root + (selected.value ? "/" + selected.value.id : ""),
         data: {
           name: name.value,
           provider: provider.value,
@@ -350,46 +354,46 @@ function save() {
           version: selected.value?.version,
         },
         signal,
-      })
+      });
     } else {
       await api.patch(
-        root + '/' + selected.value!.id + '/periods/' + pending.value!.id,
+        root + "/" + selected.value!.id + "/periods/" + pending.value!.id,
         {
           version: selected.value!.version,
-          paid: mode.value === 'pay',
+          paid: mode.value === "pay",
           paid_on: paidOn.value,
           note: note.value,
           request_id: request.value,
         },
         { signal },
-      )
+      );
     }
-    open.value = false
-    await refresh()
+    open.value = false;
+    await refresh();
     notice.value =
-      mode.value === 'undo'
-        ? 'Đã bỏ tích, vẫn giữ dấu trong lịch sử.'
-        : 'Đã lưu ghi chép trả góp. Ví thu chi không thay đổi.'
-  })
+      mode.value === "undo"
+        ? "Đã bỏ tích, vẫn giữ dấu trong lịch sử."
+        : "Đã lưu ghi chép trả góp. Ví thu chi không thay đổi.";
+  });
 }
 function remove(r: Contract) {
-  if (!confirm('Xóa khoản trả góp chưa có lịch sử này?')) return
+  if (!confirm("Xóa khoản trả góp chưa có lịch sử này?")) return;
   run(async () => {
-    await api.delete(root + '/' + r.id, {
+    await api.delete(root + "/" + r.id, {
       data: { version: r.version },
       signal,
-    })
+    });
     if (detail.value?.contract.id === r.id) {
-      detailOpen.value = false
-      detail.value = undefined
+      detailOpen.value = false;
+      detail.value = undefined;
     }
-    await fetch()
-  })
+    await fetch();
+  });
 }
-load()
+load();
 </script>
 <template>
-  <div class="installments-module">
+  <div class="installments-module utility-compact">
     <section class="installments-hero">
       <span aria-hidden="true">💳</span>
       <div>
@@ -398,7 +402,7 @@ load()
       </div>
     </section>
     <v-alert v-if="error && !open" type="error">{{ error }}</v-alert>
-    <p role="status">{{ busy ? 'Đang cập nhật trả góp…' : notice }}</p>
+    <p role="status">{{ busy ? "Đang cập nhật trả góp…" : notice }}</p>
     <section v-if="enabled === false">
       <h3>Sổ thu chi đang tắt</h3>
       <p>
@@ -408,46 +412,48 @@ load()
       <v-btn color="primary" @click="$emit('finance')">Mở sổ thu chi</v-btn>
     </section>
     <template v-if="enabled">
-      <section>
-        <div class="installments-toolbar">
-          <v-select
-            label="Tháng theo dõi"
-            v-model="month"
-            :disabled="busy"
-            :items="
-              Array.from({ length: 12 }, (_, i) => ({
-                title: 'Tháng ' + (i + 1),
-                value: String(i + 1).padStart(2, '0'),
-              }))
-            "
-            hide-details
-          />
-          <v-select
-            label="Năm theo dõi"
-            v-model="year"
-            :disabled="busy"
-            :items="Array.from({ length: 100 }, (_, i) => String(2000 + i))"
-            hide-details
-          />
-          <v-btn
-            :disabled="busy"
-            color="primary"
-            variant="tonal"
-            @click="load()"
-            >Xem tháng</v-btn
-          ><v-btn
-            v-if="space.role !== 'viewer'"
-            :disabled="busy"
-            color="primary"
-            @click="edit()"
-            >Thêm khoản mua góp</v-btn
-          >
-        </div>
-        <p>
-          {{ space.type === 'personal' ? '🔒 Riêng tư' : '🏠 Chia sẻ toàn hộ' }}
+      <section class="utility-controls-panel">
+        <UtilityToolbar
+          ><div class="utility-toolbar-fields">
+            <v-select
+              label="Tháng theo dõi"
+              v-model="month"
+              :disabled="busy"
+              :items="
+                Array.from({ length: 12 }, (_, i) => ({
+                  title: 'Tháng ' + (i + 1),
+                  value: String(i + 1).padStart(2, '0'),
+                }))
+              "
+              hide-details
+            />
+            <v-select
+              label="Năm theo dõi"
+              v-model="year"
+              :disabled="busy"
+              :items="Array.from({ length: 100 }, (_, i) => String(2000 + i))"
+              hide-details
+            />
+            <v-btn
+              :disabled="busy"
+              color="primary"
+              variant="tonal"
+              @click="load()"
+              >Xem tháng</v-btn
+            ><v-btn
+              v-if="space.role !== 'viewer'"
+              :disabled="busy"
+              color="primary"
+              @click="edit()"
+              >Thêm khoản mua góp</v-btn
+            >
+          </div></UtilityToolbar
+        >
+        <UtilityHelp><p>
+          {{ space.type === "personal" ? "🔒 Riêng tư" : "🏠 Chia sẻ toàn hộ" }}
           · Theo dõi thủ công, không đối soát ngân hàng hoặc thay số dư ví. Chỉ
           tích khi bạn đã đóng đủ kỳ.
-        </p>
+        </p></UtilityHelp>
       </section>
       <div class="installments-summary">
         <section>
@@ -475,26 +481,28 @@ load()
         Có {{ money(summary.undated) }} đã tích từ lịch sử chưa rõ ngày thực
         đóng trong toàn sổ; chưa tính vào tổng thực đóng theo tháng.
       </p>
-      <section>
-        <div class="installments-filters">
-          <v-text-field
-            label="Tìm khoản trả góp"
-            v-model.trim="query"
-            hide-details
-            maxlength="100"
-          /><v-select
-            label="Lọc trạng thái trả góp"
-            v-model="filter"
-            :items="[
-              { title: 'Tất cả', value: 'all' },
-              ...Object.entries(labels).map(([value, title]) => ({
-                value,
-                title,
-              })),
-            ]"
-            hide-details
-          /><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
-        </div>
+      <section class="utility-controls-panel">
+        <UtilityToolbar
+          ><div class="utility-toolbar-fields">
+            <v-text-field
+              label="Tìm khoản trả góp"
+              v-model.trim="query"
+              hide-details
+              maxlength="100"
+            /><v-select
+              label="Lọc trạng thái trả góp"
+              v-model="filter"
+              :items="[
+                { title: 'Tất cả', value: 'all' },
+                ...Object.entries(labels).map(([value, title]) => ({
+                  value,
+                  title,
+                })),
+              ]"
+              hide-details
+            /><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
+          </div></UtilityToolbar
+        >
       </section>
       <div class="installments-list-heading">
         <p>{{ filtered.length }} / {{ rows.length }} khoản phù hợp</p>
@@ -504,7 +512,7 @@ load()
             variant="tonal"
             color="primary"
             @click="toggleBatch"
-            >{{ batchMode ? 'Kết thúc chọn nhiều' : 'Chọn nhiều kỳ' }}</v-btn
+            >{{ batchMode ? "Kết thúc chọn nhiều" : "Chọn nhiều kỳ" }}</v-btn
           >
           <v-btn v-if="batchMode" :disabled="busy" @click="selectMonth"
             >Chọn tất cả kỳ tháng này</v-btn
@@ -531,130 +539,145 @@ load()
         Chưa có khoản phù hợp. Thêm khoản mua góp bằng thông tin hợp đồng bạn
         muốn theo dõi.
       </p>
-      <div class="installments-grid">
-        <section
-          class="installment-card"
-          :class="{ completed: r.state === 'completed', overdue: r.overdue }"
-          v-for="r in filtered"
-          :key="r.id"
-        >
-          <div class="installment-card-top">
-            <div class="installment-title">
-              <span class="installment-icon" aria-hidden="true">{{
-                cardIcon(r.name)
-              }}</span>
-              <h3>{{ r.name }}</h3>
+      <RecordView preference="installments">
+        <div data-records class="installments-grid">
+          <section
+            class="installment-card"
+            :class="{ completed: r.state === 'completed', overdue: r.overdue }"
+            v-for="r in filtered"
+            :key="r.id"
+          >
+            <div class="record-heading">
+              <div class="installment-card-top">
+                <div class="installment-title">
+                  <span class="installment-icon" aria-hidden="true">{{
+                    cardIcon(r.name)
+                  }}</span>
+                  <h3>{{ r.name }}</h3>
+                </div>
+                <span>{{ labels[r.state] }}</span>
+              </div>
             </div>
-            <span>{{ labels[r.state] }}</span>
-          </div>
-          <p v-if="r.provider">{{ r.provider }}</p>
-          <p v-if="r.closed">🔒 Hồ sơ đã đóng</p>
-          <p class="installment-progress-label">
-            <span>{{ r.paid_count }} / {{ r.terms }} kỳ đã ghi đóng</span
-            ><strong>{{ percentage(r) }}%</strong>
-          </p>
-          <v-progress-linear
-            :model-value="percentage(r)"
-            color="primary"
-            height="6"
-            :aria-label="'Tiến độ ' + r.name"
-          />
-          <div class="installment-money">
-            <div>
-              <span>Đã đóng</span><strong>{{ money(r.paid_total) }}</strong>
-            </div>
-            <div>
-              <span>Còn lại</span><strong>{{ money(r.remaining) }}</strong>
-            </div>
-          </div>
-          <p class="installment-contract-total">
-            Tổng hợp đồng {{ money(r.total)
-            }}<span v-if="r.principal !== r.total">
-              · Gốc {{ money(r.principal) }}</span
-            >
-          </p>
-          <div v-if="r.month_period" class="installment-month-period">
-            <v-checkbox-btn
-              :model-value="
-                !!r.month_period.payment_id || batchHas(r.month_period.id)
-              "
-              :disabled="
-                busy ||
-                !canWrite(r) ||
-                (batchMode && !!r.month_period.payment_id)
-              "
-              :aria-label="
-                (batchMode ? 'Chọn kỳ ' : 'Đã đóng kỳ ') +
-                viDate(r.month_period.due_on) +
-                ' · ' +
-                r.name
-              "
-              @update:model-value="
-                batchMode ? choose(r, r.month_period) : tick(r, r.month_period)
-              "
-            />
-            <div>
-              <strong
-                >Kỳ {{ r.month_period.sequence }} ·
-                {{ money(r.month_period.amount) }}</strong
-              >
-              <p>
-                Hạn {{ viDate(r.month_period.due_on)
-                }}{{
-                  r.month_period.payment_id
-                    ? r.month_period.paid_on
-                      ? ' · Đã ghi ngày ' + viDate(r.month_period.paid_on)
-                      : ' · Đã đóng, chưa rõ ngày thực đóng'
-                    : ' · Chưa tích'
-                }}
+
+            <div class="record-body">
+              <p v-if="r.provider">{{ r.provider }}</p>
+              <p v-if="r.closed">🔒 Hồ sơ đã đóng</p>
+              <p class="installment-progress-label">
+                <span>{{ r.paid_count }} / {{ r.terms }} kỳ đã ghi đóng</span
+                ><strong>{{ percentage(r) }}%</strong>
+              </p>
+              <v-progress-linear
+                :model-value="percentage(r)"
+                color="primary"
+                height="6"
+                :aria-label="'Tiến độ ' + r.name"
+              />
+              <div class="installment-money">
+                <div>
+                  <span>Đã đóng</span><strong>{{ money(r.paid_total) }}</strong>
+                </div>
+                <div>
+                  <span>Còn lại</span><strong>{{ money(r.remaining) }}</strong>
+                </div>
+              </div>
+              <p class="installment-contract-total">
+                Tổng hợp đồng {{ money(r.total)
+                }}<span v-if="r.principal !== r.total">
+                  · Gốc {{ money(r.principal) }}</span
+                >
+              </p>
+              <div v-if="r.month_period" class="installment-month-period">
+                <v-checkbox-btn
+                  :model-value="
+                    !!r.month_period.payment_id || batchHas(r.month_period.id)
+                  "
+                  :disabled="
+                    busy ||
+                    !canWrite(r) ||
+                    (batchMode && !!r.month_period.payment_id)
+                  "
+                  :aria-label="
+                    (batchMode ? 'Chọn kỳ ' : 'Đã đóng kỳ ') +
+                    viDate(r.month_period.due_on) +
+                    ' · ' +
+                    r.name
+                  "
+                  @update:model-value="
+                    batchMode
+                      ? choose(r, r.month_period)
+                      : tick(r, r.month_period)
+                  "
+                />
+                <div>
+                  <strong
+                    >Kỳ {{ r.month_period.sequence }} ·
+                    {{ money(r.month_period.amount) }}</strong
+                  >
+                  <p>
+                    Hạn {{ viDate(r.month_period.due_on)
+                    }}{{
+                      r.month_period.payment_id
+                        ? r.month_period.paid_on
+                          ? " · Đã ghi ngày " + viDate(r.month_period.paid_on)
+                          : " · Đã đóng, chưa rõ ngày thực đóng"
+                        : " · Chưa tích"
+                    }}
+                  </p>
+                </div>
+              </div>
+              <p v-else class="installment-no-period">
+                Không có kỳ trả góp trong tháng {{ monthLabel }}.
+              </p>
+              <p v-if="r.next_due_on">
+                {{
+                  r.overdue
+                    ? "⏰ Kỳ chưa đóng đã quá hạn"
+                    : "📅 Kỳ chưa đóng gần nhất"
+                }}: {{ viDate(r.next_due_on) }} · {{ money(r.next_amount!) }}
+              </p>
+              <p v-if="visibleNote(r.note)" class="installment-user-note">
+                {{ visibleNote(r.note) }}
               </p>
             </div>
-          </div>
-          <p v-else class="installment-no-period">
-            Không có kỳ trả góp trong tháng {{ monthLabel }}.
-          </p>
-          <p v-if="r.next_due_on">
-            {{
-              r.overdue
-                ? '⏰ Kỳ chưa đóng đã quá hạn'
-                : '📅 Kỳ chưa đóng gần nhất'
-            }}: {{ viDate(r.next_due_on) }} · {{ money(r.next_amount!) }}
-          </p>
-          <p v-if="visibleNote(r.note)" class="installment-user-note">
-            {{ visibleNote(r.note) }}
-          </p>
-          <div class="actions">
-            <v-btn :disabled="busy" @click="show(r)">Lịch các kỳ</v-btn
-            ><v-btn
-              v-if="canWrite(r)"
-              :disabled="busy"
-              variant="text"
-              @click="edit(r)"
-              >Sửa khoản góp</v-btn
-            ><v-btn
-              v-if="canWrite(r) && !r.history_count"
-              :disabled="busy"
-              color="error"
-              variant="text"
-              @click="remove(r)"
-              >Xóa khoản góp</v-btn
-            >
-          </div>
-          <details v-if="space.role === 'owner'" class="installment-management">
-            <summary>Quản lý hồ sơ</summary>
-            <RecordLifecycle
-              v-if="space.role === 'owner'"
-              :root="root"
-              :id="r.id"
-              :version="r.version"
-              :name="r.name"
-              :closed="r.closed"
-              :disabled="busy"
-              @refresh="load()"
-            />
-          </details>
-        </section>
-      </div>
+
+            <div class="record-actions">
+              <div class="actions">
+                <v-btn :disabled="busy" @click="show(r)">Lịch các kỳ</v-btn
+                ><v-btn
+                  v-if="canWrite(r)"
+                  :disabled="busy"
+                  variant="text"
+                  @click="edit(r)"
+                  >Sửa khoản góp</v-btn
+                ><v-btn
+                  v-if="canWrite(r) && !r.history_count"
+                  :disabled="busy"
+                  color="error"
+                  variant="text"
+                  @click="remove(r)"
+                  >Xóa khoản góp</v-btn
+                >
+              </div>
+              <details
+                v-if="space.role === 'owner'"
+                class="installment-management"
+              >
+                <summary>Quản lý hồ sơ</summary>
+                <RecordLifecycle
+                  v-if="space.role === 'owner'"
+                  :root="root"
+                  :id="r.id"
+                  :version="r.version"
+                  :name="r.name"
+                  :closed="r.closed"
+                  :disabled="busy"
+                  @refresh="load()"
+                />
+              </details>
+            </div>
+          </section>
+        </div>
+      </RecordView>
     </template>
     <v-dialog
       v-model="detailOpen"
@@ -673,7 +696,7 @@ load()
         </p>
         <div v-if="canWrite(detail.contract)" class="actions">
           <v-btn :disabled="busy" @click="toggleBatch">{{
-            batchMode ? 'Kết thúc chọn nhiều' : 'Chọn nhiều kỳ trong lịch'
+            batchMode ? "Kết thúc chọn nhiều" : "Chọn nhiều kỳ trong lịch"
           }}</v-btn>
           <v-btn v-if="batchMode" :disabled="busy" @click="selectDetail"
             >Chọn tất cả kỳ chưa đóng</v-btn
@@ -722,12 +745,12 @@ load()
                 {{
                   p.payment_id
                     ? p.paid_on
-                      ? 'Đã ghi đóng ' + viDate(p.paid_on)
-                      : 'Đã đóng, chưa rõ ngày thực đóng'
+                      ? "Đã ghi đóng " + viDate(p.paid_on)
+                      : "Đã đóng, chưa rõ ngày thực đóng"
                     : p.due_on < now
-                      ? 'Chưa đóng · quá hạn'
-                      : 'Chưa đóng'
-                }}{{ p.payment_note ? ' · ' + p.payment_note : '' }}
+                      ? "Chưa đóng · quá hạn"
+                      : "Chưa đóng"
+                }}{{ p.payment_note ? " · " + p.payment_note : "" }}
               </p>
             </div>
             <strong>{{ money(p.amount) }}</strong>
@@ -742,12 +765,12 @@ load()
         >
           <strong
             >Kỳ {{ h.sequence }} · {{ money(h.amount) }} ·
-            {{ h.voided_at ? 'Đã bỏ tích' : 'Đã tích đóng' }}</strong
+            {{ h.voided_at ? "Đã bỏ tích" : "Đã tích đóng" }}</strong
           >
           <p>
             Ngày đóng
-            {{ h.paid_on ? viDate(h.paid_on) : 'chưa xác định (lịch sử nhập)'
-            }}{{ h.note ? ' · ' + h.note : '' }}
+            {{ h.paid_on ? viDate(h.paid_on) : "chưa xác định (lịch sử nhập)"
+            }}{{ h.note ? " · " + h.note : "" }}
           </p>
         </article>
         <div class="actions">
@@ -826,19 +849,19 @@ load()
       ><section>
         <h2>
           {{
-            mode === 'contract'
+            mode === "contract"
               ? selected
-                ? 'Sửa khoản mua góp'
-                : 'Thêm khoản mua góp'
-              : mode === 'pay'
-                ? 'Ghi đóng kỳ trả góp'
-                : 'Bỏ tích kỳ trả góp'
+                ? "Sửa khoản mua góp"
+                : "Thêm khoản mua góp"
+              : mode === "pay"
+                ? "Ghi đóng kỳ trả góp"
+                : "Bỏ tích kỳ trả góp"
           }}
         </h2>
         <p>
           {{ space.name }} ·
           {{
-            space.type === 'personal' ? '🔒 Chỉ bạn xem' : '🏠 Chia sẻ toàn hộ'
+            space.type === "personal" ? "🔒 Chỉ bạn xem" : "🏠 Chia sẻ toàn hộ"
           }}
         </p>
         <form @submit.prevent="save">
@@ -948,10 +971,10 @@ load()
               ><h3>{{ selected?.name }}</h3>
               <p>
                 Kỳ {{ pending?.sequence }} · Hạn
-                {{ pending ? viDate(pending.due_on) : '' }}
+                {{ pending ? viDate(pending.due_on) : "" }}
               </p>
               <strong class="installment-paid-amount">{{
-                pending ? money(pending.amount) : ''
+                pending ? money(pending.amount) : ""
               }}</strong><template v-if="mode === 'pay'"
                 ><DateField
                   label="Ngày thực đóng"
@@ -979,11 +1002,11 @@ load()
                 :color="mode === 'undo' ? 'error' : 'primary'"
                 :disabled="mode === 'contract' && !planPreview"
                 >{{
-                  mode === 'contract'
-                    ? 'Lưu khoản mua góp'
-                    : mode === 'pay'
-                      ? 'Xác nhận đã đóng kỳ'
-                      : 'Xác nhận bỏ tích'
+                  mode === "contract"
+                    ? "Lưu khoản mua góp"
+                    : mode === "pay"
+                      ? "Xác nhận đã đóng kỳ"
+                      : "Xác nhận bỏ tích"
                 }}</v-btn><v-btn @click="open = false">Hủy</v-btn>
             </div>
           </fieldset>
@@ -1105,7 +1128,7 @@ load()
   border: 0;
   min-width: 0;
 }
-.installment-dialog input[type='checkbox'] {
+.installment-dialog input[type="checkbox"] {
   width: 20px;
   height: 20px;
   vertical-align: middle;

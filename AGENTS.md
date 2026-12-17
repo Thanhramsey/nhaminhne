@@ -1,4 +1,7 @@
 # Quy tắc bắt buộc
+## Bổ sung được yêu cầu: Push nền · 17/12/2026
+Người dùng yêu cầu triển khai nhắc Push khi đóng PWA. Cho phép hoàn thiện source, CLI cấu hình local và luồng opt-in thiết bị; không tự triển khai production, gửi hàng loạt hoặc gửi thử thay người dùng. Chỉ gửi thử từ nút rõ ràng tới subscription thuộc auth. Setup local cần URL HTTPS/subject vận hành do người dùng cung cấp, giữ VAPID trong env, không in/commit secret. Worker chỉ CLI, không route chạy cron; thiếu HTTPS/khóa/scheduler phải báo chưa kích hoạt. Giữ yêu cầu không chạy test/lint trong session này; chưa nghiệm thu thiết bị nếu chưa thực hiện.
+
 - Trước khi sửa đọc toàn bộ PROJECT_PLAN.md, trạng thái và tài liệu liên quan. Kiểm tra Git, Laragon, PHP, Composer, Node và MySQL. Giữ nguyên thay đổi của người khác. Hỏi trước nếu chưa rõ về mất dữ liệu, bảo mật hoặc quyết định không thể đảo ngược.
 - M0 → M1 → M2 → M2b → M3 → M4 → M5 → M6 → M7 theo từng phân hệ. Mỗi mốc có migration, UI tiếng Việt mobile-first, tài liệu API/ERD, test thực tế. Chạy toàn bộ lệnh README, ghi kết quả, lỗi, file và bước sau vào IMPLEMENTATION_STATUS.md. Chỉ commit và sang mốc kế khi đạt nghiệm thu. Không nhận đã thử thiết bị/hosting nếu chưa thử.
 - Giữ Vue 3, TS, Pinia, Router, Vuetify 3, Vite, Be Vietnam Pro tự host, Laravel REST v1, Sanctum session CSRF, MySQL. Module độc lập, không Three.js trong MVP. Không mạng xã hội, chat, album, dịch vụ trả phí, production hay gửi thật.

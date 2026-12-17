@@ -1,5 +1,8 @@
 # Triển khai
 
+## Push khi đóng PWA · cập nhật 17/12/2026
+Xem [PUSH.md](docs/PUSH.md): Web Push cần HTTPS trên điện thoại, VAPID riêng, thiết bị chủ động cấp quyền và scheduler CLI chạy thật. Có `push:setup --subject=URL_HTTPS --enable` (chỉ local, không in secret), `push:status` và backend/tools/start-reminders.ps1 chạy worker local ẩn sau cấu hình. Shared hosting dùng Cron schedule:run theo đường dẫn thật nếu host hỗ trợ; không tạo endpoint web chạy cron. Người dùng đã cung cấp URLHTTPS và Push local đã bật, worker chạy có heartbeat. Windows cần OpenSSL trước khởi động PHP; PS1 bị policy chặn thì dùng lệnh native như bàn giao, không đổi policy. Chưa xác nhận điện thoại nhận thông báo, chưa production. Các đoạn cũ ghi chưa bật Push là trạng thái lịch sử.
+
 Bắt đầu với [hướng dẫn hosting miễn phí từng bước](docs/HUONG_DAN_HOSTING_MIEN_PHI.md). [Hướng dẫn sử dụng](docs/HUONG_DAN_SU_DUNG.md) dành cho người nhà.
 
 Lưu ý tương thích mới: InfinityFree giới hạn JS1MB trong khi OCR hiện có file .wasm.js gần4MB và hạn chế source ngoài htdocs; chưa đủ điều kiện upload nguyên bản. Xem nguồn/điều kiện và phương án thử HelioHost trong hướng dẫn mới, không dùng các bước bên dưới như xác nhận InfinityFree đã chạy được.

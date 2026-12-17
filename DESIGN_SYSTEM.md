@@ -136,4 +136,27 @@ Phân biệt Tên đăng nhập bắt buộc với Email liên hệ (tùy chọn
 Cây là nội dung chính, danh sách tên phụ đặt trong details. Quan hệ dùng thẻ lưới responsive310px tối thiểu, khoảng cách8px; icon trái tim/cha mẹ–con và nút gỡ44px có aria-label đầy đủ. Tên bấm mở hồ sơ, văn bản mô tả chiều quan hệ. Thêm quan hệ mở VDialog960px/lề12px với VSelect outlined compact40px, câu xem trước và Hủy/Lưu. Không kéo ba select dài trên trang. Popup teleport tự lấy biến màu Vuetify để nền/chữ tương phản cả hai theme; không dùng tên hoặc dữ liệu gia đình thực làm ví dụ trong mã.
 
 ## Chia sẻ hồ sơ bé
+Mobile/PWA <=959px: chuyển Thẻ/Danh sách chỉ dùng icon44px, có aria-label/title và aria-pressed; desktop giữ chữ. Module gắn utility-compact ẩn hero chỉ chứa tiêu đề/giới thiệu trùng shell, bỏ khung/padding dư của utility-controls-panel; pantry giữ số lô sắp hết/quá hạn. UtilityHelp đưa hướng dẫn dài thành details mở được (desktop mở sẵn), không ẩn cảnh báo/empty-state/nội dung bản ghi. Card/list giảm padding14px/gap10–12px, vẫn giữ mọi nút >=44px. Tab bếp cuộn ngang, phần tổng trả góp giữ số và chú thích với spacing nhỏ hơn.
+
+Xe/Tài sản/Định kỳ: mỗi card và list row có vùng mở chi tiết riêng, Sửa/Xóa là nút độc lập ngay trên grid, không lồng button trong button. Sửa nạp đúng metadata/nhắc/version rồi mở dialog trực tiếp; lưu xe trở về grid. Xóa mở dialog xác nhận tên và hậu quả, dùng version của row; viewer không có nút ghi, member chỉ row của mình. Chi tiết xe không còn nút sửa/xóa hồ sơ trùng.
+
+Chi tiết xe mở trong dialog1040px, header tên xe và footer Đóng cố định, body cuộn chứa hồ sơ/nhắc hạn/hóa đơn/lịch sử. Danh sách xe luôn full-width kể cả đã chọn xe; đóng dialog giữ lựa chọn, Làm mới nền không tự bật lại dialog. Các form sửa/thêm nhật ký mở dialog hiện có trên lớp chi tiết. Các phân hệ khác giữ bố cục đang dùng.
+
+Thiết kế record mới: nền surface trung tính, card border14px và shadow rất nhẹ; xanh primary chỉ nhấn icon/selected/hành động. Mỗi record chia record-heading, record-body, record-actions để không trộn tiêu đề/metadata/nút thành hàng flex hỗn tạp. Cards có footer thao tác tách viền; list là ba vùng tiêu đề/thông tin/thao tác, container hẹp850px giảm2cột và500px xếp dọc. Bộ đổi kiểu xem dùng segmented surface trắng/nền xám. Giữ trạng thái quá hạn, selected và nội dung người dùng.
+Xe cộ/Sổ gia đình: hồ sơ và thêm nhật ký dùng VCard trong VDialog960px, header/footer cố định, body cuộn và input outlined; desktop2cột/mobile1cột. Sửa chi phí bỏ prompt native, dùng dialog640px có amount/note/Lưu/Hủy và lỗi ngay trong dialog. Không đổi chính sách quyền hoặc endpoint/version.
+
+Thanh điều khiển tiện ích dùng UtilityToolbar: input/select outlined compact nhưng vùng field/nút tối thiểu44px, gap12px. Desktop bộ lọc co giãn bên trái, hành động Thêm/Làm mới bên phải, tự wrap theo chiều rộng. Mobile ô tìm kiếm full-width, bộ lọc hai cột và nhóm hành động hàng riêng co giãn; không đổi nút lọc thành tự submit hoặc ngược lại. Chỉ áp provider/style trong toolbar, không ảnh hưởng form thêm/sửa hay DateField trong dialog.
+
+Danh sách bản ghi tiện ích dùng RecordView chung: hai nút Thẻ/Danh sách có icon, aria-pressed và vùng bấm44px. Mặc định thẻ; danh sách là hàng full-width có đường phân cách, xếp lại metadata/hành động và xuống dòng trên mobile, giữ nội dung/nút/quyền/chọn hiện hành. Nhớ mode theo tài khoản/module ở thiết bị, chỉ lưu chuỗi cards/list. Không đổi lưới trang hub, cây gia phả hoặc timeline nhật ký.
+
+Ảnh/video chọn cùng VFileInput nhiều tệp, gửi lần lượt và hiển thị tiến độ X/Y; không cap4tệp. Video trong timeline có controls/playsinline, không autoplay, preload none; ảnh vẫn mở lớn. Login có checkbox remember30ngày và autocomplete username/current-password, trình quản lý mật khẩu thiết bị tự xử lý lưu/điền; không lưu password vào localStorage.
+
+Nhật ký hiển thị timeline có đường dọc/dấu mốc và tiêu đề tháng/năm, bộ lọc VSelect năm/tháng/thứ tự tự xuống cột trên mobile. Lưới ảnh lazy-load bo góc; bấm mở ảnh lớn trong VDialog. Form nhật ký có VFileInput nhiều ảnh, preview/gỡ, giữ VDialog960px cuộn và gap giữa trường.
+
 Form VDialog dùng một cột và gap14px giữa VSelect chia sẻ hộ, đại gia đình, tài khoản bé và ghi chú. Nhóm quyền người cùng cập nhật có nền nhẹ, viền bo và grid gap12px riêng giữa các VSelect để label không chạm nhau. Ảnh tài khoản liên kết cắt tròn ở chi tiết và vuông bo góc trong thẻ; ảnh luôn qua API private/no-store. Family reader chỉ thấy ảnh khi tài khoản bé đồng ý cho đúng family; household reader dùng biểu tượng mặc định. Trong scope đại gia đình chỉ hiển thị nội dung đã chia sẻ, không render nút ghi.
+
+Màn Thông báo trên mobile: nội dung14px, heading16–17px, padding16px và gap12px. Danh sách/empty state ưu tiên trước; trạng thái thiết bị và nút bật/tắt/gửi thử luôn hiện. Cách nhận lời nhắc và hướng dẫn cài app dùng details/summary thu gọn mặc định, có focus bàn phím. Phản hồi thao tác/lỗi không đặt trong phần thu gọn.
+
+Sửa sự kiện: khi đổi ngày/chu kỳ/số ngày nhắc, xác nhận bằng Vuetify dialog trong form, giải thích ảnh hưởng đến trạng thái nhắc của toàn chuỗi. Xóa sự kiện cũng cần dialog xác nhận tiếng Việt; không dùng browser confirm. Nhắc trước 0 ngày có nghĩa nhắc từ08:00 ngày diễn ra.
+
+Thẻ lịch nhỏ Trang chủ mặc định thử kiểu tờ lịch: header đỏ dịu, số dương lớn kiểu serif, thứ và ngày âm. Mũi tên đổi từng ngày; nút chuyển hai chiều giữa tờ lịch và lưới tháng cũ. Không đổi dữ liệu ngày.
