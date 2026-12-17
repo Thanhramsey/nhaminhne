@@ -119,3 +119,5 @@ Thẻ border nhẹ8px, avatar48px với hai chữ tên (bỏ biệt danh trong n
 
 ## Quyền thành viên và không gian
 Danh sách quyền dùng hàng gọn: avatar chữ, tên, VSelect role rộng128–152px và icon gỡ có nhãn truy cập. Desktop chia danh sách/mời người thân, mobile một cột. Trường outlined density compact, vùng .v-input bên trong màn quản lý dùng border-box để chiều cao40px không cộng thêm padding; nút vẫn44px. Chữ phụ dùng --muted theo theme. Tạo không gian mở VDialog640px (lề12px, cuộn), nhận mã mời là ô nhập và nút cạnh nhau; không kéo nút kín trang.
+
+Popup sửa tài khoản: Họ tên/email/biệt danh/giới tính cùng outlined, density compact, hide-details auto; grid gap16px, margin-bottom16px. Input bên trong form dùng border-box để VSelect không cao lệch so với text field; ảnh/mật khẩu cùng cách trình bày.

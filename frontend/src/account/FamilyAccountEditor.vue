@@ -165,11 +165,17 @@ async function save() {
           <template v-if="mode === 'profile'">
             <div class="managed-grid">
               <v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model.trim="name"
                 label="Họ tên"
                 required
                 maxlength="80"
               /><v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model.trim="email"
                 label="Email đăng nhập"
                 type="email"
@@ -179,10 +185,20 @@ async function save() {
             </div>
             <div class="managed-grid">
               <v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model.trim="nickname"
                 label="Biệt danh"
                 maxlength="60"
-              /><v-select v-model="gender" label="Giới tính" :items="genders" />
+              /><v-select
+                v-model="gender"
+                label="Giới tính"
+                :items="genders"
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
+              />
             </div>
             <label class="d-flex align-center ga-2 mb-3"
               ><input v-model="knownBirth" type="checkbox" /> Có thông tin ngày
@@ -203,6 +219,9 @@ async function save() {
               />
               <div>
                 <v-file-input
+                  variant="outlined"
+                  density="compact"
+                  hide-details="auto"
                   v-model="avatar"
                   label="Avatar mới"
                   accept="image/jpeg,image/png,image/webp"
@@ -235,6 +254,9 @@ async function save() {
               Không tự gửi email.</v-alert
             >
             <v-text-field
+              variant="outlined"
+              density="compact"
+              hide-details="auto"
               v-model="confirmName"
               label="Gõ lại đúng họ tên tài khoản cần reset"
               required
@@ -243,6 +265,9 @@ async function save() {
             />
             <div class="managed-grid">
               <v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model="password"
                 label="Mật khẩu tạm mới (12–72 ký tự)"
                 type="password"
@@ -251,6 +276,9 @@ async function save() {
                 minlength="12"
                 maxlength="72"
               /><v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model="confirmation"
                 label="Nhập lại mật khẩu tạm"
                 type="password"
@@ -262,6 +290,9 @@ async function save() {
             </div>
           </template>
           <v-text-field
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
             v-model="current"
             label="Mật khẩu hiện tại của bạn (admin)"
             type="password"
@@ -288,10 +319,14 @@ async function save() {
   </v-dialog>
 </template>
 <style scoped>
+#family-manage-account :deep(.v-input *) {
+  box-sizing: border-box;
+}
 .managed-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 16px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 .managed-avatar {
   display: grid;
