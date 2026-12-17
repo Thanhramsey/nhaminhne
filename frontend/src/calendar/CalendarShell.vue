@@ -779,8 +779,7 @@ function go(key: string) {
       <div v-else-if="tab === 'profile'" class="settings"><ProfileForm /></div>
       <div v-else-if="tab === 'password'" class="settings"><AccountForm /></div>
       <div v-else class="account-management">
-        <div><Spaces /></div>
-        <AccountForm invite-only />
+        <Spaces><AccountForm invite-only /></Spaces>
       </div>
       <v-dialog
         v-model="editor"

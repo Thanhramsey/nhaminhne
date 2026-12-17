@@ -91,3 +91,5 @@ Sau khi cập nhật bản mới, Back ở menu/Lịch quay về màn trước; 
 ## Admin sửa tài khoản và reset mật khẩu
 Đại gia đình → Thành viên & tài khoản → thẻ người thân → **Sửa hồ sơ** để đổi họ tên, email, ngày sinh, giới tính, biệt danh và avatar; nhập mật khẩu của bạn (admin) để lưu. Không biết ngày sinh thì bỏ chọn, ảnh≤2MB. Đổi email làm người nhận phải đăng nhập lại.
 Quên mật khẩu: **⋯ → Đặt lại mật khẩu** → gõ đúng họ tên → nhập mật khẩu tạm hai lần và mật khẩu admin → xác nhận. Người nhận dùng mật khẩu tạm rồi phải đổi ngay; mọi phiên cũ bị hủy. Reset tác động tài khoản ở mọi không gian, chia sẻ mật khẩu tạm riêng, không gửi email tự động. Chủ đại gia đình quản lý thành viên; admin được ủy quyền không sửa chủ/admin khác. Bản thân dùng menu avatar góc phải, CCCD/chia sẻ do chính tài khoản quản lý.
+
+Trong **Thành viên & tài khoản → Quyền thành viên & mã mời**, chủ không gian đổi quyền tại ô chọn cạnh tên, bấm biểu tượng gỡ để bỏ thành viên (có xác nhận). Khung **Mời người thân** tạo mã theo email/quyền; chia sẻ riêng mã hiện một lần, hiệu lực48giờ. Cuối trang, **Tạo không gian** mở hộp thoại chọn loại và tên; **Nhận lời mời** cho phép nhập mã rồi bấm Tham gia.

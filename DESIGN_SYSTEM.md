@@ -116,3 +116,6 @@ Thẻ thành viên có avatar private hoặc initials, chip Cần đổi mật k
 
 ## Thẻ người nhà và nhóm thao tác
 Thẻ border nhẹ8px, avatar48px với hai chữ tên (bỏ biệt danh trong ngoặc khi tạo initials), email phụ và chip role có icon. Tài khoản đang dùng có nhãn Bạn; hộ hiển thị theo hàng nền nhẹ và nhãn Chủ hộ riêng. Footer chỉ có Sửa hồ sơ tonal/primary + Gán hộ text/icon, các thao tác reset/cấp-thu hồi admin gom vào VMenu dấu⋯ với VListItem icon/nhãn/mô tả. Vùng bấm44px, popup270px, keyboard/Escape theo Vuetify, aria-label cụ thể. Theme theo biến Vuetify, không đổi quyền hoặc API.
+
+## Quyền thành viên và không gian
+Danh sách quyền dùng hàng gọn: avatar chữ, tên, VSelect role rộng128–152px và icon gỡ có nhãn truy cập. Desktop chia danh sách/mời người thân, mobile một cột. Trường outlined density compact, vùng .v-input bên trong màn quản lý dùng border-box để chiều cao40px không cộng thêm padding; nút vẫn44px. Chữ phụ dùng --muted theo theme. Tạo không gian mở VDialog640px (lề12px, cuộn), nhận mã mời là ô nhập và nút cạnh nhau; không kéo nút kín trang.

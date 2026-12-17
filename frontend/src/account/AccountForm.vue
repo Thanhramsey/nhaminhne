@@ -59,7 +59,7 @@ function submit() {
 }
 </script>
 <template>
-  <section>
+  <section :class="{ 'invite-accept-card': props.inviteOnly }">
     <h2>
       {{
         invite
@@ -69,7 +69,13 @@ function submit() {
             : 'Mừng bạn về nhà!'
       }}
     </h2>
-    <form @submit.prevent="submit">
+    <p v-if="props.inviteOnly" class="invite-description">
+      Đã có mã từ người thân? Nhập mã để tham gia không gian chung.
+    </p>
+    <form
+      :class="{ 'invite-accept-form': props.inviteOnly && account.profile }"
+      @submit.prevent="submit"
+    >
       <v-text-field
         v-if="!account.profile"
         v-model.trim="email"
@@ -83,6 +89,9 @@ function submit() {
           v-model.trim="token"
           required
           label="Mã mời"
+          :density="props.inviteOnly ? 'compact' : 'default'"
+          :variant="props.inviteOnly ? 'outlined' : 'filled'"
+          hide-details="auto"
           autocomplete="off"
         />
         <v-text-field
@@ -125,8 +134,8 @@ function submit() {
         />
       </template>
       <v-btn
-        block
-        rounded="xl"
+        :block="!props.inviteOnly"
+        :rounded="props.inviteOnly ? undefined : 'xl'"
         color="primary"
         type="submit"
         :loading="account.busy"
@@ -145,3 +154,30 @@ function submit() {
     </form>
   </section>
 </template>
+
+<style scoped>
+.invite-accept-card :deep(.v-input *) {
+  box-sizing: border-box;
+}
+.invite-accept-card h2 {
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+.invite-description {
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+.invite-accept-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+@media (max-width: 370px) {
+  .invite-accept-form {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
