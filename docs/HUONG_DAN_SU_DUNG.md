@@ -84,3 +84,6 @@ Bấm avatar góc phải để mở hồ sơ, đổi mật khẩu, giao diện t
 - Xuất JSON chứa dữ liệu riêng; cất giữ riêng. Xóa toàn bộ hồ sơ có thể không khôi phục; đọc kỹ xác nhận tên/mật khẩu.
 
 Đây là hướng dẫn giao diện hiện tại; danh sách chi tiết và các phần chưa thử trên thiết bị thật nằm trong [UAT](UAT.md).
+
+## Vuốt Back trên điện thoại
+Sau khi cập nhật bản mới, Back ở menu/Lịch quay về màn trước; đổi tháng không tạo một bước Back cho mỗi tháng. Khi đã ở Trang chủ đầu lịch sử, Back vẫn có thể thoát app như ứng dụng khác. Mở lại app cùng đường link sẽ kiểm tra phiên trước; chờ thông báo khôi phục, gặp lỗi mạng thì bấm thử kết nối lại. Hết hạn phiên hoặc đổi link tunnel vẫn cần đăng nhập. Muốn nhận bản sửa: lưu nội dung, mở lại app và chọn Cập nhật khi có thông báo; không cần xóa dữ liệu hay cài lại PWA.

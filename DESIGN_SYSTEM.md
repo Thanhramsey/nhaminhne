@@ -107,3 +107,6 @@ Thành viên & tài khoản dùng toàn chiều ngang, lưới thẻ tự xuốn
 
 ## Mời cài PWA
 Thẻ cài không chặn trang, góc dưới bên phải desktop, trên thanh điều hướng mobile và safe area. Dùng màu surface/primary theo theme, font Be Vietnam Pro, bo8px, nút ≥44px. Hai thao tác Cài ứng dụng/Hướng dẫn cài và Để sau; hoãn7ngày chỉ lưu timestamp nhaminh.install.snooze tại thiết bị. Hướng dẫn iOS dùng VDialog; mở app standalone ẩn lời mời. Tạm ẩn khi có trạng thái offline/cập nhật/lỗi. Không gộp cài PWA với xin quyền thông báo đẩy.
+
+## Back trong web/PWA
+Điều hướng shell qua Vue Router/hash: menu, tab lịch và chi tiết ngày có history để Back/Forward khôi phục màn hình; đổi tháng chỉ thay entry hiện tại. Không đưa tên, ID hồ sơ, ghi chú, tiền hoặc token vào URL/storage. Whitelist màn hình/module theo phạm vi, vẫn kiểm quyền API phía server. Tại Trang chủ đầu lịch sử, Back của hệ điều hành có thể đóng app; không tạo vòng lặp giữ người dùng. Các tab nội bộ module chưa tự biến thành route. Lúc khởi động có trạng thái khôi phục phiên; lỗi mạng không hiển thị như đã đăng xuất.

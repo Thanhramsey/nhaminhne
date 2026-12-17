@@ -24,6 +24,8 @@ async function register() {
     }
     observe()
     reg.addEventListener('updatefound', observe)
+    // Check on app reopen; still require the user to confirm before reloading.
+    await reg.update().catch(() => undefined)
   } catch {
     failed.value = true
   }

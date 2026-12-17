@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { VProgressLinear } from 'vuetify/components'
 import PwaStatus from './reminders/PwaStatus.vue'
 import { mdiHomeHeart } from '@mdi/js'
 import { useHealth } from './health'
@@ -12,7 +14,15 @@ async function start() {
   if (health.unavailable) return
   await account.load()
 }
-account.run(start, '', true)
+const restoring = ref(true),
+  restoreFailed = ref(false)
+async function restoreSession() {
+  restoring.value = true
+  await account.run(start, '', true)
+  restoreFailed.value = health.unavailable || !!account.error
+  restoring.value = false
+}
+restoreSession()
 </script>
 <template>
   <v-app
@@ -38,8 +48,23 @@ account.run(start, '', true)
         >{{ account.error || account.notice }}</v-alert
       >
 
+      <div v-if="restoring" role="status" class="py-6">
+        <p>Đang khôi phục phiên đăng nhập…</p>
+        <v-progress-linear indeterminate color="primary" class="mt-3" />
+      </div>
+      <div v-else-if="restoreFailed && !account.profile">
+        <v-alert type="info"
+          >Chưa kiểm tra được phiên đăng nhập. Hãy kiểm tra kết nối rồi thử
+          lại.</v-alert
+        >
+        <v-btn color="primary" class="mt-3" @click="restoreSession"
+          >Thử kết nối lại</v-btn
+        >
+      </div>
       <CalendarShell
-        v-if="account.profile && !account.profile.user.must_change_password"
+        v-else-if="
+          account.profile && !account.profile.user.must_change_password
+        "
         :key="account.profile.user.id + account.path"
       />
       <template v-else>
@@ -54,9 +79,9 @@ account.run(start, '', true)
         >
       </template>
       <v-btn
-        v-if="!account.profile"
+        v-if="!account.profile && !restoring && !restoreFailed"
         variant="text"
-        @click="account.run(start, '', true)"
+        @click="restoreSession"
         >{{ health.status }}</v-btn
       >
     </main></v-app

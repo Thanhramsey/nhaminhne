@@ -76,6 +76,22 @@ export const useAccount = defineStore('account', {
         this.notice = message
       } catch (e) {
         const status = axios.isAxiosError(e) ? e.response?.status : 0
+        if (status === 419 && this.profile) {
+          try {
+            await axios.get('/sanctum/csrf-cookie')
+            await this.load()
+            this.error =
+              'Đã làm mới phiên biểu mẫu. Hãy kiểm tra dữ liệu rồi thử lại thao tác.'
+          } catch (check) {
+            const authLost =
+              axios.isAxiosError(check) && check.response?.status === 401
+            if (authLost) this.profile = this.details = null
+            this.error = authLost
+              ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+              : 'Chưa kiểm tra được phiên. Hãy kiểm tra kết nối và thử lại.'
+          }
+          return
+        }
         if (status === 401 || status === 419) {
           this.profile = this.details = null
         }

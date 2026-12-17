@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VDialog } from 'vuetify/components'
 import DateField from './DateField.vue'
+import { useShellHistory } from './shellHistory'
 import CalendarFacts from './almanac/CalendarFacts.vue'
 import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
 import {
@@ -160,18 +161,24 @@ const spaceGroups = computed(() =>
 const writable = computed(() => active.value.role !== 'viewer')
 const now = ref(today()),
   selected = ref(now.value),
-  tab = ref(
-    new URLSearchParams(location.search).has('inbox') ? 'inbox' : 'home',
-  )
-if (tab.value === 'inbox') history.replaceState(history.state, '', '/')
+  tab = ref('home')
 const lookupDate = ref(selected.value)
 watch(selected, (day) => (lookupDate.value = day))
 const timer = setInterval(() => {
   now.value = today()
 }, 60000)
 onUnmounted(() => clearInterval(timer))
+const showDay = ref(false)
 const registryModule = ref<import('../tools/config').Module>()
 const registryVisit = ref(0)
+useShellHistory(
+  { tab, view, selected, showDay, registryModule },
+  active.value.type,
+  Object.keys(titles),
+  () => {
+    registryVisit.value++
+  },
+)
 const activeNavigation = computed(() =>
   tab.value === 'registry'
     ? 'registry:' +
@@ -210,7 +217,6 @@ const reminders = computed(() =>
       (o.date >= plus(now.value, -7) || o.remind === now.value),
   ),
 )
-const showDay = ref(false)
 const editing = ref<Item>(),
   editor = ref(false)
 const scopeMenu = ref<HTMLDetailsElement>()
