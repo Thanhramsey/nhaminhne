@@ -110,3 +110,6 @@ Thẻ cài không chặn trang, góc dưới bên phải desktop, trên thanh đ
 
 ## Back trong web/PWA
 Điều hướng shell qua Vue Router/hash: menu, tab lịch và chi tiết ngày có history để Back/Forward khôi phục màn hình; đổi tháng chỉ thay entry hiện tại. Không đưa tên, ID hồ sơ, ghi chú, tiền hoặc token vào URL/storage. Whitelist màn hình/module theo phạm vi, vẫn kiểm quyền API phía server. Tại Trang chủ đầu lịch sử, Back của hệ điều hành có thể đóng app; không tạo vòng lặp giữ người dùng. Các tab nội bộ module chưa tự biến thành route. Lúc khởi động có trạng thái khôi phục phiên; lỗi mạng không hiển thị như đã đăng xuất.
+
+## Sửa tài khoản người nhà
+Thẻ thành viên có avatar private hoặc initials, chip Cần đổi mật khẩu và nút Sửa tài khoản/Đặt lại mật khẩu theo can_manage. FamilyAccountEditor dùng VDialog960px, scroll, lề12px; DateField1900–hôm nay cho DOB, VSelect giới tính, VFileInput JPEG/PNG/WebP. Phân biệt rõ mật khẩu xác nhận của admin với mật khẩu tạm target. Hủy/unmount xóa password/file khỏi state; không localStorage. Reset hiển thị cảnh báo toàn tài khoản và nhập lại đúng tên.

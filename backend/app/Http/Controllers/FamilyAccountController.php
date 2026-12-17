@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Profiles\ManagedAccount;
 use App\Spaces\FamilyAdministration as Admin;
 use App\Spaces\Space;
 use Illuminate\Http\Request;
@@ -27,9 +28,19 @@ final class FamilyAccountController
                 $admins = DB::table('family_account_admins')->where('family_group_id', $family)->pluck('user_id')->all();
                 $members = DB::table('family_group_members as m')->join('users', 'users.id', '=', 'm.user_id')->where('m.family_group_id', $family)->orderBy('users.id')->get(['users.id', 'users.name', 'users.email', 'm.role']);
                 $assignments = DB::table('household_members')->whereIn('household_id', $households->pluck('id'))->whereIn('user_id', $members->pluck('id'))->get(['user_id', 'household_id', 'role'])->groupBy('user_id');
+                $profiles = User::whereIn('id', $members->pluck('id'))->get(['id', 'name', 'email', 'birth_on', 'gender', 'nickname', 'avatar_path', 'password', 'must_change_password'])->keyBy('id');
                 foreach ($members as $m) {
                     $m->account_admin = $m->role === 'owner' || ($m->role === 'member' && in_array($m->id, $admins));
                     $m->households = $assignments->get($m->id, collect())->values();
+                    $m->can_manage = ManagedAccount::canManage(auth()->id(), $role, $m->id, $m->role, $m->account_admin);
+                    if ($m->can_manage) {
+                        $u = $profiles->get($m->id);
+                        foreach (['birth_on', 'gender', 'nickname', 'must_change_password'] as $field) {
+                            $m->$field = $u->$field;
+                        }
+                        $m->revision = ManagedAccount::revision($u);
+                        $m->avatar_url = $u->avatar_path ? '/api/v1/family-administration/'.$family.'/accounts/'.$m->id.'/avatar?v='.$m->revision : null;
+                    }
                 }
             }
 

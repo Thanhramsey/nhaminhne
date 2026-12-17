@@ -8,6 +8,8 @@ use App\Spaces\Space;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AccountController
@@ -54,13 +56,21 @@ class AccountController
         if ($changed) {
             $request->validate(['current_password' => 'required|string|current_password:web']);
             $request->merge(['email' => $data['email']]);
-            $request->validate(['email' => [Rule::unique('users', 'email')]]);
+            $request->validate(['email' => [Rule::unique('users', 'email')->ignore($user->id)]]);
             $user->email_verified_at = null;
         } else {
             $data['email'] = $user->email;
         }
-        DB::transaction(function () use ($user, $data, $changed, $identity, $idChanged) {
-            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+        $changed = DB::transaction(function () use ($user, $data, $identity, $idChanged, $request) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $changed = strtolower($data['email']) !== strtolower($locked->email);
+            if ($changed || $idChanged) {
+                abort_unless(Hash::check((string) $request->input('current_password'), $locked->password), 422);
+            }
+            $user->setRawAttributes($locked->getAttributes(), true);
+            if ($changed) {
+                $user->email_verified_at = null;
+            }
             $user->fill(array_intersect_key($data, array_flip(['name', 'email'])));
             foreach (['birth_on', 'gender', 'nickname'] as $field) {
                 if (array_key_exists($field, $data)) {
@@ -74,6 +84,8 @@ class AccountController
             if ($changed) {
                 DB::table('sessions')->where('user_id', $user->id)->delete();
             }
+
+            return $changed;
         });
         if ($changed) {
             $request->session()->regenerate(true);
@@ -85,12 +97,19 @@ class AccountController
     public function password(Request $r)
     {
         $data = $r->validate(['current_password' => 'required|current_password:web', 'password' => 'required|string|min:12|max:72|confirmed|different:current_password']);
-        $user = $r->user();
-        $user->password = $data['password'];
-        $user->must_change_password = false;
-        $user->save();
+        $updated = DB::transaction(function () use ($r, $data) {
+            $user = User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
+            abort_unless(Hash::check($data['current_password'], $user->password), 422);
+            $user->password = $data['password'];
+            $user->remember_token = Str::random(60);
+            $user->must_change_password = false;
+            $user->save();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+
+            return $user;
+        }, 3);
+        Auth::guard('web')->setUser($updated);
         $r->session()->regenerate(true);
-        DB::table('sessions')->where('user_id', $r->user()->id)->delete();
 
         return response()->noContent();
     }

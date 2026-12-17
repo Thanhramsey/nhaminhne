@@ -82,3 +82,6 @@ APP_KEY bảo vệ CCCD; không key:generate trên dữ liệu đang có, lưu k
 
 ## Cập nhật quản trị tài khoản đại gia đình
 Giữ DB, .env và APP_KEY. Chạy php artisan migrate để thêm migration 2026_12_16_000030, build frontend cùng phiên bản backend và cập nhật PWA như quy trình hiện có. Không seed/reset. Chủ family cũ có quyền admin ngầm định; hộ cũ cần chủ hộ cho phép thêm người, không tự liên kết theo tên. Tài khoản cũ không bị buộc đổi mật khẩu, chỉ tài khoản mới tạo từ admin mới có cờ must_change_password. Chi tiết ở docs/FAMILY_ACCOUNTS.md. Lần thay đổi này chỉ chạy local; chưa triển khai InfinityFree/AZDIGI hoặc production.
+
+## Admin sửa/reset tài khoản
+Không đổi schema hoặc seed lại DB. Cập nhật đồng bộ các controller/profile helpers/routes mới và frontend build; cần GD như upload avatar hiện tại. Giữ env/APP_KEY. API thêm Sanctum AuthenticateSession để kiểm phiên sau password reset; không xóa toàn bộ session người dùng để triển khai. Gói ZIP chuẩn bị trước trong .local chưa tự cập nhật ở lần sửa này, hosting chưa được upload lại. Luồng local/Quick Tunnel dùng source + dist mới.

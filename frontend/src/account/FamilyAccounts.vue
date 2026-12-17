@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import axios from 'axios'
+import FamilyAccountEditor from './FamilyAccountEditor.vue'
 import {
   VDialog,
   VCard,
@@ -29,6 +30,13 @@ type Member = {
   email: string
   role: Role
   account_admin: boolean
+  can_manage?: boolean
+  revision?: string
+  birth_on?: string | null
+  gender?: string | null
+  nickname?: string | null
+  avatar_url?: string | null
+  must_change_password?: boolean
   households: { household_id: number; role: Role }[]
 }
 type Directory = {
@@ -46,6 +54,19 @@ const busy = ref(false),
   notice = ref(''),
   creating = ref(false)
 const target = ref<Member | null>(null)
+const managed = ref<Member | null>(null),
+  manageMode = ref<'profile' | 'password'>('profile')
+function manage(member: Member, mode: 'profile' | 'password') {
+  managed.value = member
+  manageMode.value = mode
+}
+function managedSaved() {
+  managed.value = null
+  run(async () => {
+    await load()
+    await account.load()
+  }, 'Đã cập nhật tài khoản. Nếu đổi mật khẩu/email, người nhận cần đăng nhập lại.')
+}
 const controller = new AbortController()
 const base = '/family-administration/' + props.family
 const permissions = [
@@ -227,9 +248,16 @@ onMounted(() => run(load))
           class="pa-4"
         >
           <div class="d-flex align-center ga-3 mb-3">
-            <v-avatar color="primary" variant="tonal">{{
-              m.name.trim().charAt(0).toUpperCase()
-            }}</v-avatar>
+            <v-avatar color="primary" variant="tonal"
+              ><img
+                v-if="m.avatar_url"
+                :src="m.avatar_url"
+                alt=""
+                class="managed-card-avatar"
+              /><span v-else>{{
+                m.name.trim().charAt(0).toUpperCase()
+              }}</span></v-avatar
+            >
             <div class="member-identity">
               <strong>{{ m.name }}</strong>
               <div class="text-body-2">{{ m.email }}</div>
@@ -246,6 +274,13 @@ onMounted(() => run(load))
             :prepend-icon="mdiShieldAccount"
             >Admin tài khoản</v-chip
           >
+          <v-chip
+            v-if="m.must_change_password"
+            size="small"
+            color="warning"
+            class="mb-2"
+            >Cần đổi mật khẩu khi đăng nhập</v-chip
+          >
           <div class="d-flex flex-wrap ga-1 my-2">
             <v-chip
               v-for="h in m.households"
@@ -260,6 +295,22 @@ onMounted(() => run(load))
             >
           </div>
           <div class="d-flex flex-wrap ga-1 mt-3">
+            <v-btn
+              v-if="m.can_manage"
+              size="small"
+              variant="tonal"
+              :disabled="busy"
+              @click="manage(m, 'profile')"
+              >Sửa tài khoản</v-btn
+            >
+            <v-btn
+              v-if="m.can_manage"
+              size="small"
+              variant="text"
+              :disabled="busy"
+              @click="manage(m, 'password')"
+              >Đặt lại mật khẩu</v-btn
+            >
             <v-btn
               v-if="m.id !== account.profile?.user.id"
               size="small"
@@ -324,6 +375,15 @@ onMounted(() => run(load))
         tạo hộ mới cùng tài khoản đầu tiên.
       </p>
     </template>
+    <FamilyAccountEditor
+      v-if="managed"
+      :key="managed.id + manageMode"
+      :family="family"
+      :member="managed"
+      :mode="manageMode"
+      @close="managed = null"
+      @saved="managedSaved"
+    />
     <v-dialog
       v-model="creating"
       max-width="960"
@@ -460,6 +520,11 @@ onMounted(() => run(load))
   </section>
 </template>
 <style scoped>
+.managed-card-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .family-heading,
 .household-delegation {
   display: flex;

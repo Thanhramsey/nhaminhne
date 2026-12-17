@@ -87,3 +87,7 @@ Bấm avatar góc phải để mở hồ sơ, đổi mật khẩu, giao diện t
 
 ## Vuốt Back trên điện thoại
 Sau khi cập nhật bản mới, Back ở menu/Lịch quay về màn trước; đổi tháng không tạo một bước Back cho mỗi tháng. Khi đã ở Trang chủ đầu lịch sử, Back vẫn có thể thoát app như ứng dụng khác. Mở lại app cùng đường link sẽ kiểm tra phiên trước; chờ thông báo khôi phục, gặp lỗi mạng thì bấm thử kết nối lại. Hết hạn phiên hoặc đổi link tunnel vẫn cần đăng nhập. Muốn nhận bản sửa: lưu nội dung, mở lại app và chọn Cập nhật khi có thông báo; không cần xóa dữ liệu hay cài lại PWA.
+
+## Admin sửa tài khoản và reset mật khẩu
+Đại gia đình → Thành viên & tài khoản → thẻ người thân → **Sửa tài khoản** để đổi họ tên, email, ngày sinh, giới tính, biệt danh và avatar; nhập mật khẩu của bạn (admin) để lưu. Không biết ngày sinh thì bỏ chọn, ảnh≤2MB. Đổi email làm người nhận phải đăng nhập lại.
+Quên mật khẩu: **Đặt lại mật khẩu** → gõ đúng họ tên → nhập mật khẩu tạm hai lần và mật khẩu admin → xác nhận. Người nhận dùng mật khẩu tạm rồi phải đổi ngay; mọi phiên cũ bị hủy. Reset tác động tài khoản ở mọi không gian, chia sẻ mật khẩu tạm riêng, không gửi email tự động. Chủ đại gia đình quản lý thành viên; admin được ủy quyền không sửa chủ/admin khác. Bản thân dùng menu avatar góc phải, CCCD/chia sẻ do chính tài khoản quản lý.

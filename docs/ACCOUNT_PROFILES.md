@@ -31,3 +31,6 @@ Migration 000026 thêm các cột users, profile_family_shares và linked_user_i
 Tài khoản/quyền hiện có giữ nguyên. Liên kết dữ liệu gia đình local do người dùng đã cung cấp được thực hiện bằng mapping ID riêng ngoài Git; không tạo CCCD, ngày sinh hoặc đồng ý chia sẻ giả. Unit/feature/E2E chỉ dùng dữ liệu giả và avatar hình học.
 
 Nguồn kỹ thuật: [Laravel encryption](https://laravel.com/php/docs/13.x/encryption), [Laravel file validation](https://laravel.com/php/docs/13.x/validation#validating-files). Chưa nghiệm thu hosting hoặc điện thoại vật lý; chưa có chia sẻ CCCD, xác minh giấy tờ, crop ảnh hoặc hồ sơ đồng phụ huynh.
+
+## Quyền quản trị hồ sơ được bổ sung
+Theo yêu cầu mới, admin family có thể sửa name/email/birth/gender/nickname/avatar của tài khoản được phép quản lý và reset mật khẩu qua màn riêng. Owner/delegated admin có phân cấp; không sửa owner hoặc self tại màn admin. CCCD và consent chia sẻ vẫn self-only; gia phả không tự công khai theo thao tác admin. AvatarFile dùng chung giới hạn/re-encode của self upload. Revision HMAC bảo vệ admin khỏi ghi đè snapshot cũ; không cần schema mới. Xem FAMILY_ACCOUNTS.md, đặc biệt giới hạn quyền reset toàn tài khoản và cảnh báo mật khẩu tạm.

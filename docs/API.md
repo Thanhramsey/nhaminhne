@@ -204,3 +204,6 @@ POST/PUT /tools/household/{space}/vehicles nhận vehicle_type nullable car|moto
 
 ## Admin tài khoản đại gia đình
 Năm route /api/v1/family-administration/{family}: GET directory; POST accounts; POST assignments; PUT admins/{user}; PUT households/{household}. Session/CSRF, scope theo family, admin capability tách owner hộ, role member/viewer, throttle/no-store. GET /me thêm user.must_change_password và spaces[].account_admin; chỉ tài khoản mới được provision buộc đổi mật khẩu (423), /me/password và /logout vẫn truy cập được. Nhận lời mời cũng chặn khi cờ bật. Payload/quyền/status ở [FAMILY_ACCOUNTS](FAMILY_ACCOUNTS.md).
+
+## Admin sửa hồ sơ / reset tài khoản
+GET directory family thêm can_manage, và với target quản lý được: birth_on/gender/nickname/avatar_url/must_change_password/revision. POST family-administration/{family}/accounts/{user}/profile (multipart), POST .../password, GET .../avatar; auth/CSRF, permission ManagedAccount và write throttle6/phút. Nội dung/điều kiện ở [FAMILY_ACCOUNTS](FAMILY_ACCOUNTS.md). Không schema/API đăng ký công khai mới, không trả CCCD/password hash/private path.
