@@ -22,7 +22,7 @@ Seed chỉ chạy khi bảng người dùng và không gian trống, in mật kh
 - Xem [triển khai](DEPLOYMENT.md), [thiết kế](DESIGN_SYSTEM.md), [API](docs/API.md), [dữ liệu](DATABASE_DESIGN.md), [UAT](docs/UAT.md).
 
 ## M1 • Dùng thử
-Đăng nhập bằng tài khoản giả a@example.test, b@example.test hoặc c@example.test. Đổi không gian bằng nút trên thanh đầu trang. Mở “Tạo không gian mới” để tạo hộ hoặc đại gia đình. Chọn hộ mình quản lý để tạo mã mời. Người đã có tài khoản đăng nhập trước rồi mở Cá nhân → Nhận lời mời. Khách mới chọn “Tôi có mã mời” ở trang đăng nhập. Chỉ dùng địa chỉ giả, không có email thật.
+Đăng nhập bằng tên tài khoản giả demo_a, demo_b hoặc demo_c. Email giả a@example.test/b@example.test/c@example.test chỉ để liên hệ. Đổi không gian bằng nút trên thanh đầu trang. Mở “Tạo không gian mới” để tạo hộ hoặc đại gia đình. Chọn hộ mình quản lý để tạo mã mời. Người đã có tài khoản đăng nhập trước rồi mở Cá nhân → Nhận lời mời. Khách mới chọn “Tôi có mã mời” ở trang đăng nhập. Chỉ dùng địa chỉ giả, không có email thật.
 
 Bộ E2E cần seed mới với thứ tự ID mặc định, sử dụng A ở 360px và B ở 1366px, đưa lựa chọn của hai tài khoản về cá nhân. Trong PowerShell đặt E2E_PASSWORD_A và E2E_PASSWORD_B của phiên hiện tại bằng mật khẩu seed. Nếu đã lưu riêng tại .local/demo.txt theo định dạng mỗi dòng email và mật khẩu cách nhau bằng khoảng trắng, chạy trong frontend
 ```powershell
@@ -170,3 +170,6 @@ Chọn đại gia đình → **Thành viên & tài khoản** → **Thêm tài kh
 
 ## Lời mời cài ứng dụng
 Bản build PWA có thẻ **Cài ứng dụng** khi trình duyệt phát beforeinstallprompt. Bấm sẽ mở xác nhận cài của trình duyệt, không cài âm thầm. iPhone/iPad hiện **Hướng dẫn cài** bằng Safari → Chia sẻ → Thêm vào Màn hình chính. **Để sau** hoãn 7 ngày trên trình duyệt; mở ở chế độ app không hiện lời mời. Chỉ chạy ở bản build trong secure context (HTTPS hoặc localhost), không hiện trên Vite dev. Trình duyệt quyết định điều kiện/thời điểm có thể cài; web không bảo đảm hiện nút ngay lần đầu. Thẻ tạm ẩn khi offline/lỗi máy chủ/có cập nhật để ưu tiên trạng thái hệ thống. Không xin quyền Notification và không gửi Push. Cơ chế theo [MDN](https://developer.mozilla.org/en-US/docs/Web/API/BeforeInstallPromptEvent).
+
+## Username và liên hệ (000031)
+Sau sao lưu được quản lý riêng, chạy php artisan migrate trong backend và build frontend; không seed/reset DB hiện có. Tên đăng nhập mới cho tài khoản cũ hiện trong hồ sơ/menu/thẻ admin, mật khẩu giữ nguyên. PWA cũ phải Cập nhật, login API chỉ nhận username. Email nullable, liên hệ tự nguyện; CCCD ngừng thu thập, cột encrypted cũ vẫn giữ. Xem docs/USER_IDENTITY.md. Seed môi trường trống in demo_a/demo_b/demo_c và password một lần, sandbox parser đã đồng bộ.

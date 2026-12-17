@@ -22,7 +22,7 @@ test('Ảnh hóa đơn giả • OCR cục bộ, duyệt rồi lưu giá và nh�
     page.on('dialog', (d) => d.accept())
     await page.goto('http://127.0.0.1:4173/')
     await expect(button('Đăng nhập')).toBeEnabled()
-    await page.getByLabel('Email').fill('a@example.test')
+    await page.getByLabel('Tên đăng nhập').fill('demo_a')
     await page.getByLabel('Mật khẩu').fill(password('a'))
     await button('Đăng nhập').click()
     await page.locator('.switcher summary').click()

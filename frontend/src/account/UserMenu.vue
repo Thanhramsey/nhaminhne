@@ -83,7 +83,7 @@ function toggle() {
           /><template v-else>{{ initials }}</template></span
         >
         <div>
-          <strong>{{ user.name }}</strong><small>{{ user.email }}</small>
+          <strong>{{ user.name }}</strong><small>{{ user.username }}</small>
         </div>
       </div>
       <button @click="navigate('profile')">

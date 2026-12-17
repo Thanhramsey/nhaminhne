@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Profiles\AccountFields;
 use App\Profiles\ManagedAccount;
 use App\Spaces\FamilyAdministration as Admin;
 use App\Spaces\Space;
@@ -26,16 +27,16 @@ final class FamilyAccountController
             $members = collect();
             if ($admin) {
                 $admins = DB::table('family_account_admins')->where('family_group_id', $family)->pluck('user_id')->all();
-                $members = DB::table('family_group_members as m')->join('users', 'users.id', '=', 'm.user_id')->where('m.family_group_id', $family)->orderBy('users.id')->get(['users.id', 'users.name', 'users.email', 'm.role']);
+                $members = DB::table('family_group_members as m')->join('users', 'users.id', '=', 'm.user_id')->where('m.family_group_id', $family)->orderBy('users.id')->get(['users.id', 'users.name', 'users.username', 'users.email', 'm.role']);
                 $assignments = DB::table('household_members')->whereIn('household_id', $households->pluck('id'))->whereIn('user_id', $members->pluck('id'))->get(['user_id', 'household_id', 'role'])->groupBy('user_id');
-                $profiles = User::whereIn('id', $members->pluck('id'))->get(['id', 'name', 'email', 'birth_on', 'gender', 'nickname', 'avatar_path', 'password', 'must_change_password'])->keyBy('id');
+                $profiles = User::whereIn('id', $members->pluck('id'))->get(['id', ...AccountFields::FIELDS, 'avatar_path', 'password', 'must_change_password'])->keyBy('id');
                 foreach ($members as $m) {
                     $m->account_admin = $m->role === 'owner' || ($m->role === 'member' && in_array($m->id, $admins));
                     $m->households = $assignments->get($m->id, collect())->values();
                     $m->can_manage = ManagedAccount::canManage(auth()->id(), $role, $m->id, $m->role, $m->account_admin);
                     if ($m->can_manage) {
                         $u = $profiles->get($m->id);
-                        foreach (['birth_on', 'gender', 'nickname', 'must_change_password'] as $field) {
+                        foreach (['birth_on', 'gender', 'nickname', 'must_change_password', ...AccountFields::CONTACTS] as $field) {
                             $m->$field = $u->$field;
                         }
                         $m->revision = ManagedAccount::revision($u);
@@ -90,7 +91,7 @@ final class FamilyAccountController
         return DB::transaction(function () use ($r, $family) {
             DB::table('family_groups')->where('id', $family)->lockForUpdate()->first(['id']) ?? abort(404);
             Admin::check($family);
-            $data = $r->validate(['name' => 'required|string|max:80', 'email' => 'required|email|max:255', 'password' => 'required|string|min:12|max:72|confirmed', 'family_role' => 'required|in:member,viewer', 'household_id' => 'nullable|integer|min:1', 'household_role' => 'required|in:member,viewer', 'new_household_name' => 'nullable|string|max:80']);
+            $data = $r->validate(['password' => 'required|string|min:12|max:72|confirmed', 'family_role' => 'required|in:member,viewer', 'household_id' => 'nullable|integer|min:1', 'household_role' => 'required|in:member,viewer', 'new_household_name' => 'nullable|string|max:80']);
             $household = $data['household_id'] ?? null;
             $newHome = $data['new_household_name'] ?? null;
             abort_if($household && $newHome, 422);
@@ -98,9 +99,13 @@ final class FamilyAccountController
                 DB::table('households')->where('id', $household)->lockForUpdate()->first(['id']) ?? abort(404);
                 Admin::household($family, $household);
             }
-            $email = mb_strtolower($data['email']);
-            abort_if(User::where('email', $email)->exists(), 409, 'Không tạo được email này; tài khoản đã có dùng luồng lời mời.');
-            $user = User::create(['name' => $data['name'], 'email' => $email, 'password' => $data['password']]);
+            $profile = AccountFields::validate($r, null, true);
+            $user = new User;
+            foreach ($profile as $field => $value) {
+                $user->$field = $value;
+            }
+            $user->password = $data['password'];
+            $user->save();
             $user->must_change_password = true;
             $user->active_family_group_id = $family;
             $user->save();

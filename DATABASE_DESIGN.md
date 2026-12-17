@@ -240,3 +240,26 @@ family_account_admins PK(family_group_id,user_id), FK ghép → family_group_mem
 
 ## Admin sửa/reset · không đổi schema
 Dùng users/profile fields, must_change_password, remember_token và sessions có sẵn. ManagedAccount::revision HMAC trên snapshot profile + password hash bằng APP_KEY, không lưu thêm cột, không trả dữ liệu gốc và không dùng làm auth. Mutation kiểm membership/cap hiện tại + hierarchy, khóa family/members/users và revision; đổi email hoặc reset hủy target sessions, reset đồng thời rotate remember_token và buộc đổi password. CCCD/consent không tham gia payload admin. File mới private được dọn khi transaction lỗi, file cũ chỉ xóa sau commit. Quyền reset có ảnh hưởng mọi không gian của target như docs/FAMILY_ACCOUNTS.md.
+
+## Định danh tài khoản và liên hệ · Migration 000031
+
+```mermaid
+erDiagram
+ users {
+  bigint id PK
+  varchar username UK "required, lowercase, 3-40"
+  varchar email UK "nullable"
+  varchar phone_1 "nullable"
+  varchar phone_2 "nullable"
+  varchar facebook "nullable"
+  varchar zalo "nullable"
+  varchar tiktok "nullable"
+  varchar instagram "nullable"
+  varchar hometown "nullable"
+  varchar address "nullable"
+  varchar occupation "nullable"
+  varchar bio "nullable"
+ }
+```
+
+Không đổi FK/membership/tenant. username unique được điền chỉ vào cột mới từ email legacy, không đổi trường cũ. Email unique cho phép nhiều NULL. Contacts chỉ self/target can_manage của admin; không đưa vào DTO gia phả hoặc chia sẻ ngầm theo hộ. CCCD encrypted/hidden legacy giữ nguyên nhưng API không đọc/trả/nhận ghi/xóa. Revision admin gồm mọi trường mới; ghi username/email cần mật khẩu, rotate remember_token/hủy session cũ. Mã mời vẫn theo email; xem docs/USER_IDENTITY.md. Migration down chặn khi users còn dữ liệu.

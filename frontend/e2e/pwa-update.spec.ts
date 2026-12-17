@@ -78,7 +78,7 @@ test('PWA đổi phiên bản • giữ form khi hoãn và chỉ tải lại sau
       await navigator.serviceWorker.ready
     })
     await page.reload()
-    await page.getByLabel('Email', { exact: true }).fill('draft@example.test')
+    await page.getByLabel('Tên đăng nhập', { exact: true }).fill('draft_user')
     version = 2
     await page.evaluate(async () => {
       await (await navigator.serviceWorker.getRegistration())!.update()
@@ -86,8 +86,8 @@ test('PWA đổi phiên bản • giữ form khi hoãn và chỉ tải lại sau
     const update = page.getByRole('button', { name: 'Cập nhật', exact: true })
     await expect(update).toBeVisible()
     await page.getByRole('button', { name: 'Để sau', exact: true }).click()
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(
-      'draft@example.test',
+    await expect(page.getByLabel('Tên đăng nhập', { exact: true })).toHaveValue(
+      'draft_user',
     )
     version = 3
     await page.evaluate(async () => {
@@ -96,12 +96,14 @@ test('PWA đổi phiên bản • giữ form khi hoãn và chỉ tải lại sau
     await expect(update).toBeVisible()
     page.once('dialog', (d) => d.dismiss())
     await update.click()
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(
-      'draft@example.test',
+    await expect(page.getByLabel('Tên đăng nhập', { exact: true })).toHaveValue(
+      'draft_user',
     )
     page.once('dialog', (d) => d.accept())
     await Promise.all([page.waitForEvent('load'), update.click()])
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
+    await expect(page.getByLabel('Tên đăng nhập', { exact: true })).toHaveValue(
+      '',
+    )
   } finally {
     server.close()
     await once(server, 'close')

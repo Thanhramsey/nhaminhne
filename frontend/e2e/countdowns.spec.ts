@@ -10,7 +10,7 @@ test('Tiện ích rộng và đếm ngược • Vuetify, phạm vi hộ và CRU
       page.getByRole('button', { name, exact: true })
     page.on('dialog', (d) => d.accept())
     await page.goto('http://127.0.0.1:4173/')
-    await page.getByLabel('Email', { exact: true }).fill('a@example.test')
+    await page.getByLabel('Tên đăng nhập', { exact: true }).fill('demo_a')
     await page.getByLabel('Mật khẩu', { exact: true }).fill(password('a'))
     await button('Đăng nhập').click()
     await page.locator('.switcher summary').click()

@@ -3,6 +3,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { isAxiosError } from 'axios'
 import { useAccount, api } from './store'
 import DateField from '../calendar/DateField.vue'
+import ContactFields from './ContactFields.vue'
+import { contactDraft } from './contactFields'
 import { today } from '../calendar/dates'
 type Share = {
   family_group_id: number
@@ -14,25 +16,25 @@ type Share = {
 }
 const account = useAccount(),
   user = computed(() => account.profile!.user)
+const contacts = ref(contactDraft(user.value))
+const username = ref(user.value.username)
 const name = ref(user.value.name),
-  email = ref(user.value.email),
+  email = ref(user.value.email || ''),
   nickname = ref(user.value.nickname ?? ''),
   gender = ref(user.value.gender ?? null)
 const birthEnabled = ref(!!user.value.birth_on),
   birth = ref(user.value.birth_on ?? today()),
   password = ref(''),
-  nationalId = ref(''),
-  clearId = ref(false),
   error = ref(''),
   saved = ref(false),
   shares = ref<Share[]>([]),
   sharingReady = ref(false),
   avatarInput = ref<HTMLInputElement>()
-const changed = computed(
-  () => email.value.toLowerCase() !== user.value.email.toLowerCase(),
-)
 const secretChange = computed(
-  () => changed.value || !!nationalId.value || clearId.value,
+  () =>
+    email.value.trim().toLowerCase() !==
+      (user.value.email || '').toLowerCase() ||
+    username.value.trim().toLowerCase() !== user.value.username,
 )
 const initials = computed(() =>
   user.value.name
@@ -46,14 +48,14 @@ const controller = new AbortController(),
   signal = controller.signal
 onUnmounted(() => {
   controller.abort()
-  password.value = nationalId.value = ''
+  password.value = ''
 })
 function fail(e: unknown) {
   if (signal.aborted) return
   const status = isAxiosError(e) ? e.response?.status : 0
   error.value =
     status === 422
-      ? 'Kiểm tra ngày sinh, email, CCCD 12 chữ số và mật khẩu hiện tại.'
+      ? 'Kiểm tra tên đăng nhập/email không trùng, điện thoại 7–15 chữ số, ngày sinh và mật khẩu hiện tại.'
       : status === 404
         ? 'Tư cách thành viên đã thay đổi; tải lại hồ sơ.'
         : status === 429
@@ -85,18 +87,17 @@ function save() {
       '/me/profile',
       {
         name: name.value,
-        email: email.value,
+        username: username.value,
+        email: email.value || null,
+        ...contacts.value,
         birth_on: birthEnabled.value ? birth.value : null,
         gender: gender.value,
         nickname: nickname.value,
-        ...(nationalId.value ? { national_id: nationalId.value } : {}),
-        clear_national_id: clearId.value,
         ...(secretChange.value ? { current_password: password.value } : {}),
       },
       { signal },
     )
-    password.value = nationalId.value = ''
-    clearId.value = false
+    password.value = ''
     account.profile = result.data
     saved.value = true
   })
@@ -196,6 +197,23 @@ function saveShares() {
       <form @submit.prevent="save" @input="saved = false">
         <fieldset :disabled="account.busy" class="profile-form-grid">
           <v-text-field
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
+            v-model.trim="username"
+            label="Tên đăng nhập"
+            required
+            minlength="3"
+            maxlength="40"
+            pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}"
+            autocomplete="username"
+            hint="Dùng để đăng nhập, không phải email."
+            persistent-hint
+          />
+          <v-text-field
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
             v-model.trim="name"
             label="Tên hiển thị"
             required
@@ -203,12 +221,18 @@ function saveShares() {
             autocomplete="name"
           />
           <v-text-field
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
             v-model.trim="nickname"
             label="Biệt danh / tên gọi ở nhà"
             maxlength="60"
             autocomplete="off"
           />
           <v-select
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
             v-model="gender"
             label="Giới tính"
             :items="[
@@ -220,10 +244,12 @@ function saveShares() {
             ]"
           />
           <v-text-field
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
             v-model.trim="email"
-            label="Email đăng nhập"
+            label="Email liên hệ (tùy chọn)"
             type="email"
-            required
             maxlength="255"
             autocomplete="email"
           />
@@ -239,47 +265,27 @@ function saveShares() {
               :latest="today()"
             />
           </div>
-          <div>
-            <h3>🔒 CCCD riêng tư</h3>
-            <p v-if="user.national_id_masked">
-              Đã lưu: {{ user.national_id_masked }}
-            </p>
-            <p class="note">
-              Không chia sẻ CCCD lên gia phả. Chỉ kiểm tra định dạng 12 chữ số,
-              không xác minh giấy tờ.
-            </p>
-            <v-text-field
-              v-model="nationalId"
-              label="Số CCCD mới (tùy chọn)"
-              inputmode="numeric"
-              maxlength="12"
-              pattern="[0-9]{12}"
-              autocomplete="off"
-              :disabled="clearId"
-              hint="Để trống để giữ số đang lưu."
-              persistent-hint
-            /><label v-if="user.national_id_masked"
-              ><input
-                type="checkbox"
-                v-model="clearId"
-                @change="nationalId = ''"
-              />
-              Xóa CCCD đã lưu</label
-            >
+          <div class="profile-span">
+            <ContactFields v-model="contacts" :disabled="account.busy" />
           </div>
           <div v-if="secretChange" class="profile-span">
-            <p v-if="changed">
-              Sau khi đổi email, dùng email mới để đăng nhập. Các phiên trên
-              thiết bị khác sẽ kết thúc.
+            <p>
+              Khi đổi tên đăng nhập, hãy dùng tên mới để đăng nhập. Đổi tên đăng
+              nhập hoặc email sẽ kết thúc các phiên trên thiết bị khác.
             </p>
             <v-text-field
+              variant="outlined"
+              density="compact"
+              hide-details="auto"
               v-model="password"
               label="Mật khẩu hiện tại"
               type="password"
               autocomplete="current-password"
               required
             />
-            <p class="note">Cần xác nhận mật khẩu khi đổi email hoặc CCCD.</p>
+            <p class="note">
+              Cần xác nhận mật khẩu khi đổi tên đăng nhập hoặc email.
+            </p>
           </div>
           <div class="profile-span">
             <v-btn type="submit" color="primary" :loading="account.busy"
@@ -293,8 +299,8 @@ function saveShares() {
       <h2>🌳 Chia sẻ trên gia phả</h2>
       <p>
         Mặc định hồ sơ riêng tư. Chỉ các trường bạn bật mới hiện trong từng đại
-        gia đình; CCCD luôn riêng tư. Chủ gia đình liên kết tài khoản với đúng
-        người trong cây.
+        gia đình. Thông tin liên hệ không tự chia sẻ. Chủ gia đình liên kết tài
+        khoản với đúng người trong cây.
       </p>
       <form @submit.prevent="saveShares">
         <fieldset :disabled="account.busy || !sharingReady">
@@ -373,6 +379,9 @@ function saveShares() {
   height: 1px;
   opacity: 0;
   overflow: hidden;
+}
+.profile-form-grid .v-input * {
+  box-sizing: border-box;
 }
 .profile-form-grid {
   display: grid;

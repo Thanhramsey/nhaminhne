@@ -10,8 +10,8 @@ test('Trả góp • lịch tháng, tích/bỏ tích và quyền riêng tư', as
       page.getByRole('button', { name, exact: true })
     async function login(key: string) {
       await page
-        .getByLabel('Email', { exact: true })
-        .fill(key + '@example.test')
+        .getByLabel('Tên đăng nhập', { exact: true })
+        .fill('demo_' + key)
       await page.getByLabel('Mật khẩu', { exact: true }).fill(password(key))
       await button('Đăng nhập').click()
       await expect(button('Menu tài khoản')).toBeVisible()

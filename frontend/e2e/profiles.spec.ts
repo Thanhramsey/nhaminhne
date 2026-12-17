@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { Resvg } from '@resvg/resvg-js'
 import { withSandbox } from './sandbox'
 
-test('Hồ sơ • avatar riêng, CCCD che số và chia sẻ có chọn lọc trên gia phả', async ({
+test('Hồ sơ • liên hệ riêng, avatar và chia sẻ có chọn lọc trên gia phả', async ({
   page,
 }, info) => {
   test.setTimeout(120000)
@@ -11,8 +11,8 @@ test('Hồ sơ • avatar riêng, CCCD che số và chia sẻ có chọn lọc t
       page.getByRole('button', { name, exact: true })
     async function login(key: string) {
       await page
-        .getByLabel('Email', { exact: true })
-        .fill(key + '@example.test')
+        .getByLabel('Tên đăng nhập', { exact: true })
+        .fill('demo_' + key)
       await page.getByLabel('Mật khẩu', { exact: true }).fill(password(key))
       await button('Đăng nhập').click()
       await expect(button('Menu tài khoản')).toBeVisible()
@@ -52,22 +52,17 @@ test('Hồ sơ • avatar riêng, CCCD che số và chia sẻ có chọn lọc t
       })
       .getByRole('button', { name: 'Hôm nay', exact: true })
       .click()
-    await page
-      .getByLabel('Số CCCD mới (tùy chọn)', { exact: true })
-      .fill('000000000001')
-    await page
-      .getByLabel('Mật khẩu hiện tại', { exact: true })
-      .fill(password('a'))
+    await page.getByLabel('Số điện thoại 1', { exact: true }).fill('0100000001')
     await button('Lưu thay đổi').click()
     await expect(
       page.getByText('Đã cập nhật thông tin tài khoản.', { exact: true }),
     ).toBeVisible()
     await expect(
-      page.getByText('Đã lưu: ••••••••0001', { exact: true }),
-    ).toBeVisible()
+      page.getByLabel('Số điện thoại 1', { exact: true }),
+    ).toHaveValue('0100000001')
     await expect(
       page.getByLabel('Số CCCD mới (tùy chọn)', { exact: true }),
-    ).toHaveValue('')
+    ).toHaveCount(0)
     const png = new Resvg(
       '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#167c68"/><circle cx="40" cy="40" r="24" fill="#e5b65b"/></svg>',
     )

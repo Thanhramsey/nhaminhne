@@ -25,7 +25,7 @@ class OnboardingTest extends TestCase
         auth()->forgetGuards();
         auth()->shouldUse('web');
         $password = Str::random(24);
-        $data = compact('password', 'email', 'token') + ['name' => 'Demo', 'password_confirmation' => $password];
+        $data = compact('password', 'email', 'token') + ['name' => 'Demo', 'username' => 'demo_new', 'password_confirmation' => $password];
         $this->postJson('/api/v1/invitations/accept', ['email' => 'wrong@example.test'] + $data)->assertNotFound();
         $this->postJson('/api/v1/invitations/accept', $data)->assertNoContent();
         $this->getJson('/api/v1/me')->assertJsonCount(2, 'spaces')->assertJsonPath('user.email', $email);

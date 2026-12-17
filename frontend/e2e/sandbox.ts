@@ -67,7 +67,7 @@ export async function withSandbox(
   function password(key: string) {
     const pair = seed
       .split('\n')
-      .find((line) => line.includes(key + '@example.test'))
+      .find((line) => line.includes('demo_' + key + ' '))
     if (!pair) throw Error('Thiếu tài khoản giả')
     return pair.trim().split(/\s+/)[1]
   }

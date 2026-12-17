@@ -12,8 +12,8 @@ test('Quỹ • chủ động bật, góp/rút, lịch sử và riêng tư hai t
     async function login(key: string) {
       await expect(button('Đăng nhập')).toBeEnabled()
       await page
-        .getByLabel('Email', { exact: true })
-        .fill(key + '@example.test')
+        .getByLabel('Tên đăng nhập', { exact: true })
+        .fill('demo_' + key)
       await page.getByLabel('Mật khẩu', { exact: true }).fill(password(key))
       await button('Đăng nhập').click()
       await expect(button('Menu tài khoản')).toBeVisible()

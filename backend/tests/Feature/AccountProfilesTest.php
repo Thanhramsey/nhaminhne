@@ -47,23 +47,17 @@ class AccountProfilesTest extends TestCase
         return ['items' => [$extra + ['family_group_id' => 1, 'show_birth' => false, 'show_gender' => false, 'show_nickname' => false, 'show_avatar' => false]]];
     }
 
-    public function test_private_fields_encrypted_identity_and_masked_owner_only(): void
+    public function test_private_profile_keeps_legacy_identity_but_rejects_collection(): void
     {
-        $fields = ['birth_on' => '2000-04-12', 'gender' => 'male', 'nickname' => 'Nickname demo', 'national_id' => '000000000001'];
-        $this->putJson('/api/v1/me/profile', $this->profile($fields))->assertUnprocessable();
-        $this->putJson('/api/v1/me/profile', $this->profile($fields + ['current_password' => $this->password]))->assertOk()->assertJsonPath('user.national_id_masked', '••••••••0001')->assertJsonMissingPath('user.national_id');
+        $u = User::findOrFail(1);
+        $u->national_id = '000000000001';
+        $u->save();
         $raw = DB::table('users')->where('id', 1)->value('national_id');
-        $this->assertNotEquals('000000000001', $raw);
-        $this->assertEquals('000000000001', User::findOrFail(1)->national_id);
-        $this->assertStringNotContainsString('national_id', User::findOrFail(1)->toJson());
-        $this->putJson('/api/v1/me/profile', $this->profile())->assertOk()->assertJsonPath('user.nickname', 'Nickname demo');
-        $this->travel(1)->minutes();
-        $this->putJson('/api/v1/me/profile', $this->profile(['gender' => 'invalid']))->assertUnprocessable();
-        $this->putJson('/api/v1/me/profile', $this->profile(['birth_on' => '2099-01-01']))->assertUnprocessable();
-        $this->putJson('/api/v1/me/profile', $this->profile(['national_id' => '123']))->assertUnprocessable();
-        $this->putJson('/api/v1/me/profile', $this->profile(['user_id' => 2]))->assertUnprocessable();
-        $this->putJson('/api/v1/me/profile', $this->profile(['clear_national_id' => true, 'current_password' => $this->password]))->assertOk()->assertJsonPath('user.national_id_masked', null);
-        $this->assertNull(DB::table('users')->where('id', 1)->value('national_id'));
+        $this->putJson('/api/v1/me/profile', $this->profile(['birth_on' => '2000-04-12', 'gender' => 'male', 'nickname' => 'Nickname demo', 'phone_1' => '0100000001']))->assertOk()->assertJsonPath('user.phone_1', '0100000001')->assertJsonMissingPath('user.national_id')->assertJsonMissingPath('user.national_id_masked');
+        $this->putJson('/api/v1/me/profile', $this->profile(['national_id' => '000000000002', 'current_password' => $this->password]))->assertUnprocessable();
+        $this->putJson('/api/v1/me/profile', $this->profile(['clear_national_id' => true, 'current_password' => $this->password]))->assertUnprocessable();
+        $this->assertSame($raw, DB::table('users')->where('id', 1)->value('national_id'));
+        $this->assertStringNotContainsString('national_id', $u->toJson());
     }
 
     public function test_family_account_link_and_individual_field_consent(): void

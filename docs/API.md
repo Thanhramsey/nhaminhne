@@ -3,8 +3,8 @@ Gửi Accept application/json. GET /health công khai kiểm tra SQL trả 200 {
 
 | Phương thức và đường dẫn | JSON vào | Kết quả |
 |---|---|---|
-| POST /login | email, password | 200 như /me, tối đa 8 lần/phút |
-| GET /me | — | user (id, name, email), spaces[], active. Mỗi không gian gồm type, id, name, role |
+| POST /login | username, password | 200 như /me, tối đa 8 lần/phút |
+| GET /me | — | user (id, name, username, email nullable, contact fields của chính mình), spaces[], active. Mỗi không gian gồm type, id, name, role |
 | PUT /me/space | type, id | 200 như /me. personal dùng id tài khoản hiện tại |
 | PUT /me/password | current_password, password, password_confirmation | 204, thay mật khẩu và xóa phiên DB cũ |
 | POST /logout | — | 204, hủy phiên |
@@ -14,7 +14,7 @@ Gửi Accept application/json. GET /health công khai kiểm tra SQL trả 200 {
 | DELETE /spaces/{type}/{id}/members/{user} | — | 204, owner gỡ người khác |
 | POST /spaces/{type}/{id}/invitations | email, role | 201 {id,token}, chỉ owner |
 | DELETE /spaces/{type}/{id}/invitations/{invite} | — | 204, owner thu hồi |
-| POST /invitations/accept | email, token. Khách mới thêm name, password, password_confirmation | 204, dùng mã một lần, tài khoản đã có phải đăng nhập trước |
+| POST /invitations/accept | email, token. Khách mới thêm name, username, password, password_confirmation | 204, dùng mã một lần, tài khoản đã có phải đăng nhập trước |
 
 type trên URL là household hoặc family_group. role được gán là viewer hoặc member. Mật khẩu mới 12–72 ký tự. Mã 64 ký tự hex, hết hạn sau 48 giờ UTC. Trừ health, login và accept đều yêu cầu phiên. Lỗi JSON có message, 422 thêm errors theo trường. 401 chưa đăng nhập, 403 thiếu quyền, 404 ngoài phạm vi hoặc mã không dùng được, 409 trùng tài khoản/thành viên, 419 CSRF, 429 quá giới hạn.
 
@@ -35,7 +35,7 @@ Tiền tố /api/v1/calendar/{scope}/{space}/events. scope là personal, househo
 GET /api/v1/me và POST /api/v1/login trả thêm user.calendar_basis. PUT /api/v1/me/calendar-basis yêu cầu Sanctum và CSRF, chỉ chấp nhận {"calendar_basis":"solar-term"} hoặc {"calendar_basis":"lunar-month"}. Trả 204 khi cập nhật, 401 nếu chưa đăng nhập, 422 nếu có trường khác hay giá trị sai. Không nhận user_id, ngày sinh hoặc năm sinh. Không có API luận giải.
 
 ## Hồ sơ cá nhân
-PUT /api/v1/me/profile dùng cùng phiên Sanctum và CSRF. Gửi name (1–80 ký tự), email và current_password nếu thay đổi địa chỉ. Chỉ áp dụng với chính tài khoản đang đăng nhập. Trả 200 như GET /me, 401 khi thiếu phiên, 422 khi sai mật khẩu, email trùng hoặc có trường ngoài danh sách, 429 khi vượt hạn mức 6 lần/phút. Đổi email xóa trạng thái xác minh, kết thúc các phiên database cũ. Chưa có dịch vụ xác minh hộp thư qua email.
+PUT /api/v1/me/profile dùng cùng phiên Sanctum và CSRF. Gửi name (1–80 ký tự), username/email nullable và các trường liên hệ tùy chọn; current_password nếu thay đổi username/email. Chỉ áp dụng với chính tài khoản đang đăng nhập. Trả 200 như GET /me, 401 khi thiếu phiên, 422 khi sai mật khẩu, username/email trùng hoặc có trường ngoài danh sách, 429 khi vượt hạn mức 6 lần/phút. Đổi email xóa trạng thái xác minh, kết thúc các phiên database cũ. Chưa có dịch vụ xác minh hộp thư qua email.
 
 ## M3 · Session Sanctum, CSRF khi ghi, tiền tố /api/v1
 - POST /calendar/{scope}/{space}/notifications nhận page từ 1 và after từ 0, đều tùy chọn. Đồng bộ tối đa 50 sự kiện, trả next làm after tiếp theo đến khi null. items gồm id, event_id, occurrence, due_on, title, read_at. Có unread, last_page, 15 dòng/trang. Chỉ người nhận trong phạm vi còn quyền, kể cả viewer. Cửa sổ hiển thị 30 ngày.
@@ -207,3 +207,6 @@ Năm route /api/v1/family-administration/{family}: GET directory; POST accounts;
 
 ## Admin sửa hồ sơ / reset tài khoản
 GET directory family thêm can_manage, và với target quản lý được: birth_on/gender/nickname/avatar_url/must_change_password/revision. POST family-administration/{family}/accounts/{user}/profile (multipart), POST .../password, GET .../avatar; auth/CSRF, permission ManagedAccount và write throttle6/phút. Nội dung/điều kiện ở [FAMILY_ACCOUNTS](FAMILY_ACCOUNTS.md). Không schema/API đăng ký công khai mới, không trả CCCD/password hash/private path.
+
+## Tên đăng nhập và liên hệ · 17/12/2026
+Hợp đồng hiện hành tại [USER_IDENTITY.md](USER_IDENTITY.md): login chỉ username; email nullable, thêm hai điện thoại, mạng xã hội và thông tin thêm. /me không trả national_id_masked, profile từ chối national_id/clear_national_id; cột encrypted legacy giữ nguyên. Các mô tả CCCD ở phần lịch sử trước đây không áp dụng cho API hiện hành.

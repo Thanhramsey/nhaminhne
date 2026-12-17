@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { currentDevice, fingerprint } from '../reminders/device'
 import axios from 'axios'
+import type { ContactDetails } from './contactFields'
 export const api = axios.create({
   baseURL: '/api/v1',
   headers: { Accept: 'application/json' },
@@ -25,14 +26,14 @@ type Space = {
   account_admin?: boolean
 }
 type Profile = {
-  user: {
+  user: Partial<ContactDetails> & {
     id: number
-    email: string
+    username: string
+    email: string | null
     name: string
     birth_on?: string | null
     gender?: string | null
     nickname?: string | null
-    national_id_masked?: string | null
     avatar_url?: string | null
     must_change_password?: boolean
     calendar_basis: 'solar-term' | 'lunar-month'
@@ -98,13 +99,13 @@ export const useAccount = defineStore('account', {
         if (initial && status === 401) return
         this.error =
           status === 401
-            ? 'Hãy kiểm tra email và mật khẩu hoặc đăng nhập lại.'
+            ? 'Hãy kiểm tra tên đăng nhập và mật khẩu hoặc đăng nhập lại.'
             : status === 419
               ? 'Phiên đã hết hạn. Vui lòng thử lại.'
               : status === 422
                 ? 'Kiểm tra thông tin, mật khẩu hiện tại và phần xác nhận.'
                 : status === 409
-                  ? 'Tài khoản đã tồn tại. Hãy đăng nhập và kiểm tra tư cách thành viên.'
+                  ? 'Thông tin đã thay đổi hoặc tài khoản đã tồn tại. Hãy tải lại và kiểm tra.'
                   : status === 404
                     ? 'Không tìm thấy không gian hoặc mã mời còn hiệu lực.'
                     : status === 403

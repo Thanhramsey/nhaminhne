@@ -124,3 +124,6 @@ Popup sửa tài khoản: Họ tên/email/biệt danh/giới tính cùng outline
 
 ## Trang chủ/tiện ích trên mobile
 <=959px Truy cập nhanh là lưới4cột icon42px + nhãn11px, mục tiêu bấm>=76px, <360px về3cột. Đặt sau thẻ hôm nay, trước agenda/lịch nhỏ; agenda rỗng giảm padding, không min-height dư. Phím tắt lọc theo scope hiện tại, không tải API module chỉ để hiển thị; điều hướng dùng go/shortcut chung. UtilityHub <=599px lưới3cột, icon40px/nhãn11px, bỏ mô tả dài và mũi tên; accessible name giữ tên tiện ích. Giữ mobile bottom nav5đích và khoảng an toàn dưới.
+
+## Tên đăng nhập và liên hệ
+Phân biệt Tên đăng nhập bắt buộc với Email liên hệ (tùy chọn), autocomplete username/email đúng mục đích; không gợi ý nhập email ở login. ContactFields dùng chung self/admin/create: 2cột desktop/1cột mobile, outlined compact40px, nhóm Liên hệ/Mạng xã hội/Thông tin thêm, label rõ và không kéo select cao dư. Tạo tài khoản gom liên hệ vào details tùy chọn; admin dialog vẫn960px/cuộn/footer cố định. Không CCCD ở giao diện hoặc tự chia sẻ liên hệ lên cây.

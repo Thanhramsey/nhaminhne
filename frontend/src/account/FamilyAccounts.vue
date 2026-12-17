@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import axios from 'axios'
-import FamilyAccountEditor from './FamilyAccountEditor.vue'
+import FamilyAccountEditor, {
+  type ManagedMember,
+} from './FamilyAccountEditor.vue'
+import ContactFields from './ContactFields.vue'
+import { contactDraft } from './contactFields'
 import {
   VDialog,
   VCard,
@@ -35,10 +39,9 @@ import { api, roles, useAccount } from './store'
 
 type Role = keyof typeof roles
 type Home = { id: number; name: string; approved_by?: number }
-type Member = {
+type Member = ManagedMember & {
   id: number
   name: string
-  email: string
   role: Role
   account_admin: boolean
   can_manage?: boolean
@@ -76,7 +79,7 @@ function managedSaved() {
   run(async () => {
     await load()
     await account.load()
-  }, 'Đã cập nhật tài khoản. Nếu đổi mật khẩu/email, người nhận cần đăng nhập lại.')
+  }, 'Đã cập nhật tài khoản. Nếu đổi tên đăng nhập/email/mật khẩu, người nhận cần đăng nhập lại.')
 }
 const controller = new AbortController()
 const base = '/family-administration/' + props.family
@@ -84,7 +87,9 @@ const permissions = [
   { title: 'Thành viên · cùng cập nhật', value: 'member' },
   { title: 'Chỉ xem', value: 'viewer' },
 ]
+const createContacts = ref(contactDraft())
 const draft = reactive({
+  username: '',
   name: '',
   email: '',
   password: '',
@@ -140,9 +145,9 @@ async function run(work: () => Promise<void>, success = '') {
     const status = axios.isAxiosError(e) ? e.response?.status : 0
     error.value =
       status === 409
-        ? 'Email đã có hoặc người này đã thuộc hộ. Dùng mã mời cho tài khoản có sẵn; không ghi đè quyền hiện tại.'
+        ? 'Tên đăng nhập/email đã có hoặc người này đã thuộc hộ. Dùng mã mời cho tài khoản có sẵn; không ghi đè quyền hiện tại.'
         : status === 422
-          ? 'Kiểm tra email, tên và mật khẩu xác nhận (12–72 ký tự).'
+          ? 'Kiểm tra tên đăng nhập/email không trùng, thông tin liên hệ và mật khẩu xác nhận (12–72 ký tự).'
           : status === 403 || status === 404
             ? 'Bạn chưa có quyền hoặc hộ chưa cho phép đại gia đình thêm thành viên. Hãy tải lại danh sách.'
             : status === 429
@@ -154,6 +159,7 @@ async function run(work: () => Promise<void>, success = '') {
 }
 function openCreate() {
   Object.assign(draft, {
+    username: '',
     name: '',
     email: '',
     password: '',
@@ -163,6 +169,7 @@ function openCreate() {
     household_role: 'member',
     new_household_name: '',
   })
+  createContacts.value = contactDraft()
   error.value = ''
   creating.value = true
 }
@@ -172,6 +179,7 @@ function create() {
       base + '/accounts',
       {
         ...draft,
+        ...createContacts.value,
         household_id:
           typeof draft.household_id === 'number' ? draft.household_id : null,
         new_household_name:
@@ -304,7 +312,7 @@ onMounted(() => run(load))
             >
             <div class="member-identity">
               <strong>{{ m.name }}</strong>
-              <div class="member-email">{{ m.email }}</div>
+              <div class="member-email">{{ m.username }}</div>
             </div>
             <span v-if="m.id === account.profile?.user.id" class="member-you"
               >Bạn</span
@@ -488,20 +496,42 @@ onMounted(() => run(load))
           <v-form id="family-create-account" @submit.prevent="create">
             <div class="family-form-grid">
               <v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
+                v-model.trim="draft.username"
+                label="Tên đăng nhập"
+                required
+                minlength="3"
+                maxlength="40"
+                pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}"
+                autocomplete="off"
+                hint="Không dấu, không cách; 3–40 ký tự."
+                persistent-hint
+              />
+              <v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model.trim="draft.name"
                 label="Họ tên"
                 required
                 maxlength="80"
                 autocomplete="off"
               /><v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model.trim="draft.email"
-                label="Email đăng nhập"
+                label="Email liên hệ (tùy chọn)"
                 type="email"
-                required
                 maxlength="255"
                 autocomplete="off"
               />
               <v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model="draft.password"
                 label="Mật khẩu ban đầu (12–72 ký tự)"
                 type="password"
@@ -510,6 +540,9 @@ onMounted(() => run(load))
                 maxlength="72"
                 autocomplete="new-password"
               /><v-text-field
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model="draft.password_confirmation"
                 label="Nhập lại mật khẩu ban đầu"
                 type="password"
@@ -519,22 +552,38 @@ onMounted(() => run(load))
                 autocomplete="new-password"
               />
               <v-select
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model="draft.family_role"
                 label="Quyền trong đại gia đình"
                 :items="permissions"
               /><v-select
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
                 v-model="draft.household_id"
                 label="Gán vào hộ"
                 :items="choices"
               />
             </div>
+            <details>
+              <summary>Liên hệ &amp; thông tin thêm (tùy chọn)</summary>
+              <ContactFields v-model="createContacts" :disabled="busy" />
+            </details>
             <v-select
+              variant="outlined"
+              density="compact"
+              hide-details="auto"
               v-if="typeof draft.household_id === 'number'"
               v-model="draft.household_role"
               label="Quyền trong hộ"
               :items="permissions"
             />
             <v-text-field
+              variant="outlined"
+              density="compact"
+              hide-details="auto"
               v-if="draft.household_id === 'new'"
               v-model.trim="draft.new_household_name"
               label="Tên hộ gia đình mới"
@@ -586,9 +635,15 @@ onMounted(() => run(load))
           <v-alert v-if="error" type="error" class="mb-4">{{ error }}</v-alert>
           <v-form id="family-assign-account" @submit.prevent="assign"
             ><v-select
+              variant="outlined"
+              density="compact"
+              hide-details="auto"
               v-model="assignment.household_id"
               label="Hộ đã cho phép thêm người"
               :items="available" /><v-select
+              variant="outlined"
+              density="compact"
+              hide-details="auto"
               v-model="assignment.role"
               label="Quyền trong hộ"
               :items="permissions"
@@ -610,6 +665,9 @@ onMounted(() => run(load))
   </section>
 </template>
 <style scoped>
+#family-create-account :deep(.v-input *) {
+  box-sizing: border-box;
+}
 .account-context {
   display: flex;
   flex-wrap: wrap;

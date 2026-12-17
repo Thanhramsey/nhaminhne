@@ -9,7 +9,7 @@ test('Đại gia đình · từ bình chọn đến đối chiếu tiền hai b�
       page.getByRole('button', { name, exact: true })
     async function enter(key: string) {
       await expect(button('Đăng nhập')).toBeEnabled()
-      await page.getByLabel('Email').fill(key + '@example.test')
+      await page.getByLabel('Tên đăng nhập').fill('demo_' + key)
       await page.getByLabel('Mật khẩu').fill(password(key))
       await button('Đăng nhập').click()
       await page.locator('.switcher summary').click()

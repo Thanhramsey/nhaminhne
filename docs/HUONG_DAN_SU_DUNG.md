@@ -2,7 +2,7 @@
 
 ## Bắt đầu trong 5 phút
 
-1. Mở đường link web do người quản lý gửi, đăng nhập bằng email và mật khẩu được cấp. Tài khoản mới phải đổi mật khẩu ban đầu.
+1. Mở đường link web do người quản lý gửi, đăng nhập bằng tên đăng nhập và mật khẩu được cấp. Tài khoản mới phải đổi mật khẩu ban đầu.
 2. Bấm tên không gian ở thanh trên để chọn **Cá nhân**, **Hộ gia đình** hoặc **Đại gia đình**.
 3. Vào **Lịch** → chọn ngày → **Thêm sự kiện**, nhập tên, ngày, cách lặp và nhắc → lưu.
 4. Mở **Tiện ích** hoặc menu trái để chọn công cụ cần dùng. Điện thoại dùng thanh điều hướng dưới.
@@ -25,7 +25,7 @@
 Chọn **Đại gia đình → Thành viên & tài khoản → Thêm tài khoản**; trên điện thoại mục này tên **Thành viên**.
 
 - Chủ đại gia đình có quyền admin và cấp thêm admin cho thành viên được chọn.
-- Nhập họ tên, email, mật khẩu ban đầu; chọn quyền và hộ muốn gán, hoặc tạo hộ mới.
+- Nhập họ tên, tên đăng nhập, email liên hệ tùy chọn, mật khẩu ban đầu; chọn quyền và hộ muốn gán, hoặc tạo hộ mới.
 - Hộ hiện có cần chủ hộ bật **Cho phép đại gia đình thêm người**. Người mới sẽ được truy cập dữ liệu dùng chung theo quyền đã chọn.
 - Tài khoản đã thuộc đại gia đình: bấm **Gán vào hộ**. Email đã có trên hệ thống thì không tạo lại/reset mật khẩu; dùng **Quyền thành viên & mã mời** do chủ không gian cấp.
 - Chia sẻ mật khẩu ban đầu riêng; app không tự gửi email. Người nhận đổi ngay lần đăng nhập đầu tiên.
@@ -93,3 +93,7 @@ Sau khi cập nhật bản mới, Back ở menu/Lịch quay về màn trước; 
 Quên mật khẩu: **⋯ → Đặt lại mật khẩu** → gõ đúng họ tên → nhập mật khẩu tạm hai lần và mật khẩu admin → xác nhận. Người nhận dùng mật khẩu tạm rồi phải đổi ngay; mọi phiên cũ bị hủy. Reset tác động tài khoản ở mọi không gian, chia sẻ mật khẩu tạm riêng, không gửi email tự động. Chủ đại gia đình quản lý thành viên; admin được ủy quyền không sửa chủ/admin khác. Bản thân dùng menu avatar góc phải, CCCD/chia sẻ do chính tài khoản quản lý.
 
 Trong **Thành viên & tài khoản → Quyền thành viên & mã mời**, chủ không gian đổi quyền tại ô chọn cạnh tên, bấm biểu tượng gỡ để bỏ thành viên (có xác nhận). Khung **Mời người thân** tạo mã theo email/quyền; chia sẻ riêng mã hiện một lần, hiệu lực48giờ. Cuối trang, **Tạo không gian** mở hộp thoại chọn loại và tên; **Nhận lời mời** cho phép nhập mã rồi bấm Tham gia.
+
+## Tài khoản đăng nhập và thông tin liên hệ
+Menu góc phải → Thông tin tài khoản: xem/đổi **Tên đăng nhập**, email có thể để trống. Có hai số điện thoại, Facebook/Zalo/TikTok/Instagram, quê quán, nơi ở, nghề nghiệp và giới thiệu ngắn; nhập khi muốn, không nhập mật khẩu mạng xã hội. Các thông tin này không tự hiện lên gia phả. Admin có quyền cũng sửa trong Sửa hồ sơ. Đổi tên đăng nhập/email cần mật khẩu xác nhận, các phiên khác kết thúc. CCCD đã bỏ khỏi giao diện.
+Tài khoản cũ giữ mật khẩu; tên đăng nhập tạo từ phần trước @ của email, khi ngắn/trùng có hậu tố. Xem tên chính xác trong hồ sơ hoặc thẻ thành viên do admin quản lý. Cập nhật PWA trước khi đăng nhập lại; không nhập email vào ô Tên đăng nhập. Mã mời vẫn gắn email người nhận, muốn dùng mã qua email cần khai báo email liên hệ trước. Chưa gửi thông báo hay đặt lại mật khẩu qua email.

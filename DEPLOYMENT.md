@@ -85,3 +85,6 @@ Giữ DB, .env và APP_KEY. Chạy php artisan migrate để thêm migration 202
 
 ## Admin sửa/reset tài khoản
 Không đổi schema hoặc seed lại DB. Cập nhật đồng bộ các controller/profile helpers/routes mới và frontend build; cần GD như upload avatar hiện tại. Giữ env/APP_KEY. API thêm Sanctum AuthenticateSession để kiểm phiên sau password reset; không xóa toàn bộ session người dùng để triển khai. Gói ZIP chuẩn bị trước trong .local chưa tự cập nhật ở lần sửa này, hosting chưa được upload lại. Luồng local/Quick Tunnel dùng source + dist mới.
+
+## Nâng cấp username/contact (000031)
+Giữ APP_KEY/env/private uploads, sao lưu riêng trước migration, cập nhật backend + chạy migrate rồi build/copy frontend cùng đợt; không seed/reset DB có dữ liệu. PWA cần xác nhận Cập nhật trước đăng nhập: bản cũ gửi email sẽ422. Migration không đổi mật khẩu hoặc trường hồ sơ cũ; username mới xem trong hồ sơ/thẻ admin. Email optional nhưng unique nếu có. Down bị chặn khi users còn dữ liệu: rollback phải có phương án dữ liệu riêng. Gói ZIP hosting trước lượt này không chứa nâng cấp mới. Xem docs/USER_IDENTITY.md.

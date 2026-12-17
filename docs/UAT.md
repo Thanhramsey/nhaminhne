@@ -136,3 +136,6 @@ Chưa chạy Playwright/thiết bị ở lần sửa này theo yêu cầu bỏ b
 
 ## Admin sửa/reset — chờ UAT giao diện
 Sau cập nhật cả BE/FE: owner sửa basic/avatar người thường, delegated admin bị chặn khi target owner/admin/self/khác family; viewer không ghi. Chọn DOB trước2000 trong dialog960px, VSelect giới tính và file picker mobile; đổi/xóa/giữ avatar, ảnh quá giới hạn bị chặn. Hai phiên sửa cùng target phải409 nếu snapshot cũ. Reset cần mật khẩu admin/tên đúng, hủy target sessions, đăng nhập tạm gặp bắt đổi mật khẩu; tự đổi sau reset không cho request dùng password cũ ghi đè. CCCD/consent không lộ hoặc đổi. Chưa chạy bộ BE/FE hoặc thiết bị ở lần sửa; đã có31smoke giả rollback và disk riêng.
+
+## Username và liên hệ
+Dữ liệu giả riêng: login username có/không email; username uppercase chuẩn hóa; email không đăng nhập; email null nhiều tài khoản, username/email trùng bị chặn; đổi username/email cần password và phiên cũ hết hiệu lực. Self/admin thêm/xóa liên hệ, revision cũ409, viewer/chéo family bị chặn; gia phả không lộ liên hệ. CCCD không UI/masked/API ghi. Kiểm mobile390/320, DateField/VSelect và dialog cuộn tới mật khẩu/Lưu. Mã mời email khớp và username khách mới; không thử/reset tài khoản thật chỉ để làm fixture.

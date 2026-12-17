@@ -14,7 +14,7 @@ test('Sổ gia đình • bảo hành, xe, khoản định kỳ và gia phả', 
       await page.getByRole('option', { name, exact: true }).click()
     }
     await page.goto('http://127.0.0.1:4173/')
-    await page.getByLabel('Email').fill('a@example.test')
+    await page.getByLabel('Tên đăng nhập').fill('demo_a')
     await page.getByLabel('Mật khẩu').fill(password('a'))
     await button('Đăng nhập').click()
     await page.locator('.switcher summary').click()

@@ -4,7 +4,8 @@ import axios from 'axios'
 import { api, useAccount } from './store'
 const props = defineProps<{ inviteOnly?: boolean }>()
 const account = useAccount()
-const email = ref(''),
+const username = ref(''),
+  email = ref(''),
   password = ref(''),
   confirm = ref(''),
   token = ref(''),
@@ -21,6 +22,7 @@ function submit() {
     async () => {
       await axios.get('/sanctum/csrf-cookie')
       const data = {
+        username: username.value,
         email: account.profile?.user.email || email.value,
         password: password.value,
         password_confirmation: confirm.value,
@@ -40,7 +42,10 @@ function submit() {
           password_confirmation: data.password_confirmation,
         })
       else
-        await api.post('/login', { email: data.email, password: data.password })
+        await api.post('/login', {
+          username: data.username,
+          password: data.password,
+        })
       password.value =
         confirm.value =
         token.value =
@@ -77,13 +82,36 @@ function submit() {
       @submit.prevent="submit"
     >
       <v-text-field
-        v-if="!account.profile"
+        v-if="!account.profile && invite"
         v-model.trim="email"
-        label="Email"
+        label="Email nhận lời mời"
         required
         type="email"
-        autocomplete="username"
+        autocomplete="email"
       />
+      <v-text-field
+        v-if="!account.profile"
+        v-model.trim="username"
+        label="Tên đăng nhập"
+        required
+        minlength="3"
+        maxlength="40"
+        pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}"
+        autocomplete="username"
+        autocapitalize="none"
+        :spellcheck="false"
+        hint="3–40 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang."
+        persistent-hint
+      />
+      <p
+        v-if="
+          props.inviteOnly && account.profile && !account.profile.user.email
+        "
+        class="invite-description"
+      >
+        Mã mời gắn với email người nhận. Hãy thêm email liên hệ vào hồ sơ trước
+        khi nhận lời mời qua email.
+      </p>
       <template v-if="invite">
         <v-text-field
           v-model.trim="token"

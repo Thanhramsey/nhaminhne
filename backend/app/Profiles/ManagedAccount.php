@@ -27,7 +27,7 @@ final class ManagedAccount
     public static function revision(User $u): string
     {
         // Opaque concurrency token; never expose hashes, avatar paths or private identifiers.
-        return hash_hmac('sha256', json_encode([$u->id, $u->name, $u->email, $u->birth_on, $u->gender, $u->nickname, $u->avatar_path, $u->password, $u->must_change_password], JSON_THROW_ON_ERROR), config('app.key'));
+        return hash_hmac('sha256', json_encode([$u->id, $u->only(AccountFields::FIELDS), $u->avatar_path, $u->password, $u->must_change_password], JSON_THROW_ON_ERROR), config('app.key'));
     }
 
     public static function checkRevision(User $u, string $revision): void

@@ -46,11 +46,11 @@ final class RehearsalFixtures
         return compact('child', 'hidden', 'contract', 'periods', 'vehicle') + ['avatar_path' => $user->avatar_path, 'avatar_sha256' => hash_file('sha256', $private.'/'.$user->avatar_path)];
     }
 
-    private static function login(Client $client, string $email, #[SensitiveParameter] string $password): void
+    private static function login(Client $client, string $username, #[SensitiveParameter] string $password): void
     {
         $client->get('/sanctum/csrf-cookie');
         $token = $client->getConfig('cookies')->getCookieByName('XSRF-TOKEN')?->getValue();
-        if (! $token || $client->post('/api/v1/login', ['headers' => ['X-XSRF-TOKEN' => urldecode($token)], 'json' => compact('email', 'password')])->getStatusCode() !== 200) {
+        if (! $token || $client->post('/api/v1/login', ['headers' => ['X-XSRF-TOKEN' => urldecode($token)], 'json' => compact('username', 'password')])->getStatusCode() !== 200) {
             throw new RuntimeException('fixture login');
         }
     }
@@ -64,9 +64,9 @@ final class RehearsalFixtures
 
     public static function verify(Client $a, Client $b, array $ids, #[SensitiveParameter] string $passwordB): array
     {
-        self::login($b, 'b@example.test', $passwordB);
+        self::login($b, 'demo_b', $passwordB);
         $profile = json_decode((string) $a->get('/api/v1/me')->getBody(), true);
-        if (($profile['user']['national_id_masked'] ?? null) !== '••••••••0001' || str_contains(json_encode($profile), '000000000001')) {
+        if (array_key_exists('national_id_masked', $profile['user']) || str_contains(json_encode($profile), '000000000001')) {
             throw new RuntimeException('restored encrypted profile');
         }
         $avatar = $a->get('/api/v1/me/avatar');

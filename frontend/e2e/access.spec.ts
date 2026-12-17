@@ -10,9 +10,7 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   if (!secret) throw Error('Cần E2E_PASSWORD_A và E2E_PASSWORD_B từ seed local')
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeEnabled()
-  await page
-    .getByLabel('Email')
-    .fill(mobile ? 'a@example.test' : 'b@example.test')
+  await page.getByLabel('Tên đăng nhập').fill(mobile ? 'demo_a' : 'demo_b')
   await page.getByLabel('Mật khẩu').fill(secret)
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   const profile = page.getByRole('button', { name: 'Menu tài khoản' })
@@ -46,7 +44,7 @@ test('Quyền chéo hộ, lịch âm, thêm sự kiện, hoàn thành và đăng
   if (!mobile) await page.getByLabel('Mở rộng menu').click()
   await profile.click()
   await page.getByText('Thông tin tài khoản', { exact: true }).click()
-  await expect(page.getByLabel('Email đăng nhập')).toHaveValue(
+  await expect(page.getByLabel('Email liên hệ (tùy chọn)')).toHaveValue(
     mobile ? 'a@example.test' : 'b@example.test',
   )
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click()

@@ -10,7 +10,7 @@ test('Sổ tạm • ghi nhanh, chuyển ví, ngân sách và xuất đúng kỳ
       page.getByRole('button', { name, exact: true })
     await page.goto('http://127.0.0.1:4173/')
     await expect(button('Đăng nhập')).toBeEnabled()
-    await page.getByLabel('Email').fill('a@example.test')
+    await page.getByLabel('Tên đăng nhập').fill('demo_a')
     await page.getByLabel('Mật khẩu').fill(secret)
     await button('Đăng nhập').click()
     await button('Sổ thu chi').click()

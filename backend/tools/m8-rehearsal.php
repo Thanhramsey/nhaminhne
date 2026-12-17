@@ -44,9 +44,9 @@ try {
     }
     Artisan::call('db:seed', ['--force' => true, '--no-interaction' => true]);
     $seed = Artisan::output();
-    preg_match('/a@example\\.test\\s+(\\S+)/', $seed, $match);
+    preg_match('/demo_a\\s+(\\S+)/', $seed, $match);
     $fakePassword = $match[1] ?? throw new RuntimeException('seed');
-    preg_match('/b@example\\.test\\s+(\\S+)/', $seed, $matchB);
+    preg_match('/demo_b\\s+(\\S+)/', $seed, $matchB);
     $fakePasswordB = $matchB[1] ?? throw new RuntimeException('seed B');
     unset($seed,$match,$matchB);
     auth()->guard('web')->setUser(User::findOrFail(1));
@@ -171,7 +171,7 @@ require getenv('E2E_PUBLIC_INDEX');
     if (! $token) {
         throw new RuntimeException('csrf cookie');
     }
-    $login = $client->post('/api/v1/login', ['headers' => ['X-XSRF-TOKEN' => urldecode($token)], 'json' => ['email' => 'a@example.test', 'password' => $fakePassword]]);
+    $login = $client->post('/api/v1/login', ['headers' => ['X-XSRF-TOKEN' => urldecode($token)], 'json' => ['username' => 'demo_a', 'password' => $fakePassword]]);
     if ($login->getStatusCode() >= 300) {
         throw new RuntimeException('restored login');
     }

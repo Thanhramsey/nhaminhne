@@ -9,8 +9,8 @@ test('Sổ tay • liên hệ riêng, chia sẻ và thu hồi', async ({ page },
     async function enter(key: string) {
       await expect(button('Đăng nhập')).toBeEnabled()
       await page
-        .getByLabel('Email', { exact: true })
-        .fill(key + '@example.test')
+        .getByLabel('Tên đăng nhập', { exact: true })
+        .fill('demo_' + key)
       await page.getByLabel('Mật khẩu', { exact: true }).fill(password(key))
       await button('Đăng nhập').click()
       await page.locator('.switcher summary').click()

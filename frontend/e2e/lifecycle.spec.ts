@@ -9,7 +9,7 @@ test('Hồ sơ tài chính • xuất, đóng, mở lại và xóa lịch sử b
       page.getByRole('button', { name, exact: true })
     page.on('dialog', (d) => d.accept())
     await page.goto('http://127.0.0.1:4173/')
-    await page.getByLabel('Email', { exact: true }).fill('a@example.test')
+    await page.getByLabel('Tên đăng nhập', { exact: true }).fill('demo_a')
     await page.getByLabel('Mật khẩu', { exact: true }).fill(password('a'))
     await button('Đăng nhập').click()
     await expect(button('Menu tài khoản')).toBeVisible()

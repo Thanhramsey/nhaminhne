@@ -83,16 +83,16 @@ class AccessTest extends TestCase
     public function test_auth_and_password(): void
     {
         $password = Str::random(24);
-        $email = 'a@example.test';
+        $username = 'demo_a';
         User::find(1)->update(compact('password'));
         $this->postJson('/api/v1/register')->assertNotFound();
-        $this->postJson('/api/v1/login', ['email' => $email, 'password' => Str::random()])->assertUnauthorized();
-        $this->postJson('/api/v1/login', compact('email', 'password'))->assertOk();
+        $this->postJson('/api/v1/login', ['username' => $username, 'password' => Str::random()])->assertUnauthorized();
+        $this->postJson('/api/v1/login', compact('username', 'password'))->assertOk();
         $next = Str::random(20);
         $this->putJson('/api/v1/me/password', ['current_password' => $password, 'password' => $next, 'password_confirmation' => $next])->assertNoContent();
         $this->postJson('/api/v1/logout')->assertNoContent();
         $this->assertGuest('web');
         auth()->forgetGuards();
-        $this->postJson('/api/v1/login', compact('email', 'password'))->assertUnauthorized();
+        $this->postJson('/api/v1/login', compact('username', 'password'))->assertUnauthorized();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Profiles\AccountFields;
 use App\Profiles\ProfileData;
 use App\Spaces\Space;
 use Illuminate\Http\Request;
@@ -16,9 +17,12 @@ class AccountController
 {
     public function login(Request $r)
     {
-        $credentials = $r->validate(['email' => 'required|email|max:255', 'password' => 'required|string|max:255']);
+        if (is_string($r->input('username'))) {
+            $r->merge(['username' => strtolower(trim($r->input('username')))]);
+        }
+        $credentials = $r->validate(['username' => ['required', 'string', 'regex:'.AccountFields::USERNAME_PATTERN], 'password' => 'required|string|max:255']);
         abort_if(Auth::guard('web')->check(), 409);
-        abort_unless(Auth::guard('web')->attempt($credentials), 401, 'Email hoặc mật khẩu chưa đúng.');
+        abort_unless(Auth::guard('web')->attempt($credentials), 401, 'Tên đăng nhập hoặc mật khẩu chưa đúng.');
         $r->session()->regenerate();
 
         return $this->me($r);
@@ -43,42 +47,25 @@ class AccountController
     public function profile(Request $request)
     {
         $user = $request->user();
-        abort_if(count($request->except(['name', 'email', 'current_password', 'birth_on', 'gender', 'nickname', 'national_id', 'clear_national_id'])) > 0, 422);
-        $data = $request->validate(['name' => 'required|string|max:80', 'email' => 'required|string|email|max:255', 'birth_on' => 'sometimes|nullable|date_format:Y-m-d|after_or_equal:1900-01-01|before_or_equal:'.now('Asia/Ho_Chi_Minh')->toDateString(), 'gender' => 'sometimes|nullable|in:male,female,other,unspecified', 'nickname' => 'sometimes|nullable|string|max:60']);
-        $identity = $request->validate(['national_id' => ['sometimes', 'nullable', 'string', 'regex:/\\A[0-9]{12}\\z/'], 'clear_national_id' => 'sometimes|boolean']);
-        $idChanged = ! empty($identity['national_id']) || ! empty($identity['clear_national_id']);
-        if ($idChanged) {
-            abort_if(! empty($identity['national_id']) && ! empty($identity['clear_national_id']), 422);
-            $request->validate(['current_password' => 'required|current_password:web']);
-        }
-        $data['email'] = strtolower($data['email']);
-        $changed = $data['email'] !== strtolower($user->email);
-        if ($changed) {
-            $request->validate(['current_password' => 'required|string|current_password:web']);
-            $request->merge(['email' => $data['email']]);
-            $request->validate(['email' => [Rule::unique('users', 'email')->ignore($user->id)]]);
-            $user->email_verified_at = null;
-        } else {
-            $data['email'] = $user->email;
-        }
-        $changed = DB::transaction(function () use ($user, $data, $identity, $idChanged, $request) {
+        abort_if(count($request->except([...AccountFields::FIELDS, 'current_password'])) > 0, 422);
+        $changed = DB::transaction(function () use ($user, $request) {
             $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $changed = strtolower($data['email']) !== strtolower($locked->email);
-            if ($changed || $idChanged) {
-                abort_unless(Hash::check((string) $request->input('current_password'), $locked->password), 422);
+            $data = AccountFields::validate($request, $locked->id);
+            $changed = (array_key_exists('email', $data) && $data['email'] !== $locked->email)
+                || (array_key_exists('username', $data) && $data['username'] !== $locked->username);
+            if ($changed) {
+                $request->validate(['current_password' => 'required|string|max:255']);
+                abort_unless(Hash::check($request->input('current_password'), $locked->password), 422);
             }
             $user->setRawAttributes($locked->getAttributes(), true);
-            if ($changed) {
+            foreach ($data as $field => $value) {
+                $user->$field = $value;
+            }
+            if (array_key_exists('email', $data) && $data['email'] !== $locked->email) {
                 $user->email_verified_at = null;
             }
-            $user->fill(array_intersect_key($data, array_flip(['name', 'email'])));
-            foreach (['birth_on', 'gender', 'nickname'] as $field) {
-                if (array_key_exists($field, $data)) {
-                    $user->$field = $data[$field];
-                }
-            }
-            if ($idChanged) {
-                $user->national_id = ! empty($identity['clear_national_id']) ? null : $identity['national_id'];
+            if ($changed) {
+                $user->remember_token = Str::random(60);
             }
             $user->save();
             if ($changed) {

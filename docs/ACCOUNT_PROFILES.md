@@ -1,12 +1,12 @@
 # Hồ sơ tài khoản và gia phả
 
-Menu tài khoản góc phải → Thông tin tài khoản. Tên/email giữ luồng hiện có; thêm ngày sinh tùy chọn, giới tính, biệt danh, avatar và CCCD riêng tư. Không tự điền thông tin chưa được cung cấp.
+Menu tài khoản góc phải → Thông tin tài khoản. Tên đăng nhập tách khỏi email liên hệ nullable; có ngày sinh tùy chọn, giới tính, biệt danh, avatar, điện thoại và mạng xã hội. Không tự điền thông tin chưa được cung cấp.
 
 ## Hồ sơ riêng
 
 Ngày sinh là DATE 1900 đến ngày hiện tại theo Việt Nam; DateField dùng Vuetify và chặn ngày tương lai. Giới tính có Nam/Nữ/Khác/Không muốn tiết lộ, có thể để trống. Biệt danh tối đa 60 ký tự.
 
-CCCD là chuỗi đúng 12 chữ số, giữ số 0 đầu. Chỉ kiểm tra định dạng, không xác minh danh tính; không dùng để đăng nhập, tìm người hoặc ghép gia phả. Thay/xóa CCCD cần mật khẩu hiện tại. Để ô số mới trống giữ dữ liệu đã lưu. API chỉ trả 4 số cuối có che, không có endpoint đọc lại đầy đủ; muốn sửa nhập số mới. Cột được mã hóa bằng Laravel encrypted cast theo APP_KEY, giữ ẩn trong model serialization; không đưa vào danh sách thành viên, DTO gia phả hay log. Không bao giờ chia sẻ CCCD cho đại gia đình.
+CCCD đã ngừng thu thập: không có ô nhập hoặc masked trong /me; API từ chối ghi/xóa. Cột mã hóa legacy vẫn giữ hidden, không tự xóa/giải mã khi trả hồ sơ. Xem [hợp đồng tên đăng nhập và liên hệ](USER_IDENTITY.md).
 
 Avatar JPEG/PNG/WebP tối đa 2 MB, kích thước nguồn tối đa 2048×2048. GD giải mã rồi tạo JPEG mới cạnh lớn tối đa 512, loại metadata; không nhận SVG hoặc URL ngoài. Lưu file UUID trong storage/app/private, không storage:link ra public. Thay/xóa dọn file cũ; lỗi lưu DB dọn file mới. Header no-store, nosniff; tên/path gốc không trả cho client. Cần GD có JPEG, fileinfo và quyền ghi disk local. Ảnh nguồn lớn hơn giới hạn cần thu nhỏ trước chọn. Chưa có cắt ảnh thủ công.
 
@@ -33,4 +33,7 @@ Tài khoản/quyền hiện có giữ nguyên. Liên kết dữ liệu gia đìn
 Nguồn kỹ thuật: [Laravel encryption](https://laravel.com/php/docs/13.x/encryption), [Laravel file validation](https://laravel.com/php/docs/13.x/validation#validating-files). Chưa nghiệm thu hosting hoặc điện thoại vật lý; chưa có chia sẻ CCCD, xác minh giấy tờ, crop ảnh hoặc hồ sơ đồng phụ huynh.
 
 ## Quyền quản trị hồ sơ được bổ sung
-Theo yêu cầu mới, admin family có thể sửa name/email/birth/gender/nickname/avatar của tài khoản được phép quản lý và reset mật khẩu qua màn riêng. Owner/delegated admin có phân cấp; không sửa owner hoặc self tại màn admin. CCCD và consent chia sẻ vẫn self-only; gia phả không tự công khai theo thao tác admin. AvatarFile dùng chung giới hạn/re-encode của self upload. Revision HMAC bảo vệ admin khỏi ghi đè snapshot cũ; không cần schema mới. Xem FAMILY_ACCOUNTS.md, đặc biệt giới hạn quyền reset toàn tài khoản và cảnh báo mật khẩu tạm.
+Theo yêu cầu mới, admin family có thể sửa name/email/birth/gender/nickname/avatar của tài khoản được phép quản lý và reset mật khẩu qua màn riêng. Owner/delegated admin có phân cấp; không sửa owner hoặc self tại màn admin. CCCD ngừng thu thập, consent chia sẻ vẫn self-only; gia phả không tự công khai theo thao tác admin. AvatarFile dùng chung giới hạn/re-encode của self upload. Revision HMAC bảo vệ admin khỏi ghi đè snapshot cũ; không cần schema mới. Xem FAMILY_ACCOUNTS.md, đặc biệt giới hạn quyền reset toàn tài khoản và cảnh báo mật khẩu tạm.
+
+## Liên hệ mới
+Hai số điện thoại, Facebook/Zalo/TikTok/Instagram, quê quán, nơi ở, nghề nghiệp và giới thiệu ngắn đều tùy chọn. Dùng ContactFields chung self/admin/create, outlined compact40px, grid2cột desktop/1cột mobile. Chỉ self/admin có can_manage được thấy; không tự chia sẻ gia phả. Chi tiết username/email/migration/quyền tại USER_IDENTITY.md.

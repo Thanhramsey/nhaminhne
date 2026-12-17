@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Profiles\AccountFields;
 use App\Profiles\AvatarFile;
 use App\Profiles\ManagedAccount;
 use App\Spaces\Space;
@@ -11,7 +12,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 final class FamilyMemberAccountController
 {
@@ -24,7 +24,7 @@ final class FamilyMemberAccountController
 
     public function profile(Request $r, int $family, int $user)
     {
-        abort_if(count($r->except(['name', 'email', 'birth_on', 'gender', 'nickname', 'revision', 'current_password', 'avatar', 'clear_avatar'])) > 0, 422);
+        abort_if(count($r->except([...AccountFields::FIELDS, 'revision', 'current_password', 'avatar', 'clear_avatar'])) > 0, 422);
         $new = null;
         try {
             // Pre-authorize before reading/storing an uploaded file; repeat under lock when writing.
@@ -32,7 +32,8 @@ final class FamilyMemberAccountController
                 ManagedAccount::lock($family, $user);
                 $this->confirmAdmin($r);
             });
-            $data = $r->validate(['name' => 'required|string|max:80', 'email' => 'required|email|max:255', 'birth_on' => 'present|nullable|date_format:Y-m-d|after_or_equal:1900-01-01|before_or_equal:'.now('Asia/Ho_Chi_Minh')->toDateString(), 'gender' => 'present|nullable|in:male,female,other,unspecified', 'nickname' => 'present|nullable|string|max:60', 'revision' => 'required|string|size:64', 'clear_avatar' => 'sometimes|boolean']);
+            $data = $r->validate(['revision' => 'required|string|size:64', 'clear_avatar' => 'sometimes|boolean']);
+            AccountFields::validate($r, $user);
             abort_if($r->hasFile('avatar') && $r->boolean('clear_avatar'), 422);
             if ($r->hasFile('avatar')) {
                 $new = AvatarFile::store($r);
@@ -41,21 +42,21 @@ final class FamilyMemberAccountController
                 $target = ManagedAccount::lock($family, $user);
                 $this->confirmAdmin($r);
                 ManagedAccount::checkRevision($target, $data['revision']);
-                $email = mb_strtolower($data['email']);
-                $r->merge(['email' => $email]);
-                $r->validate(['email' => [Rule::unique('users', 'email')->ignore($user)]]);
-                $changed = $target->email !== $email;
+                $profile = AccountFields::validate($r, $user);
+                $changed = (array_key_exists('email', $profile) && $target->email !== $profile['email'])
+                    || (array_key_exists('username', $profile) && $target->username !== $profile['username']);
+                $emailChanged = array_key_exists('email', $profile) && $target->email !== $profile['email'];
                 $old = ($new || $r->boolean('clear_avatar')) ? $target->avatar_path : null;
-                $target->name = $data['name'];
-                $target->email = $email;
-                foreach (['birth_on', 'gender', 'nickname'] as $field) {
-                    $target->$field = $data[$field];
+                foreach ($profile as $field => $value) {
+                    $target->$field = $value;
                 }
                 if ($new || $r->boolean('clear_avatar')) {
                     $target->avatar_path = $new;
                 }
                 if ($changed) {
-                    $target->email_verified_at = null;
+                    if ($emailChanged) {
+                        $target->email_verified_at = null;
+                    }
                     $target->remember_token = Str::random(60);
                 }
                 $target->save();

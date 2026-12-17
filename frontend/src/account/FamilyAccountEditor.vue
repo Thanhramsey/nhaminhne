@@ -11,13 +11,16 @@ import {
 } from 'vuetify/components'
 import axios from 'axios'
 import DateField from '../calendar/DateField.vue'
+import ContactFields from './ContactFields.vue'
+import { contactDraft, type ContactDetails } from './contactFields'
 import { today } from '../calendar/dates'
 import { api } from './store'
 
-export type ManagedMember = {
+export type ManagedMember = Partial<ContactDetails> & {
   id: number
   name: string
-  email: string
+  username: string
+  email: string | null
   birth_on?: string | null
   gender?: string | null
   nickname?: string | null
@@ -31,8 +34,10 @@ const props = defineProps<{
   mode: 'profile' | 'password'
 }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
+const contacts = ref(contactDraft(props.member))
+const username = ref(props.member.username)
 const name = ref(props.member.name),
-  email = ref(props.member.email),
+  email = ref(props.member.email || ''),
   birth = ref(props.member.birth_on || '')
 const gender = ref(props.member.gender || null),
   nickname = ref(props.member.nickname || '')
@@ -106,7 +111,10 @@ async function save() {
     } else {
       const body = new FormData()
       body.append('name', name.value.trim())
+      body.append('username', username.value.trim())
       body.append('email', email.value.trim())
+      for (const [field, value] of Object.entries(contacts.value))
+        body.append(field, value || '')
       body.append('birth_on', knownBirth.value ? birth.value : '')
       body.append('gender', gender.value || '')
       body.append('nickname', nickname.value.trim())
@@ -126,7 +134,7 @@ async function save() {
       status === 409
         ? 'Tài khoản đã thay đổi. Đóng hộp này, tải lại danh sách rồi sửa tiếp.'
         : status === 422
-          ? 'Kiểm tra mật khẩu admin, email chưa trùng, thông tin hồ sơ, tên xác nhận và mật khẩu mới (12–72 ký tự).'
+          ? 'Kiểm tra mật khẩu admin, tên đăng nhập/email chưa trùng, thông tin hồ sơ, tên xác nhận và mật khẩu mới (12–72 ký tự).'
           : status === 403 || status === 404
             ? 'Bạn không còn quyền quản lý tài khoản này. Hãy đóng hộp và tải lại.'
             : status === 401 || status === 419
@@ -158,11 +166,29 @@ async function save() {
       }}</v-card-title>
       <v-card-text>
         <p class="mb-4">
-          <strong>{{ member.name }}</strong> · {{ member.email }}
+          <strong>{{ member.name }}</strong> · {{ member.username }}
         </p>
         <v-alert v-if="error" type="error" class="mb-4">{{ error }}</v-alert>
         <form id="family-manage-account" @submit.prevent="save">
           <template v-if="mode === 'profile'">
+            <div class="managed-grid">
+              <v-text-field
+                v-model.trim="username"
+                label="Tên đăng nhập"
+                required
+                minlength="3"
+                maxlength="40"
+                pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}"
+                autocomplete="off"
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
+              />
+              <p class="text-body-2">
+                Dùng tên đăng nhập để vào ứng dụng. Email có thể để trống, dành
+                cho liên hệ; chưa gửi thông báo qua email.
+              </p>
+            </div>
             <div class="managed-grid">
               <v-text-field
                 variant="outlined"
@@ -177,9 +203,8 @@ async function save() {
                 density="compact"
                 hide-details="auto"
                 v-model.trim="email"
-                label="Email đăng nhập"
+                label="Email liên hệ (tùy chọn)"
                 type="email"
-                required
                 maxlength="255"
               />
             </div>
@@ -240,10 +265,11 @@ async function save() {
                 >
               </div>
             </div>
+            <ContactFields v-model="contacts" :disabled="busy" />
             <v-alert type="info" variant="tonal" class="mb-4"
-              >Đổi email sẽ đăng xuất các phiên cũ của người này. CCCD và lựa
-              chọn chia sẻ hồ sơ do chính tài khoản quản lý; thao tác này không
-              đổi quyền hộ/đại gia đình.</v-alert
+              >Đổi tên đăng nhập hoặc email sẽ đăng xuất các phiên cũ của người
+              này. Lựa chọn chia sẻ hồ sơ do chính tài khoản quản lý; thao tác
+              này không đổi quyền hộ/đại gia đình.</v-alert
             >
           </template>
           <template v-else>

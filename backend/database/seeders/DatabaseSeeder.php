@@ -18,9 +18,9 @@ class DatabaseSeeder extends Seeder
             $users = [];
             foreach (['a', 'b', 'c'] as $key) {
                 $password = Str::random(24);
-                $users[] = User::create(['name' => 'Bạn '.strtoupper($key), 'email' => $key.'@example.test', 'password' => $password]);
+                $users[] = User::create(['name' => 'Bạn '.strtoupper($key), 'username' => 'demo_'.$key, 'email' => $key.'@example.test', 'password' => $password]);
                 if (app()->isLocal()) {
-                    $this->command?->line($key.'@example.test  '.$password);
+                    $this->command?->line('demo_'.$key.'  '.$password);
                 }
             }
             foreach (['Nhà Mây', 'Nhà Nắng', 'Nhà Lá', 'Đại gia đình Mùa Xuân'] as $i => $name) {
