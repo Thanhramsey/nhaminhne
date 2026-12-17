@@ -273,3 +273,46 @@ const cards = computed(() =>
   }
 }
 </style>
+
+<style>
+@media (max-width: 599px) {
+  .utility-intro {
+    margin-bottom: 16px;
+  }
+  .utility-intro h2 {
+    font-size: 20px;
+  }
+  .utility-intro p {
+    font-size: 13px;
+  }
+  .utility-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .utility-card {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 12px 6px;
+    min-height: 108px;
+    gap: 8px;
+    text-align: center;
+    box-sizing: border-box;
+  }
+  .utility-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 23px;
+  }
+  .utility-card-content strong {
+    font-size: 11px;
+    line-height: 1.45;
+    font-weight: 600;
+  }
+  .utility-card-content > span,
+  .utility-arrow {
+    display: none;
+  }
+}
+</style>

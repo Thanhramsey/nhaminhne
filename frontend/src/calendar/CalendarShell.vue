@@ -22,6 +22,15 @@ import {
   mdiAccountGroupOutline,
   mdiHomeOutline,
   mdiCheck,
+  mdiBabyFaceOutline,
+  mdiCreditCardOutline,
+  mdiPiggyBankOutline,
+  mdiCalculatorVariantOutline,
+  mdiNotebookOutline,
+  mdiBagSuitcaseOutline,
+  mdiSilverwareForkKnife,
+  mdiMagnify,
+  mdiTimerSand,
 } from '@mdi/js'
 import { useAccount, scopes, roles } from '../account/store'
 import { useInbox } from '../reminders/inbox'
@@ -120,11 +129,105 @@ const titles: Record<string, string> = {
   profile: 'Hồ sơ cá nhân',
   password: 'Bảo mật tài khoản',
 }
-const shortcuts = [
-  ['day', 'Xem ngày', mdiCalendarSearch],
-  ['zodiac', 'Xem tử vi', mdiStarFourPointsOutline],
-  ['tools', 'Đổi ngày âm dương', mdiSwapHorizontal],
-]
+const quickActions = computed(() =>
+  [
+    {
+      key: 'registry',
+      title: active.value.type === 'family_group' ? 'Gia phả' : 'Sổ gia đình',
+      icon: mdiHomeHeart,
+      show: true,
+    },
+    {
+      key: 'finance',
+      title: 'Thu chi',
+      icon: mdiWalletOutline,
+      show: active.value.type !== 'family_group',
+    },
+    {
+      key: 'installments',
+      title: 'Trả góp',
+      icon: mdiCreditCardOutline,
+      show: active.value.type !== 'family_group',
+    },
+    {
+      key: 'children',
+      title: 'Bé nhà mình',
+      icon: mdiBabyFaceOutline,
+      show: active.value.type !== 'family_group',
+    },
+    {
+      key: 'savings',
+      title: 'Tiết kiệm',
+      icon: mdiPiggyBankOutline,
+      show: active.value.type !== 'family_group',
+    },
+    {
+      key: 'debts',
+      title: 'Sổ nợ riêng',
+      icon: mdiNotebookOutline,
+      show: active.value.type === 'personal',
+    },
+    {
+      key: 'activities',
+      title: 'Lên kèo',
+      icon: mdiCalendarMultipleCheck,
+      show: active.value.type === 'family_group',
+    },
+    {
+      key: 'kitchen',
+      title: 'Căn bếp',
+      icon: mdiSilverwareForkKnife,
+      show: active.value.type === 'household',
+    },
+    {
+      key: 'contacts',
+      title: 'Sổ tay',
+      icon: mdiNotebookOutline,
+      show: active.value.type === 'household',
+    },
+    {
+      key: 'trips',
+      title: 'Chuyến đi',
+      icon: mdiBagSuitcaseOutline,
+      show: active.value.type === 'household',
+    },
+    {
+      key: 'items',
+      title: 'Tìm đồ',
+      icon: mdiMagnify,
+      show: active.value.type === 'household',
+    },
+    {
+      key: 'countdowns',
+      title: 'Đếm ngược',
+      icon: mdiTimerSand,
+      show: active.value.type === 'household',
+    },
+    { key: 'day', title: 'Xem ngày', icon: mdiCalendarSearch, show: true },
+    {
+      key: 'zodiac',
+      title: 'Xem tử vi',
+      icon: mdiStarFourPointsOutline,
+      show: true,
+    },
+    {
+      key: 'tools',
+      title: 'Đổi âm dương',
+      icon: mdiSwapHorizontal,
+      show: true,
+    },
+    {
+      key: 'calculator',
+      title: 'Tính toán',
+      icon: mdiCalculatorVariantOutline,
+      show: true,
+    },
+  ].filter((action) => action.show),
+)
+function openQuick(key: string) {
+  if (key === 'day' || key === 'zodiac' || key === 'tools') shortcut(key)
+  else go(key)
+}
 function shortcut(key: string) {
   if (key === 'tools') {
     go('tools')
@@ -509,51 +612,20 @@ function go(key: string) {
             <MiniCalendar :now="now" @pick="pick" />
             <section class="shortcuts">
               <h2>Truy cập nhanh</h2>
-              <button v-if="active.type === 'household'" @click="go('trips')">
-                🧳 Checklist chuyến đi<v-icon :icon="mdiChevronRight" />
-              </button>
-              <button
-                v-if="active.type === 'household'"
-                @click="go('contacts')"
-              >
-                📒 Sổ tay gia đình<v-icon :icon="mdiChevronRight" />
-              </button>
-              <button v-if="active.type === 'household'" @click="go('items')">
-                🔎 Đồ này cất đâu<v-icon :icon="mdiChevronRight" />
-              </button>
-              <button v-if="active.type === 'household'" @click="go('kitchen')">
-                🍲 Căn bếp nhà mình<v-icon :icon="mdiChevronRight" />
-              </button>
-              <button @click="go('registry')">
-                {{
-                  active.type === 'family_group'
-                    ? '🌳 Gia phả'
-                    : '🏡 Sổ gia đình'
-                }}<v-icon :icon="mdiChevronRight" />
-              </button>
-              <button
-                v-if="active.type === 'family_group'"
-                @click="go('activities')"
-              >
-                <v-icon :icon="mdiCalendarMultipleCheck" />Lên kèo &amp; chia
-                tiền<v-icon :icon="mdiChevronRight" />
-              </button>
-              <button
-                v-if="active.type !== 'family_group'"
-                @click="go('finance')"
-              >
-                <v-icon :icon="mdiWalletOutline" />Sổ thu chi<v-icon
-                  :icon="mdiChevronRight"
-                />
-              </button>
-              <button
-                v-for="[key, name, icon] in shortcuts"
-                :key="key"
-                @click="shortcut(key)"
-              >
-                <v-icon :icon="icon" />{{ name
-                }}<v-icon :icon="mdiChevronRight" />
-              </button>
+              <div class="shortcut-grid">
+                <button
+                  v-for="action in quickActions"
+                  :key="action.key"
+                  :aria-label="action.title"
+                  @click="openQuick(action.key)"
+                >
+                  <span class="shortcut-symbol"
+                    ><v-icon :icon="action.icon"
+                  /></span>
+                  <span class="shortcut-label">{{ action.title }}</span>
+                  <v-icon :icon="mdiChevronRight" class="shortcut-arrow" />
+                </button>
+              </div>
             </section>
           </div>
         </div>

@@ -836,3 +836,111 @@
   color: #9ccaff;
   background: #9ccaff14;
 }
+
+/* Compact home shortcuts: keep touch targets while fitting more tools. */
+.shortcut-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.shortcuts .shortcut-symbol .v-icon {
+  margin: 0;
+  font-size: 23px;
+}
+.shortcuts .shortcut-label {
+  min-width: 0;
+}
+.shortcuts .shortcut-arrow {
+  margin-left: auto;
+}
+@media (max-width: 959px) {
+  .home-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .home-main,
+  .home-aside {
+    display: contents;
+  }
+  .home-grid section {
+    margin-bottom: 0;
+  }
+  .home-grid .sunrise {
+    order: 0;
+    padding: 18px;
+  }
+  .home-grid .shortcuts {
+    order: 1;
+    padding: 16px;
+  }
+  .home-grid .agenda-panels {
+    display: grid;
+    grid-template-columns: 1fr;
+    order: 2;
+    gap: 14px;
+  }
+  .home-grid .mini-month {
+    order: 3;
+  }
+  .sunrise h2 {
+    font-size: 25px;
+    margin: 6px 0;
+  }
+  .sunrise .actions {
+    margin-top: 12px;
+  }
+  .shortcuts h2 {
+    font-size: 16px;
+    margin-bottom: 14px;
+  }
+  .shortcut-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 8px;
+  }
+  .shortcuts .shortcut-grid button {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    text-align: center;
+    min-width: 0;
+    min-height: 76px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .shortcut-symbol {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--soft);
+  }
+  .shortcuts .shortcut-grid .shortcut-arrow {
+    display: none;
+  }
+  .shortcut-label {
+    overflow-wrap: normal;
+  }
+  .agenda-panels section {
+    padding: 16px;
+  }
+  .agenda-panels h2 {
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  .agenda-panels section > p {
+    padding: 12px 0 0;
+    font-size: 13px;
+    margin: 0;
+  }
+}
+@media (max-width: 359px) {
+  .shortcut-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

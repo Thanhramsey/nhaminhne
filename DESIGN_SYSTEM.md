@@ -121,3 +121,6 @@ Thẻ border nhẹ8px, avatar48px với hai chữ tên (bỏ biệt danh trong n
 Danh sách quyền dùng hàng gọn: avatar chữ, tên, VSelect role rộng128–152px và icon gỡ có nhãn truy cập. Desktop chia danh sách/mời người thân, mobile một cột. Trường outlined density compact, vùng .v-input bên trong màn quản lý dùng border-box để chiều cao40px không cộng thêm padding; nút vẫn44px. Chữ phụ dùng --muted theo theme. Tạo không gian mở VDialog640px (lề12px, cuộn), nhận mã mời là ô nhập và nút cạnh nhau; không kéo nút kín trang.
 
 Popup sửa tài khoản: Họ tên/email/biệt danh/giới tính cùng outlined, density compact, hide-details auto; grid gap16px, margin-bottom16px. Input bên trong form dùng border-box để VSelect không cao lệch so với text field; ảnh/mật khẩu cùng cách trình bày.
+
+## Trang chủ/tiện ích trên mobile
+<=959px Truy cập nhanh là lưới4cột icon42px + nhãn11px, mục tiêu bấm>=76px, <360px về3cột. Đặt sau thẻ hôm nay, trước agenda/lịch nhỏ; agenda rỗng giảm padding, không min-height dư. Phím tắt lọc theo scope hiện tại, không tải API module chỉ để hiển thị; điều hướng dùng go/shortcut chung. UtilityHub <=599px lưới3cột, icon40px/nhãn11px, bỏ mô tả dài và mũi tên; accessible name giữ tên tiện ích. Giữ mobile bottom nav5đích và khoảng an toàn dưới.
