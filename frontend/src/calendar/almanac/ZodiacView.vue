@@ -52,6 +52,19 @@ const relation = computed(() =>
     ? null
     : compareBranch(branch.value, viewing.value.branch),
 )
+const annualReading = computed(() => {
+  if (!animal.value || !viewing.value || !relation.value) return ''
+  const targetBranch = symbols[viewing.value.branch][0]
+  if (relation.value === 'Cùng địa chi')
+    return `Tuổi ${animal.value[0]} và năm ${target} cùng chi ${targetBranch}. Cùng địa chi trở lại sau 12 năm; cùng đủ Can Chi trở lại sau 60 năm. Đây là mô tả chu kỳ lịch, không dự báo năm tốt hay xấu.`
+  if (relation.value === 'Lục hợp')
+    return `Theo bảng quan hệ địa chi, ${animal.value[0]} và ${targetBranch} thuộc cặp lục hợp. Đây là tên một quy ước dân gian giữa hai chi, không khẳng định điều gì sẽ xảy ra trong năm.`
+  if (relation.value === 'Lục xung')
+    return `Theo bảng quan hệ địa chi, ${animal.value[0]} và ${targetBranch} ở vị trí lục xung. Đây là tên gọi biểu tượng giữa hai chi, không dự báo xung đột hay kết quả cá nhân.`
+  if (relation.value === 'Cùng nhóm tam hợp')
+    return `${animal.value[0]} và ${targetBranch} nằm trong cùng nhóm tam hợp theo bảng địa chi. Đây là cách nhóm trong quy ước dân gian, không phải dự báo may rủi.`
+  return `Bảng tra cứu không xếp ${animal.value[0]} và ${targetBranch} vào các nhóm cùng chi, lục hợp, lục xung hoặc tam hợp đã chọn. Điều này không đánh giá con người hay kết quả của năm.`
+})
 const nominalAge = computed(() =>
   mode.value === 'year' &&
   origin.value &&
@@ -240,7 +253,31 @@ const nominalAge = computed(() =>
           </li>
         </ol>
         <p v-if="!years.length">Lần kế tiếp nằm ngoài phạm vi năm 2099.</p>
-        <h3>Luận giải năm {{ target }}</h3>
+        <h3>Thông tin năm {{ target }} theo dữ liệu tra cứu</h3>
+        <article class="annual-reading-panel">
+          <h4>Đối chiếu tuổi {{ animal[0] }} với năm {{ target }}</h4>
+          <div class="annual-reading-facts">
+            <div>
+              <small>Can Chi năm</small>
+              <strong>{{ viewing.canChi }}</strong>
+            </div>
+            <div>
+              <small>Nạp âm của năm</small>
+              <strong>{{ viewing.napAm }}</strong>
+            </div>
+            <div>
+              <small>Quan hệ địa chi</small>
+              <strong>{{ relation }}</strong>
+            </div>
+          </div>
+          <p>{{ annualReading }}</p>
+          <small
+            >Nạp âm ở đây là của năm xem, không suy ra mệnh cá nhân chỉ từ con
+            giáp. Nội dung này mô tả lịch và quy ước dân gian, không phải dự
+            đoán.</small
+          >
+        </article>
+        <h3>Luận giải từ nguồn bên ngoài</h3>
         <article v-if="annual" class="annual-source-card">
           <span class="annual-source-icon" aria-hidden="true">📖</span>
           <div>
@@ -262,10 +299,9 @@ const nominalAge = computed(() =>
           </div>
         </article>
         <p class="note">
-          Chưa có dữ liệu có nguồn phù hợp cho
-          {{ topics.join(', ').toLowerCase() }} để phát hành ngay trong ứng
-          dụng. Chưa cung cấp dự báo ngày/tháng/năm, sao hạn hoặc lá số Tử Vi
-          Đẩu Số.
+          Chưa có bộ luận giải dự báo theo {{ topics.join(', ').toLowerCase() }}
+          có nguồn và quyền sử dụng để phát hành trong ứng dụng. Chưa cung cấp
+          dự báo ngày/tháng/năm, sao hạn hoặc lá số Tử Vi Đẩu Số.
         </p>
         <p v-if="annual" class="note">
           Bài nguồn là quan niệm giải trí, không phải kết quả được xác thực cho
@@ -320,6 +356,36 @@ const nominalAge = computed(() =>
   </div>
 </template>
 <style>
+.annual-reading-panel {
+  padding: 18px;
+  margin: 16px 0;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.annual-reading-panel h4 {
+  margin: 0 0 12px;
+}
+.annual-reading-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.annual-reading-facts > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+}
+.annual-reading-facts small,
+.annual-reading-panel > small {
+  color: var(--muted);
+}
+.annual-reading-panel > p {
+  margin: 14px 0 8px;
+}
 .annual-source-card {
   display: flex;
   gap: 16px;

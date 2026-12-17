@@ -668,6 +668,17 @@ onMounted(() => run(load))
 #family-create-account :deep(.v-input *) {
   box-sizing: border-box;
 }
+#family-create-account {
+  display: grid;
+  gap: 16px;
+}
+#family-create-account details {
+  display: grid;
+  gap: 12px;
+}
+#family-create-account details summary {
+  cursor: pointer;
+}
 .account-context {
   display: flex;
   flex-wrap: wrap;
@@ -870,7 +881,7 @@ onMounted(() => run(load))
 .family-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 16px;
+  gap: 14px 16px;
 }
 .member-identity {
   min-width: 0;

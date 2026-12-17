@@ -15,5 +15,10 @@ Dùng Tiện ích để đổi hai chiều. Chọn Mở ngày âm, sau đó Thê
 - Một mốc nhắc cho mỗi lần, tắt hoặc trước 0–30 ngày. Trang chủ tải lịch khi mở, quay về hoặc đổi ngày tại Việt Nam. Hiện sự kiện từ hôm nay tới 30 ngày sau, nhắc đến hạn và việc chưa xong có ngày diễn ra trong 7 ngày qua. Để mai hoãn tới ngày kế theo giờ Việt Nam, tối đa 30 ngày sau sự kiện. Hoàn thành và mở lại theo từng người và từng lần. Sửa ngày, chu kỳ hay cấu hình nhắc đặt lại trạng thái cả chuỗi sau xác nhận. Xóa áp dụng cho cả chuỗi.
 - Tính theo cửa sổ hữu hạn khi đọc, không cần Cron. Chưa có giờ hẹn cụ thể hoặc sửa ngoại lệ từng lần. Xem [M3](../DEPLOYMENT.md) để vận hành hộp thông báo và PWA.
 
+## Tờ lịch và nhắc ngày sóc vọng
+Xem ngày mở mặc định dạng tờ lịch, gồm ngày dương lớn, thứ, ngày/tháng âm, Can Chi, tiết khí, ngày hoàng/hắc đạo và giờ hoàng đạo. Nút “Xem giao diện cũ” chuyển sang bố cục tra cứu trước đây; “Xem tờ lịch” quay lại. Không đổi cách tính lịch.
+
+Nhắc mùng 1 và rằm bật mặc định, trước 3 ngày. Mỗi tài khoản có thể tắt hoặc chọn từ đúng ngày đến trước 30 ngày. Ngày sóc vọng được tính bằng bảng âm lịch cục bộ, gồm cả tháng nhuận. Cấu hình lưu trong localStorage theo ID tài khoản trên thiết bị, không gửi API và không đồng bộ thiết bị khác. Khi đến cửa sổ nhắc, Trang chủ hiển thị lời nhắc mua đồ thắp hương; phải mở ứng dụng để thấy nhắc. Không tạo sự kiện lịch, không gửi Push hay chạy Cron.
+
 ## Chi tiết kiến thức lịch
 Mục “Tháng âm và ngày lễ sắp tới” trong chi tiết ngày mở thêm CalendarFacts; mặc định gọn để không đẩy sự kiện xuống. Xem ngày hiển thị nội dung này đầy đủ. Giữ khoảng 2000–2099 và UTC+7, không đổi recurrence, nhắc việc hoặc API. Xem ALMANAC.md bản nội dung 2.0.

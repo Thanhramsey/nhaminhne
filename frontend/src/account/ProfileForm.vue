@@ -177,10 +177,7 @@ function saveShares() {
             >Xóa avatar</v-btn
           >
         </div>
-        <p class="note">
-          JPEG, PNG hoặc WebP · tối đa 2 MB và 2048 × 2048 px. Ảnh được thu gọn,
-          loại metadata và lưu riêng trên máy chủ.
-        </p>
+       
       </div>
       <input
         ref="avatarInput"
@@ -207,10 +204,10 @@ function saveShares() {
             maxlength="40"
             pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}"
             autocomplete="username"
-            hint="Dùng để đăng nhập, không phải email."
             persistent-hint
           />
           <v-text-field
+            class="profile-display-name"
             variant="outlined"
             density="compact"
             hide-details="auto"
@@ -397,11 +394,21 @@ function saveShares() {
 .profile-form-grid > .v-input {
   min-width: 0;
 }
-.profile-form-grid :deep(.v-textarea .v-field__input) {
+.profile-form-grid .v-textarea .v-field__input {
   align-items: flex-start;
 }
-.profile-form-grid :deep(.v-text-field:not(.v-textarea) .v-field) {
+.profile-form-grid .v-text-field:not(.v-textarea) .v-field {
   min-height: 40px;
+}
+.profile-form-grid .profile-display-name .v-field {
+  height: 40px;
+  min-height: 40px;
+}
+.profile-form-grid .profile-display-name .v-field__input {
+  height: 40px;
+  min-height: 40px;
+  align-items: center;
+  padding-block: 0;
 }
 
 .profile-form-grid {

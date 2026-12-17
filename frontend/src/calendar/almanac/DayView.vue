@@ -5,12 +5,28 @@ import { termNotes } from './knowledge'
 import { computed, ref, watch } from 'vue'
 import type { MonthBasis } from 'vietnamese-lunar'
 import { api, useAccount } from '../../account/store'
-import { lunarLabel, viDate, weekday, today } from '../dates'
+import { lunar, lunarLabel, viDate, weekday, today } from '../dates'
 import { readDay, hourRange, matches } from './calculate'
 import { purposes } from './culture'
+import { nextLunarObservance, useLunarReminder } from '../lunarObservances'
 const date = defineModel<string>('date', { required: true })
 const emit = defineEmits<{ pick: [date: string] }>()
 const account = useAccount()
+const sheetMode = ref(true)
+const reminder = useLunarReminder(account.profile!.user.id)
+const nextObservance = computed(() => nextLunarObservance(today()))
+const reminderDue = computed(() => reminder.due(today()))
+const reminderDays = Array.from({ length: 31 }, (_, value) => ({
+  value,
+  title: value === 0 ? 'Đúng ngày' : `Trước ${value} ngày`,
+}))
+function setReminderEnabled(value: unknown) {
+  if (typeof value === 'boolean') reminder.update({ enabled: value })
+}
+function setReminderDays(value: unknown) {
+  const daysBefore = Number(value)
+  if (Number.isInteger(daysBefore)) reminder.update({ daysBefore })
+}
 
 const basis = ref<MonthBasis>(account.profile!.user.calendar_basis)
 const info = computed(() => readDay(date.value, basis.value))
@@ -47,14 +63,66 @@ function choose(d: string) {
 }
 </script>
 <template>
-  <div class="panels almanac">
-    <section class="editor">
-      <div class="toolbar">
-        <h2>☀️ Xem ngày</h2>
+  <div class="almanac-view almanac">
+    <div class="toolbar almanac-view-toolbar">
+      <h2>☀️ Xem ngày</h2>
+      <div class="actions">
         <v-btn variant="tonal" @click="choose(today())">Hôm nay</v-btn>
+        <v-btn variant="text" @click="sheetMode = !sheetMode">
+          {{ sheetMode ? 'Xem giao diện cũ' : 'Xem tờ lịch' }}
+        </v-btn>
       </div>
-      <DateField v-model="date" label="Ngày cần xem" />
-      <template v-if="info">
+    </div>
+    <DateField v-model="date" label="Ngày cần xem" />
+    <template v-if="info && sheetMode">
+      <article class="calendar-sheet" aria-label="Tờ lịch âm dương">
+        <header class="calendar-sheet-header">
+          THÁNG {{ Number(date.slice(5, 7)) }} NĂM {{ date.slice(0, 4) }}
+        </header>
+        <div class="calendar-sheet-main">
+          <strong class="calendar-sheet-solar-day">{{ Number(date.slice(8)) }}</strong>
+          <h3>{{ weekday(date) }}</h3>
+          <p class="calendar-sheet-solar-date">{{ viDate(date) }}</p>
+        </div>
+        <div class="calendar-sheet-lunar">
+          <div class="calendar-sheet-lunar-day">
+            <small>NGÀY ÂM LỊCH</small>
+            <strong>{{ lunar(date).date }}</strong>
+            <span>Tháng {{ lunar(date).month }}{{ lunar(date).isLeap ? ' nhuận' : '' }}</span>
+          </div>
+          <div class="calendar-sheet-lunar-facts">
+            <p>Ngày {{ info.canChi.day.text }}</p>
+            <p>Tháng {{ info.canChi.month.text }}</p>
+            <p>Năm {{ info.canChi.year.text }}</p>
+            <p>Tiết {{ info.solarTerm.current.name }}</p>
+          </div>
+        </div>
+        <div class="calendar-sheet-star">
+          <strong>
+            {{ info.dayStar.category === 'hoang-dao' ? 'NGÀY HOÀNG ĐẠO' : info.dayStar.category === 'hac-dao' ? 'NGÀY HẮC ĐẠO' : 'TRA CỨU NGÀY' }}
+          </strong>
+          <span>{{ info.dayStar.star }} · {{ info.canChi.day.text }}</span>
+        </div>
+        <section class="calendar-sheet-hours">
+          <h4>GIỜ HOÀNG ĐẠO</h4>
+          <div>
+            <span v-for="hour in info.hours.filter((item) => item.category === 'hoang-dao')" :key="hour.chi">
+              <strong>{{ hour.chi }}</strong> {{ hourRange(hour) }}
+            </span>
+          </div>
+        </section>
+        <footer>
+          Thông tin lịch theo vietnamese-lunar · UTC+7. Quan niệm ngày giờ mang tính tham khảo, không dự báo kết quả.
+        </footer>
+      </article>
+      <div class="actions">
+        <v-btn variant="tonal" @click="emit('pick', date)">Mở trong lịch</v-btn>
+      </div>
+    </template>
+    <p v-else-if="!info" role="alert">Chọn ngày hợp lệ từ năm 2000 đến 2099.</p>
+    <div v-else class="panels almanac legacy-day-view">
+      <section class="editor">
+        <template v-if="info">
         <div class="reading">
           <p>{{ weekday(date) }} · {{ viDate(date) }}</p>
           <h2>🌙 {{ lunarLabel(date) }} âm lịch</h2>
@@ -112,10 +180,8 @@ function choose(d: string) {
           >Mở trong lịch</v-btn
         >
       </template>
-      <p v-else role="alert">Chọn ngày hợp lệ từ năm 2000 đến 2099.</p>
-      <CalendarFacts v-if="info" :date="date" @pick="choose" />
-    </section>
-    <section class="editor">
+      </section>
+      <section class="editor">
       <h2>Tìm ngày theo mục đích</h2>
       <p class="note">
         Mỗi mục đích gợi ý một khung giờ tiện sắp xếp. Bạn có thể đổi bộ lọc.
@@ -234,6 +300,33 @@ function choose(d: string) {
           >
         </p>
       </details>
+      </section>
+    </div>
+    <section class="lunar-reminder-settings">
+      <div>
+        <h3>Nhắc mua đồ thắp hương</h3>
+        <p v-if="nextObservance">
+          Kỳ gần nhất: {{ nextObservance.label }} · {{ viDate(nextObservance.date) }}.
+          <span v-if="reminderDue">Đang trong thời gian nhắc.</span>
+        </p>
+        <p class="note">Lời nhắc hiện trong ứng dụng khi bạn mở Trang chủ; thiết lập này lưu trên thiết bị và không đồng bộ sang máy khác.</p>
+      </div>
+      <v-switch
+        :model-value="reminder.config.value.enabled"
+        label="Bật nhắc rằm và mùng 1"
+        color="primary"
+        hide-details
+        @update:model-value="setReminderEnabled"
+      />
+      <v-select
+        :model-value="reminder.config.value.daysBefore"
+        label="Nhắc trước"
+        :items="reminderDays"
+        :disabled="!reminder.config.value.enabled"
+        hide-details
+        @update:model-value="setReminderDays"
+      />
     </section>
+    <CalendarFacts v-if="info" :date="date" @pick="choose" />
   </div>
 </template>

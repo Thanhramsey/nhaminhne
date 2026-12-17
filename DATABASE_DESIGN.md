@@ -195,7 +195,7 @@ Migration 000025 chỉ đổi installment_payments.paid_on thành nullable; NULL
 
 ## Hồ sơ tài khoản (000026)
 users thêm birth_on DATE, gender VARCHAR16, nickname VARCHAR60, national_id TEXT mã hóa (không index/tìm kiếm), avatar_path private. profile_family_shares có PK(user_id,family_group_id), FK users/family_groups, show_birth/show_gender/show_nickname/show_avatar mặc định false, timestamps; không có cờ chia sẻ CCCD. Mỗi lần đọc phải join membership hiện tại, không coi FK family_groups là đã có quyền.
-tool_records thêm linked_user_id FK users nullable on delete set null, unique(family_group_id,linked_user_id); API chỉ cho module people, đúng thành viên family và owner, không ảnh hưởng assets/vehicles/bills. Cặp share/link chỉ làm lộ DTO whitelist được đồng ý, không sao chép dữ liệu profile vào details. Không tự nối hồ sơ Bé nhà mình.
+tool_records thêm linked_user_id FK users nullable on delete set null, unique(family_group_id,linked_user_id); API chỉ cho module people, đúng thành viên family và owner, không ảnh hưởng assets/vehicles/bills. Cặp share/link chỉ làm lộ DTO whitelist được đồng ý, không sao chép dữ liệu profile vào details. Hồ sơ Bé nhà mình không tự nối; liên kết tài khoản cho hồ sơ bé chỉ theo quy tắc riêng migration 000032 bên dưới.
 
 ```mermaid
 erDiagram
@@ -220,6 +220,18 @@ erDiagram
 ```
 
 Người tạo quản lý, member/viewer khác chỉ đọc theo membership hiện tại đúng hộ share, không kế thừa đại gia đình. Nhật ký luôn qua profile đã cấp quyền; khóa user/profile/version/membership khi ghi. Không chép nội dung vào audit.
+
+## Đại gia đình và tài khoản liên kết của hồ sơ bé · migration 000032
+`child_family_group_shares` khóa `child_id`, lưu owner_user_id/family_group_id; FK ghép đến child_profiles(id,owner_user_id) và family_group_members(user_id,family_group_id), cascade khi hồ sơ hoặc membership tác giả bị gỡ. Một hồ sơ có thể đồng thời chia sẻ một hộ và một đại gia đình; mọi thành viên đúng group được xem, không có editor hoặc quyền ghi. Mỗi request group xác minh membership hiện tại, lọc đúng `family_group_id`; API và UI chặn mutation ở context này. Không lộ metadata hộ khi xem share group và ngược lại.
+
+`child_profiles.linked_user_id` nullable, unique và FK users(id) on delete set null. Tác giả chỉ được gắn user đang là owner/member trong ít nhất một household/family group mà tác giả cũng là owner/member; không nhận owner từ client và không gắn một tài khoản vào nhiều hồ sơ. Tài khoản được link là người đọc trực tiếp của hồ sơ và mọi nhật ký bất kể space hiện hành, không có quyền sửa/xóa; un-link thu hồi quyền ngay. Avatar lấy từ users.avatar_path, chỉ qua ChildController avatar endpoint có auth/no-store; owner và tài khoản link thấy, family reader chỉ thấy khi linked account bật `show_avatar` cho đúng family và membership còn hiệu lực, household reader không đọc avatar. Không public URL/file. Không backfill hồ sơ cũ.
+
+```mermaid
+erDiagram
+ child_profiles ||--o| child_family_group_shares : shares
+ family_group_members ||--o{ child_family_group_shares : author_membership
+ users o|--o{ child_profiles : linked_reader
+```
 
 ## Quyền cùng ghi nhật ký bé · migration 000028
 child_editors(child_id,user_id,household_id,timestamps), PK child/user; FK child/hộ → share child/hộ (unique mới), FK user/hộ → household_members(user_id,household_id), cả hai cascade delete. Người tạo giữ chủ sở hữu; grants chỉ tăng quyền ghi child_records, không quyền quản lý profile. Quyền luôn bị chặn bởi role viewer hiện tại. Grant rời hộ/thu hồi share không sống lại khi tham gia lại. child_audits thêm actor_user_id FK nullable; owner_user_id tiếp tục chủ hồ sơ. Version profile dùng chung để serialize cả hai phụ huynh.

@@ -187,40 +187,55 @@ show('plans')
     <v-alert v-if="error" type="error" role="alert">{{ error }}</v-alert>
     <p role="status" v-if="busy">Đang cập nhật…</p>
     <section v-if="creating">
-      <form @submit.prevent="create">
+      <form class="activity-create-form" @submit.prevent="create">
         <h2>
           {{ tab === 'plans' ? 'Tạo kèo' : 'Tạo nhóm chi' }} · {{ active.name }}
         </h2>
-        <v-text-field
-          v-model.trim="title"
-          :label="tab === 'plans' ? 'Tên kèo' : 'Tên nhóm chi'"
-          maxlength="100"
-          required
-          hide-details
-        />
         <template v-if="tab === 'expense-groups'">
-          <v-select
-            label="Liên kết với kèo"
-            v-model="planId"
-            :items="index.plans"
-            item-value="id"
-            clearable
-            no-data-text="Chưa có kèo"
+          <div class="expense-group-fields">
+            <div class="expense-group-primary">
+              <v-text-field
+                v-model.trim="title"
+                label="Tên nhóm chi"
+                maxlength="100"
+                required
+                hide-details
+              />
+              <v-select
+                label="Liên kết với kèo"
+                v-model="planId"
+                :items="index.plans"
+                item-value="id"
+                clearable
+                no-data-text="Chưa có kèo"
+              />
+            </div>
+            <div class="expense-group-participants">
+              <v-select
+                label="Người hoặc hộ tham gia"
+                :model-value="participants"
+                @update:model-value="pickMembers"
+                :items="options"
+                multiple
+                chips
+                closable-chips
+              />
+              <p>
+                Chọn ít nhất hai người, gồm cả bạn. Mỗi tài khoản chỉ đại diện một
+                phần, cá nhân hoặc hộ đã đăng ký. Danh sách cố định sau khi tạo.
+                Chỉ người được chọn còn trong đại gia đình mới xem được khoản chi.
+              </p>
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <v-text-field
+            v-model.trim="title"
+            label="Tên kèo"
+            maxlength="100"
+            required
+            hide-details
           />
-          <v-select
-            label="Người hoặc hộ tham gia"
-            :model-value="participants"
-            @update:model-value="pickMembers"
-            :items="options"
-            multiple
-            chips
-            closable-chips
-          />
-          <p>
-            Chọn ít nhất hai người, gồm cả bạn. Mỗi tài khoản chỉ đại diện một
-            phần, cá nhân hoặc hộ đã đăng ký. Danh sách cố định sau khi tạo. Chỉ
-            người được chọn còn trong đại gia đình mới xem được khoản chi.
-          </p>
         </template>
         <div class="actions">
           <v-btn
@@ -328,12 +343,35 @@ section.activity-row {
 .activity-row > .v-input {
   min-width: min(100%, 210px);
 }
-.activities form {
+.activities form:not(.activity-create-form) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   margin-top: 14px;
   max-width: 740px;
+}
+.activities .activity-create-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+.activities .activity-create-form h2,
+.activities .activity-create-form > .actions {
+  grid-column: 1 / -1;
+}
+.activities .expense-group-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 24px;
+}
+.activities .expense-group-primary,
+.activities .expense-group-participants {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
 }
 .activities form .mb-3,
 .activities form h2 {
@@ -384,6 +422,12 @@ section.activity-row {
   }
   .activities .calendar-tabs button {
     font-size: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .activities .expense-group-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
   }
 }
 </style>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import axios from 'axios'
+import { mdiEye, mdiEyeOff } from '@mdi/js'
 import { api, useAccount } from './store'
 const props = defineProps<{ inviteOnly?: boolean }>()
 const account = useAccount()
@@ -11,10 +12,14 @@ const username = ref(''),
   token = ref(''),
   name = ref(''),
   invite = ref(!!props.inviteOnly),
-  current = ref('')
+  current = ref(''),
+  showCurrent = ref(false),
+  showPassword = ref(false),
+  showConfirm = ref(false)
 function toggleInvite() {
   invite.value = !invite.value
   password.value = confirm.value = current.value = token.value = ''
+  showCurrent.value = showPassword.value = showConfirm.value = false
 }
 function submit() {
   const logged = !!account.profile
@@ -52,6 +57,7 @@ function submit() {
         current.value =
         name.value =
           ''
+      showCurrent.value = showPassword.value = showConfirm.value = false
       invite.value = !!props.inviteOnly
       await account.load()
     },
@@ -100,7 +106,6 @@ function submit() {
         autocomplete="username"
         autocapitalize="none"
         :spellcheck="false"
-        hint="3–40 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang."
         persistent-hint
       />
       <p
@@ -134,15 +139,26 @@ function submit() {
         v-if="account.profile && !invite"
         v-model="current"
         required
-        type="password"
+        :type="showCurrent ? 'text' : 'password'"
         label="Mật khẩu hiện tại"
         autocomplete="current-password"
-      />
+        ><template #append-inner>
+          <v-btn
+            icon
+            size="small"
+            variant="text"
+            type="button"
+            :aria-label="showCurrent ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'"
+            @click="showCurrent = !showCurrent"
+            ><v-icon :icon="showCurrent ? mdiEyeOff : mdiEye" />
+          </v-btn>
+        </template></v-text-field
+      >
       <template v-if="!account.profile || !invite">
         <v-text-field
           v-model="password"
           required
-          type="password"
+          :type="showPassword ? 'text' : 'password'"
           :label="
             invite || account.profile
               ? 'Mật khẩu mới (12–72 ký tự)'
@@ -151,15 +167,39 @@ function submit() {
           :autocomplete="
             invite || account.profile ? 'new-password' : 'current-password'
           "
-        />
+          ><template #append-inner>
+            <v-btn
+              icon
+              size="small"
+              variant="text"
+              type="button"
+              :aria-label="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+              @click="showPassword = !showPassword"
+              ><v-icon :icon="showPassword ? mdiEyeOff : mdiEye" />
+            </v-btn>
+          </template></v-text-field
+        >
         <v-text-field
           v-if="invite || account.profile"
           v-model="confirm"
           required
-          type="password"
+          :type="showConfirm ? 'text' : 'password'"
           label="Nhập lại mật khẩu mới"
           autocomplete="new-password"
-        />
+          ><template #append-inner>
+            <v-btn
+              icon
+              size="small"
+              variant="text"
+              type="button"
+              :aria-label="
+                showConfirm ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'
+              "
+              @click="showConfirm = !showConfirm"
+              ><v-icon :icon="showConfirm ? mdiEyeOff : mdiEye" />
+            </v-btn>
+          </template></v-text-field
+        >
       </template>
       <v-btn
         :block="!props.inviteOnly"

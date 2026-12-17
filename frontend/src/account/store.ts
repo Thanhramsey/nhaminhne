@@ -45,6 +45,50 @@ type Details = {
   members: { user_id: number; name: string; role: Role }[]
   invitations: { id: number; email: string; role: Role }[]
 }
+type ValidationResponse = { errors?: Record<string, string | string[]> }
+
+function validationMessage(error: unknown): string | undefined {
+  if (!axios.isAxiosError<ValidationResponse>(error)) return
+  const errors = error.response?.data?.errors
+  if (!errors || typeof errors !== 'object') return
+
+  for (const [field, raw] of Object.entries(errors)) {
+    const messages = Array.isArray(raw) ? raw : [raw]
+    for (const message of messages) {
+      if (typeof message !== 'string') continue
+      if (
+        (field === 'password' || field === 'password_confirmation') &&
+        /confirmation does not match/i.test(message)
+      )
+        return 'Mật khẩu mới và phần xác nhận không khớp.'
+      if (field === 'current_password' && /required/i.test(message))
+        return 'Vui lòng nhập mật khẩu hiện tại.'
+      if (
+        field === 'current_password' &&
+        /(incorrect|invalid|wrong)/i.test(message)
+      )
+        return 'Mật khẩu hiện tại không đúng.'
+      if (field === 'password' && /required/i.test(message))
+        return 'Vui lòng nhập mật khẩu mới.'
+      const minLength = message.match(/at least (\d+) characters/i)
+      if (field === 'password' && minLength)
+        return `Mật khẩu mới cần có ít nhất ${minLength[1]} ký tự.`
+      const maxLength = message.match(/greater than (\d+)/i)
+      if (field === 'password' && maxLength)
+        return `Mật khẩu mới không được dài quá ${maxLength[1]} ký tự.`
+      if (
+        field === 'password' &&
+        /and current password must be different/i.test(message)
+      )
+        return 'Mật khẩu mới phải khác mật khẩu hiện tại.'
+      if (field === 'password_confirmation' && /required/i.test(message))
+        return 'Vui lòng nhập lại mật khẩu mới.'
+      if (field === 'password_confirmation')
+        return 'Vui lòng nhập lại mật khẩu mới.'
+    }
+  }
+}
+
 export const useAccount = defineStore('account', {
   state: () => ({
     profile: null as Profile | null,
@@ -103,7 +147,8 @@ export const useAccount = defineStore('account', {
             : status === 419
               ? 'Phiên đã hết hạn. Vui lòng thử lại.'
               : status === 422
-                ? 'Kiểm tra thông tin, mật khẩu hiện tại và phần xác nhận.'
+                ? validationMessage(e) ??
+                  'Kiểm tra thông tin, mật khẩu hiện tại và phần xác nhận.'
                 : status === 409
                   ? 'Thông tin đã thay đổi hoặc tài khoản đã tồn tại. Hãy tải lại và kiểm tra.'
                   : status === 404

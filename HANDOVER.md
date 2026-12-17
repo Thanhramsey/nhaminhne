@@ -1,12 +1,14 @@
 # Bàn giao Nhà Mình Nè!
 
-Cập nhật 17/12/2026. Đối chiếu source tại commit `b202efb` và working tree hiện tại. Tài liệu này là điểm vào cho session mới; lịch sử bằng chứng chi tiết nằm trong IMPLEMENTATION_STATUS.md. **Đã triển khai đến M8a local; M8 tổng thể chưa nghiệm thu.** Không hiểu “đến M8” là đã chạy production hay hoàn tất kiểm thử thiết bị/hosting.
+Cập nhật 17/12/2026. Đối chiếu source tại HEAD `88ffdc1` và working tree hiện tại. Tài liệu này là điểm vào cho session mới; lịch sử bằng chứng chi tiết nằm trong IMPLEMENTATION_STATUS.md. **Đã triển khai đến M8a local; M8 tổng thể chưa nghiệm thu.** Không hiểu “đến M8” là đã chạy production hay hoàn tất kiểm thử thiết bị/hosting.
 
 ## 1. Bắt đầu session mới
 
+Sửa mới nhất lỗi thêm bé: migration000032 đã áp dụng riêng vào DB local nhaminh_local, kiểm metadata đủ cột/link và bảng share. Nguyên nhân trước đó source mới chạy trên schema cũ khiến GET/POST lỗi. ChildController đã sửa nhóm quyền query và đọc share theo scope; ChildrenView khóa nút Thêm trước tải thành công. Không seed/reset/đọc hồ sơ thật; không chạy test/lint. PHP syntax đạt; chưa UAT tạo bé hoặc chéo tenant/thiết bị. Các dòng lịch sử ghi chưa migration000032 bên dưới là trạng thái trước lần sửa này.
+
 1. Đọc AGENTS.md, toàn bộ PROJECT_PLAN.md, bản tổng kết hiện hành ở đầu IMPLEMENTATION_STATUS.md và HANDOVER.md.
 2. Đọc DESIGN_SYSTEM.md, DATABASE_DESIGN.md, docs/ARCHITECTURE.md, docs/API.md, docs/SECURITY.md; khi sửa module đọc tài liệu chuyên biệt tương ứng.
-3. Chạy git status/diff trước khi sửa. Working tree lúc bàn giao còn `frontend/src/account/ProfileForm.vue` chưa commit: sửa selector style không scoped và chiều cao Tên hiển thị40px; đồng thời có thay đổi bỏ mô tả avatar/hint username và một dòng whitespace. Giữ toàn bộ diff, không reset hoặc tự gộp vào task khác. Ai tạo từng phần không được xác minh. Bản build gần nhất đã bao gồm working tree này; clone từ HEAD sẽ chưa có nó.
+3. Chạy git status/diff trước khi sửa. Working tree gồm diff có từ trước ở `frontend/src/account/ProfileForm.vue` và phần bỏ hint tên đăng nhập trong `frontend/src/account/AccountForm.vue`, cùng các cập nhật bố cục chia tiền, đổi mật khẩu và icon lịch tại `frontend/src/activities/ActivitiesView.vue`, `frontend/e2e/activities.spec.ts`, `frontend/src/account/AccountForm.vue`, `frontend/src/account/store.ts`, `frontend/src/calendar/CalendarShell.vue`, `frontend/src/calendar/calendar.css` và `DESIGN_SYSTEM.md`. Lượt mới thêm thay đổi chưa kiểm thử cho Bé nhà mình và migration 000032; xem mục mới đầu IMPLEMENTATION_STATUS. Giữ các diff, không reset hoặc gộp tùy tiện. Các thay đổi mới nhất chưa được kiểm tra theo yêu cầu người dùng.
 4. Chỉ nhận việc tiếp theo khi rõ phạm vi; không tự mở milestone mới, refactor hoặc bật gửi thật. Bàn giao này không cấp quyền triển khai hosting/production.
 5. Tuyệt đối không seed/reset/restore đè DB local. Không đọc/in credential trong .local hoặc .env. Không dùng dữ liệu gia đình hiện có làm fixture.
 
@@ -42,7 +44,7 @@ Cập nhật 17/12/2026. Đối chiếu source tại commit `b202efb` và workin
 | M7g | Tiện ích full-width, đổi âm dương, đếm ngược ngày theo server | Đã nghiệm thu local lịch sử |
 | M7h | Quỹ tiết kiệm, góp/rút ghi chép độc lập với ví | Đã nghiệm thu local lịch sử |
 | M7i | Sổ nợ riêng, khoản trả/hủy, còn lại | Đã nghiệm thu local lịch sử |
-| M7j | Hồ sơ bé/nhật ký; chia sẻ hộ và chọn người cùng ghi | Đã nghiệm thu local sau bổ sung editor |
+| M7j | Hồ sơ bé/nhật ký; share hộ, đại gia đình chỉ xem, liên kết tài khoản bé | Mở rộng UI/API/schema ở working tree; chưa kiểm thử/diễn tập migration |
 | M8a | HTTP hardening, readiness, CLI backup AES256/restore sandbox, đo báo cáo dữ liệu lớn, PWA update | Local đã diễn tập; M8 tổng thể còn mở |
 | Bổ sung | Trả góp hợp đồng/lịch kỳ, đã/đang trả, ghi đóng nhiều kỳ, ngày thực đóng/undated, export/đóng/purge | Đã có kiểm local lịch sử |
 | Bổ sung | Profile/avatar/consent gia phả, admin tạo/gán/sửa/reset tài khoản; username và liên hệ | Có source; không áp kết quả hồi quy cũ cho các đợt mới |
@@ -52,6 +54,9 @@ Không triển khai Three.js, chat, bảng tin, album, AI bên ngoài trả phí
 ## 4. Bằng chứng kiểm thử và phần dở
 
 - Mốc M8a15/12: biên bản ghi PHPUnit69/69 (1160assertions), Vitest16/16, Playwright42/42, lint/typecheck/build/Pint; đó là snapshot khi đó, không phải kết quả chạy lại hiện nay.
+- Bố cục tạo nhóm chi M5: lint/typecheck/build và E2E hai tài khoản giả mobile360/desktop1366 đạt; `ActivitiesTest` hiện 2/6 do 4 lỗi auth 401/JSON expectation, chưa xử lý trong task UI. Không thay đổi nghiệp vụ hoặc API.
+- Đổi mật khẩu: API validation `errors.password` confirmation mismatch được hiển thị bằng tiếng Việt; có nút hiện/ẩn cho từng ô mật khẩu trong AccountForm. Chưa chạy test/lint/build theo yêu cầu người dùng; cần review và kiểm tra UI thủ công.
+- Lịch tháng: icon theo tiêu đề sự kiện (sinh nhật, giỗ, kỷ niệm/cưới, sự kiện chung), tối đa hai biểu tượng mỗi ngày và số đếm phần còn lại; có chú giải và nhãn truy cập kèm tên sự kiện. Chưa chạy test/lint/build theo yêu cầu người dùng.
 - Mốc sau editor bé/xe16/12: docs/NEXT_TASKS và trạng thái ghi91backend,52/52E2E đạt. Restore cuối ghi69bảng/100.000giao dịch giả/8nhóm kiểm tra đạt. Nội dung mới sau000029 chưa được bao phủ bởi diễn tập ấy.
 - Admin tạo/gán tài khoản000030: có syntax/lint/typecheck/build và smoke transaction giả rollback theo lịch sử; không chạy full BE/FE suites theo yêu cầu người dùng.
 - Admin sửa/reset: biên bản ghi31kiểm tra giả rollback, bao gồm phiên/revision/avatar/quyền. Username/contact000031: biên bản ghi29điểm smoke SQLite memory/storage riêng; đã cập nhật nguồn test, chưa chạy PHPUnit/Vitest/E2E suites tương ứng. File AccountIdentityTest.php tồn tại không có nghĩa đã chạy.
@@ -162,3 +167,31 @@ npm.cmd run e2e
 - docs/CALENDAR.md, ALMANAC.md, RECEIPTS.md: nguồn lịch/nội dung/license/OCR.
 - DEPLOYMENT.md, docs/HUONG_DAN_HOSTING_MIEN_PHI.md, BACKUP_RESTORE.md, M8_LOCAL_REPORT.md, UAT.md: triển khai/kiểm chứng.
 - docs/HUONG_DAN_SU_DUNG.md: sử dụng; .local chỉ lưu private artifact theo quyền hiện có, không đọc/in mật khẩu hay đưa lên Git.
+
+## Tử vi: hiển thị dữ liệu tra cứu năm · 17/12/2026
+- ZodiacView hiện có thẻ Can Chi, nạp âm năm xem và quan hệ địa chi với tuổi đang tra; đây là thông tin lịch/quy ước dân gian, không phải dự báo. Liên kết VietNamNet 2026 vẫn là nguồn ngoài, không sao chép nội dung.
+- Không chạy kiểm thử/lint/build theo yêu cầu người dùng. Người dùng cần tự kiểm tra các lựa chọn con giáp/năm sinh và màn hình trên thiết bị của họ.
+- Chưa có dữ liệu luận giải bốn lĩnh vực được cấp quyền để phát hành trong ứng dụng. Tham khảo docs/ALMANAC.md và mục tương ứng mới nhất trong IMPLEMENTATION_STATUS.md.
+
+## Xem ngày: tờ lịch và nhắc sóc vọng · 17/12/2026
+- Xem ngày mặc định hiện tờ lịch theo ảnh tham khảo; nút “Xem giao diện cũ”/“Xem tờ lịch” chuyển đổi bố cục. Dữ liệu lịch không đổi thuật toán.
+- Nhắc mùng 1/rằm bật sẵn trước 3 ngày; có thể tắt hoặc chỉnh 0–30 ngày. Setting lưu riêng theo tài khoản trong localStorage của thiết bị. Trong khoảng nhắc, Trang chủ hiện nhắc mua đồ thắp hương. Chỉ hiện khi app mở; không gửi Push/Cron, không tạo sự kiện.
+- File: `frontend/src/calendar/almanac/DayView.vue`, `frontend/src/calendar/lunarObservances.ts`, `frontend/src/calendar/almanac/almanac.css`, `frontend/src/calendar/CalendarShell.vue`, docs/CALENDAR.md, docs/ALMANAC.md, DESIGN_SYSTEM.md, IMPLEMENTATION_STATUS.md.
+- Không chạy test hoặc lint theo yêu cầu người dùng. Sau phản hồi chưa thấy trên app, chạy `npm.cmd run build`: thành công 9,51 giây; chunk chính 558,77KB có cảnh báo >500KB. Chưa kiểm thử tương tác, tháng nhuận hay thiết bị; cần tải lại app/PWA và người dùng review/test thủ công. Không phát production.
+
+## Đổi không gian: trạng thái loading · 17/12/2026
+- CalendarShell bật lớp phủ loading mang tên không gian khi đang đổi và nạp `/me`/quyền; bỏ qua thao tác chọn lại không gian đang hoạt động. Bản VOverlay đầu hiển thị sai vị trí/màu; đã sửa thành fixed overlay căn giữa trong shell, theme-aware. Dùng chung web/PWA desktop và mobile.
+- Không chạy test hoặc lint. Sau khi sửa giao diện, build thành công (Vite8,14s, PWA62 mục/1788,94KiB), bundle local được cập nhật; cảnh báo chunk chính >500KB còn. Người dùng tự review quá trình chuyển và lỗi mạng; không triển khai production.
+
+## Bé nhà mình: rút gọn giao diện · 17/12/2026
+- ChildrenView bỏ hero trùng tiêu đề/tên người dùng, phần giải thích quyền chung và disclaimer dài lặp. Giữ trạng thái chia sẻ/quyền từng hồ sơ, bản ghi và empty state. Thanh tác vụ compact; text các hành động ngắn hơn, aria-label giữ rõ. Desktop dùng cột danh sách hẹp + chi tiết rộng, mobile vẫn xếp dọc.
+- Không chạy test/lint. Build thành công (Vite7,87s, PWA62 mục/1788,30KiB); còn cảnh báo chunk >500KB. Người dùng review thủ công trên web/app. Không chỉnh API/schema/quyền hoặc dữ liệu.
+
+## Bé nhà mình: thêm điểm nhấn trực quan · 17/12/2026
+- Card hồ sơ có icon nền mềm, ngày sinh/trạng thái, chỉ rộng tối đa360px và hover/selected state. Chi tiết nhận rộng trên desktop, mobile vẫn xếp dọc; bỏ nền/padding thừa ở toolbar.
+- Không chạy test/lint. Build thành công (Vite9,33s, PWA62 mục/1790,10KiB); cảnh báo chunk chính >500KB còn. Người dùng review thủ công; không đổi nghiệp vụ/API/dữ liệu.
+
+## Bé nhà mình: share đại gia đình và liên kết tài khoản · 17/12/2026
+- Share hồ sơ/nhật ký tới một đại gia đình độc lập với share hộ; chỉ thành viên đúng group đọc. Group view chỉ đọc được khóa ở cả UI và API; không làm lộ share hộ trong DTO group. Thêm link account duy nhất/hồ sơ, tài khoản đó xem tất cả hồ sơ và nhật ký nhưng không sửa; avatar private/no-store, chỉ family reader thấy nếu tài khoản bé bật consent cho đúng group. Người dùng xác nhận mục đích là để bé lớn lên xem lại nội dung bố mẹ ghi.
+- Migration `000032` additive; chưa áp dụng DB. Thêm Children vào điều hướng/tiện ích group, cải thiện gap giữa các VSelect và hiển thị avatar.
+- Không chạy test/lint/build theo yêu cầu. Chưa UAT, chưa thử migration/API/desktop/Android/iOS. Người dùng tự test/review và commit. Xem `docs/CHILDREN.md`, `DATABASE_DESIGN.md` và đầu IMPLEMENTATION_STATUS.md.

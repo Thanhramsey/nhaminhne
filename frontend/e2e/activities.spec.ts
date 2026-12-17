@@ -14,7 +14,7 @@ test('Đại gia đình · từ bình chọn đến đối chiếu tiền hai b�
       await button('Đăng nhập').click()
       await page.locator('.switcher summary').click()
       await page.getByRole('button', { name: /Đại gia đình ·/ }).click()
-      await button('Lên kèo & chia tiền').click()
+      await button('Lên kèo').click()
     }
     await page.goto('http://127.0.0.1:4173/')
     page.on('dialog', (d) => d.accept())
@@ -43,6 +43,12 @@ test('Đại gia đình · từ bình chọn đến đối chiếu tiền hai b�
       .click()
     await page.getByRole('option', { name: 'Bạn B' }).click()
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('option', { name: 'Bạn B' })).toBeHidden()
+    await page.getByLabel('Tên nhóm chi').click()
+    await page.screenshot({
+      path: info.outputPath('group-create.png'),
+      fullPage: true,
+    })
     await button('Tạo').click()
     await button('Thêm khoản chi').click()
     await page.getByLabel('Khoản chi').fill('Nước uống')

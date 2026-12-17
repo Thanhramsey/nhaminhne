@@ -1,7 +1,38 @@
 # Tiến độ Nhà Mình Nè!
 ## Trạng thái hiện hành khi bàn giao · 17/12/2026
 
-Đọc [HANDOVER.md](HANDOVER.md) trước khi tiếp tục. Tổng kết này có ưu tiên khi các đoạn lịch sử bên dưới mô tả trạng thái cũ. Source đối chiếu tại HEAD b202efb và working tree; không thêm tính năng/refactor trong lượt bàn giao.
+## Sửa lỗi không thêm được hồ sơ bé · 17/12/2026
+- Xác nhận bằng metadata local/loopback/schema nhaminh_local: migration000032 chưa đăng ký, thiếu linked_user_id và child_family_group_shares, làm API danh sách/lưu lỗi và select trống. Đã áp dụng riêng migration000032 thành công; xác nhận metadata sau nâng cấp đủ cột/bảng/migration. Không đọc hồ sơ thật, không seed/reset hay tạo bản ghi bé.
+- Sửa bộ lọc ChildController: đọc scoped household/family không bị giao với điều kiện chủ hồ sơ khiến người nhận share không thấy dữ liệu; điều kiện owner/link/editor cho mutation được nhóm trong ngoặc trước lọc ID, tránh OR vượt ID. Giữ kiểm membership và quyền ghi editor hiện tại.
+- ChildrenView chặn mở Thêm khi danh sách chưa tải thành công và báo lỗi503 rõ hơn. Đã kiểm cú pháp PHP thành công; không chạy test/lint theo yêu cầu người dùng. Build local thành công8,38s, PWA62mục/1792,83KiB, cảnh báo chunk chính559,26KB >500KB; bundle local đã cập nhật. Chưa UAT tạo/lưu bằng tài khoản thật hoặc kiểm thử tenant/thiết bị.
+
+## Bé nhà mình: chia sẻ đại gia đình, liên kết tài khoản · 17/12/2026
+- Theo yêu cầu người dùng, cho phép tác giả chia sẻ riêng hồ sơ bé và toàn bộ nhật ký với một đại gia đình; các thành viên nhóm chỉ xem, không được sửa kể cả khi chính tác giả đang mở group. Chia sẻ hộ hiện hữu vẫn hoạt động độc lập.
+- Tác giả có thể liên kết một tài khoản đang ở hộ/đại gia đình mà mình là owner/member. Tài khoản liên kết xem được hồ sơ và nhật ký ở mọi không gian nhưng không chỉnh sửa; mỗi tài khoản chỉ liên kết với một hồ sơ. Avatar hiển thị qua endpoint auth/private/no-store: owner và tài khoản liên kết xem được; family reader cần chính tài khoản bật consent `show_avatar` cho đúng group, household reader dùng biểu tượng mặc định.
+- Giao diện Bé nhà mình xuất hiện trong đại gia đình, lọc theo group đang mở; UI ẩn mọi thao tác ghi trong group. Bộ VSelect trong phần editor có vùng nền và khoảng cách riêng để không còn dính nhãn/ô. Không đổi luồng tài khoản/hộ hiện hữu.
+- Migration additive 000032 thêm child_family_group_shares và child_profiles.linked_user_id unique nullable/FK users; không backfill/chia sẻ hồ sơ cũ. API lọc share đúng tenant; URL avatar kiểm lại link/share và membership.
+- Đã đọc source liên quan và rà tĩnh luồng API/UI. Theo yêu cầu hiện hành không chạy test/lint/typecheck/build. Chưa chạy migration trên DB local, chưa thử UI, responsive, API cross-tenant hay thiết bị; không khẳng định đã nghiệm thu. Người dùng yêu cầu tự test/review/commit.
+- Files: `backend/database/migrations/2026_12_17_000032_add_child_family_sharing_and_account_link.php`, `backend/app/Http/Controllers/ChildController.php`, `backend/routes/children.php`, `frontend/src/children/ChildrenView.vue`, `frontend/src/calendar/SideNavigation.vue`, `frontend/src/calendar/CalendarShell.vue`, `frontend/src/calendar/UtilityHub.vue`, `AGENTS.md`, `DATABASE_DESIGN.md`, `DESIGN_SYSTEM.md`, `docs/CHILDREN.md`, `IMPLEMENTATION_STATUS.md`, `HANDOVER.md`.
+- Hạn chế cần người dùng kiểm tra: hành vi VSelect và quyền read-only trên desktop/Android/iOS; share/revoke và tài khoản liên kết bằng tài khoản giả; avatar ảnh có/không có file; migration MySQL không chạy trong lượt này. Chưa production.
+
+Đọc [HANDOVER.md](HANDOVER.md) trước khi tiếp tục. Tổng kết này có ưu tiên khi các đoạn lịch sử bên dưới mô tả trạng thái cũ. Source đối chiếu hiện tại tại HEAD 88ffdc1 và working tree.
+
+## Icon sự kiện trong lịch tháng · 17/12/2026
+- `frontend/src/calendar/CalendarShell.vue` nhóm sự kiện theo ngày, phân loại tiêu đề không dấu để gắn icon sinh nhật, giỗ, kỷ niệm/cưới hoặc icon lịch chung. Hiển thị tối đa hai icon mỗi ngày, phần còn lại hiện số lượng; nhãn truy cập đọc tiêu đề sự kiện và chú giải lịch giải thích biểu tượng.
+- `frontend/src/calendar/calendar.css` xếp icon dưới số dương/âm trong ô ngày, giữ dấu lễ và ngày chọn/hôm nay. `DESIGN_SYSTEM.md` được cập nhật. Không đổi thuật toán ngày âm, API hoặc dữ liệu.
+- Không chạy test/lint/build theo yêu cầu của người dùng; người dùng sẽ tự kiểm tra, review và commit.
+
+## Đổi mật khẩu: báo lỗi xác nhận và hiện/ẩn · 17/12/2026
+- `frontend/src/account/store.ts` đọc lỗi validation 422 từ API và chuyển các lỗi mật khẩu phổ biến sang thông báo tiếng Việt cụ thể. Trường hợp `errors.password` báo confirmation không khớp nay hiện “Mật khẩu mới và phần xác nhận không khớp.”; có thông báo riêng cho mật khẩu hiện tại, độ dài và mật khẩu mới trùng mật khẩu cũ.
+- `frontend/src/account/AccountForm.vue` thêm nút mắt có nhãn hỗ trợ truy cập cho mật khẩu hiện tại, mật khẩu mới/đăng nhập và xác nhận; trạng thái hiện/ẩn được đặt lại sau gửi thành công hoặc đổi chế độ.
+- Không đổi API/backend. Không chạy test, lint hoặc build theo yêu cầu của người dùng; cần người dùng review và kiểm tra UI trước khi commit. Giữ phần xóa hint tên đăng nhập đã có từ trước trong `AccountForm.vue`.
+
+## Chỉnh bố cục tạo nhóm chi · 17/12/2026
+- Trong `frontend/src/activities/ActivitiesView.vue`, bỏ giới hạn form 740px riêng cho màn tạo; desktop đặt tên nhóm/liên kết kèo ở cột trái, người tham gia/hướng dẫn ở cột phải. Dưới 900px xếp một cột. Không đổi API, dữ liệu, quy tắc chia hoặc quyền.
+- `frontend/e2e/activities.spec.ts` dùng shortcut “Lên kèo” hiện có thay locator sidebar cũ, và chụp form trước khi lưu để kiểm tra bố cục. E2E hai tài khoản giả trên SQLite/storage sandbox đạt 2/2 ở viewport mobile360 và desktop1366. Đã xem ảnh form: hai cột desktop, một cột mobile.
+- `npm.cmd run lint`, `npm.cmd run typecheck` và `npm.cmd run build` đạt; build 8,22 giây, PWA precache62 mục. Chunk chính553,57KB vẫn có cảnh báo >500KB. `git diff --check` cho hai file của task đạt; lệnh toàn repo vẫn báo trailing whitespace có sẵn trong diff `ProfileForm.vue`, không sửa vì thuộc thay đổi trước đó.
+- `php artisan test --filter=ActivitiesTest` đạt 2/6; 4 test lỗi (401 ở các ca auth và một kỳ vọng JSON null), không sửa backend vì task chỉ thay bố cục. Lần chạy E2E đầu cũng dừng trước phân hệ do locator menu cũ; sau cập nhật locator, lượt cuối đạt 2/2.
+- Chưa thử điện thoại thật hoặc hosting. M8 tổng thể vẫn chưa nghiệm thu.
 
 - **M0–M7 và các phần mở rộng đã có source; M8a local đã diễn tập, M8 tổng thể chưa nghiệm thu.** Còn UAT gia đình/Android/iPhone thật, staging HTTPS/cookie/quota/quyền tệp, backup ngoài host/retention, restore/rollback staging, Cron/Push thật khi có ủy quyền. Không xác nhận production hoặc InfinityFree đã chạy.
 - Source có34file migration:3file nền và31file nghiệp vụ, mới nhất000031 username/contact. Lịch sử ghi local đã migrate000031; lượt này không kết nối DB, không chạy migrate:status hoặc seed/reset/restore. DB local có dữ liệu người dùng; không dùng làm fixture, không xuất thông tin cá nhân/secret vào bàn giao.
@@ -481,3 +512,28 @@ Hạn chế: avatar nguồn phải tự thu nhỏ nếu >2MB/2048px, chưa crop 
 - Kiểm tra UI bằng Chrome headless với API chặn và trả dữ liệu giả: desktop1440/mobile390, mở popup, chọn người thứ nhất/thứ hai, đóng bằng Hủy; các field40px, không tràn ngang trang hoặc pageerror. Ảnh minh họa đã xem trong .local ignored. Mock nền notifications bị gọi lặp, nên lượt xem này chỉ xác nhận bố cục/tương tác chọn và đóng popup; không dùng làm kết luận về polling hoặc tích hợp API. Không ghi quan hệ thật, không đọc fixture tài khoản gia đình. Chưa thử thiết bị vật lý, dark mode hoặc luồng ghi/IDOR; không chạy suite BE/FE theo yêu cầu đang áp dụng.
 - Typecheck lần đầu phát hiện nhánh kiểm module people không thể tới trong v-else của danh sách; đã bỏ nhánh dư và chạy lại. Bản đầu popup thiếu biến màu khi teleport, đã chỉnh và xem lại ảnh mobile.
 - Kết quả cuối: npm.cmd run lint, typecheck, build đều exit0; Vite7,46s, PWA62 precache1770,70KiB. Còn cảnh báo main553,57KB >500KB. Diff-check riêng3file của task đạt; ProfileForm có whitespace tồn tại từ lượt trước, không sửa trong task này. Bước tiếp: người dùng tải lại màn Gia phả để duyệt bố cục trên điện thoại thật.
+
+## Tử vi: hiển thị dữ liệu tra cứu năm · 17/12/2026
+- ZodiacView thêm bảng Can Chi, nạp âm của năm và quan hệ địa chi với tuổi đang tra, kèm lời giải thích ngắn theo nhãn quan hệ hiện có. Đổi nhãn để phân biệt thông tin dữ liệu trong ứng dụng với bài luận giải dẫn nguồn bên ngoài; làm rõ chưa có bộ dự báo được cấp quyền cho bốn lĩnh vực.
+- Không thêm nguồn dự báo hoặc kết luận về vận hạn/con người. Giữ câu hỏi tự nhìn lại riêng. Cập nhật docs/ALMANAC.md.
+- Theo yêu cầu người dùng, không chạy test, lint, typecheck hoặc build; chưa xác nhận tương tác hay responsive. Chưa thử trình duyệt/thiết bị thật. Bước tiếp: người dùng xem lại màn Tử vi và thử chọn các chi/năm khác.
+
+## Xem ngày: tờ lịch và nhắc sóc vọng · 17/12/2026
+- DayView mặc định hiển thị kiểu tờ lịch theo ảnh tham khảo, dùng ngày dương lớn và các dữ liệu âm lịch/Can Chi/tiết/ngày giờ đã có; nút chuyển qua lại giữ nguyên giao diện tra cứu trước đây. CSS co giãn theo màn hẹp.
+- Thêm lời nhắc mùng 1/rằm bật mặc định trước 3 ngày, cấu hình tắt hoặc chọn 0–30 ngày. Ngày được tính từ lịch âm cục bộ kể cả tháng nhuận; cài đặt localStorage theo ID tài khoản. Khi đang trong khoảng nhắc, Trang chủ hiện nhắc mua đồ thắp hương và nút mở Xem ngày. Không thêm API/schema, không tạo event hoặc bật Push/Cron.
+- Hạn chế: nhắc chỉ hiện khi mở ứng dụng; cài đặt không đồng bộ thiết bị. Đã đọc nhanh source liên quan, docs lịch, kiểm Git trước sửa; Laragon/httpd/mysqld hiện chạy, PHP/Composer/MySQL không có trên PATH, Node/npm có trên PATH. Không kiểm tra phiên bản executable Laragon trong lượt này.
+- Theo yêu cầu người dùng không chạy test hoặc lint. Sau khi người dùng báo chưa thấy trên app, đã chạy riêng `npm.cmd run build` để cập nhật bundle local: Vite thành công 9,51 giây; chunk chính 558,77KB vượt cảnh báo 500KB. Đây không phải deploy; chưa xác nhận biên giới tháng nhuận, tương tác hay responsive. Chưa thử thiết bị thật. Bước sau: tải lại app/PWA để nhận bundle rồi người dùng kiểm tra tờ lịch, giao diện cũ và các mức nhắc.
+
+## Đổi không gian: trạng thái loading · 17/12/2026
+- CalendarShell hiển thị overlay có spinner và tên không gian trong toàn bộ lúc `account.select` lưu lựa chọn, tải lại `/me` và danh sách quyền. Đóng menu trước khi đổi, bỏ qua không gian đang chọn và chặn chọn lặp khi `account.busy`. Tự ẩn cả khi có lỗi.
+- Ban đầu dùng Vuetify VOverlay nhưng người dùng báo giao diện neo sai góc và chữ đen. Đã thay bằng lớp phủ fixed trực tiếp trong shell, căn giữa, nền scrim và hộp theme tương phản; spinner vẫn dùng VProgressCircular. Không thay đổi quyền, route, API hoặc dữ liệu.
+- Không chạy test hoặc lint. Sau khi sửa, `npm.cmd run build` thành công 8,14 giây, PWA precache 62 mục/1788,94 KiB; bundle local đã cập nhật. Cảnh báo chunk chính >500KB vẫn còn. Chưa kiểm thử UI; để người dùng review loading desktop/mobile, lần đổi thất bại và đổi lại cùng không gian.
+
+## Bé nhà mình: rút gọn nội dung và desktop · 17/12/2026
+- Gỡ hero trùng tên trang và tên tài khoản, đoạn giải thích quyền chung đã thể hiện trên từng hồ sơ, đoạn miễn trừ lặp trong chi tiết. Giữ quyền riêng tư/quyền sửa ở dòng từng hồ sơ, giữ empty state và nội dung nhật ký.
+- Đưa Thêm hồ sơ/Làm mới vào thanh tác vụ gọn; chỉ hiện dòng trạng thái khi bận/có thông báo; thu gọn tên mục/nút kèm aria-label cụ thể. Desktop thu danh sách xuống cột gọn và nhường không gian cho chi tiết; mobile giữ xếp dọc.
+- Không chạy test/lint. Build local thành công (Vite7,87s, PWA62 mục/1788,30KiB); chunk chính vẫn có cảnh báo >500KB. Không đổi API, schema, quyền chia sẻ, dữ liệu hoặc luồng bé. Người dùng review web/PWA thủ công.
+
+## Bé nhà mình: thêm điểm nhấn trực quan · 17/12/2026
+- Sau phản hồi giao diện còn đơn điệu, thẻ hồ sơ có icon nền màu, ngày sinh và trạng thái chia sẻ phân cấp rõ, mũi tên chọn và hover/selected state. Giới hạn mỗi card tối đa360px để danh sách rộng tự chia cột; với chi tiết, cột danh sách tối thiểu320px và chi tiết nhận phần còn lại. Thanh tác vụ bỏ khối nền/padding thừa; mobile vẫn một cột.
+- Không chạy test/lint. Build local thành công (Vite9,33s, PWA62 mục/1790,10KiB); còn cảnh báo chunk chính >500KB. Không thêm văn bản nội dung hoặc thay nghiệp vụ/dữ liệu. Người dùng review desktop/mobile.

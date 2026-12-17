@@ -57,7 +57,7 @@ article,
   row-gap: 4px;
   text-align: center;
 }
-.days span,
+.days > span,
 .legend {
   font-size: 13px;
   color: var(--muted);
@@ -65,6 +65,11 @@ article,
 .days button {
   border-radius: 7px;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
   min-height: 58px;
 }
 .days small {
@@ -81,24 +86,62 @@ article,
   background: #167c68;
   color: white;
 }
-.days .festival:before,
-.days .hasEvent:after {
+.days .festival:before {
   content: '';
   position: absolute;
   width: 6px;
   height: 6px;
-}
-.days .festival:before {
   background: #e5b65b;
   top: 5px;
   right: 5px;
   transform: rotate(45deg);
 }
-.days .hasEvent:after {
-  background: currentColor;
-  bottom: 3px;
-  left: calc(50% - 3px);
+.calendar-event-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 16px;
+}
+.calendar-event-icon {
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
   border-radius: 50%;
+  background: var(--soft);
+  color: var(--accent);
+}
+.calendar-event-icon--birthday {
+  color: #b34370;
+}
+.calendar-event-icon--memorial {
+  color: #7954a1;
+}
+.calendar-event-icon--anniversary {
+  color: #bf6a2f;
+}
+.event-count {
+  font-size: 10px;
+  line-height: 16px;
+}
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 2px 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.holiday-marker {
+  color: #e5b65b;
+  font-style: normal;
 }
 .legend,
 .month .actions {

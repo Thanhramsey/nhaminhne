@@ -4,6 +4,10 @@ Phiên bản 1.0, 14/12/2026. Dữ liệu tham khảo văn hóa. Không khẳng 
 ## Xem ngày
 Vào Lịch, chọn một ngày rồi mở Xem ngày. Có thể nhập ngày khác hoặc chọn Hôm nay. Dùng Mở trong lịch để xem sự kiện và Thêm nhanh để ghi việc nếu có quyền. Khoảng ngày dương 2000–2099 giống [lịch M2](CALENDAR.md).
 
+Mặc định trình bày như một tờ lịch giấy; nút “Xem giao diện cũ” vẫn mở bố cục tra cứu trước đó. Tờ lịch chỉ sắp xếp lại dữ liệu đã có, không thay đổi thuật toán hoặc kết luận ngày tốt/xấu.
+
+Lời nhắc mua đồ thắp hương cho mùng 1/rằm bật sẵn trước 3 ngày; có thể tắt hoặc chọn 0–30 ngày. Tính ngày theo lịch âm cục bộ và hiện trong Trang chủ khi người dùng mở ứng dụng trong khoảng nhắc. Tùy chọn lưu theo tài khoản trong trình duyệt hiện tại; không gửi API, không đồng bộ, không tạo sự kiện hoặc gửi Push khi ứng dụng đóng.
+
 - Dùng [vietnamese-lunar 2.3.0](https://www.npmjs.com/package/vietnamese-lunar/v/2.3.0) theo giấy phép MIT tại backend/resources/vietnamese-lunar-LICENSE.txt. Mã [thư viện](https://gitlab.com/tandd.packages/vietnamese-lunar-calendar) được đóng gói cục bộ. File calculate.ts lấy kết quả dayInfo từ ngày dân sự, không dùng giờ máy để tính lịch Việt.
 - Can Chi ngày theo số ngày Julius J, can (J+9) mod 10, chi (J+1) mod 12, đánh số từ Giáp và Tý. Can Chi tháng theo số tháng âm, tháng Giêng là Dần, tháng nhuận giữ tên và ghi rõ nhuận. Đổi năm theo Tết âm lịch.
 - Thư viện dùng vị trí Mặt Trời gần đúng cho 24 tiết khí. Hiển thị tiết của cuối ngày Việt Nam UTC+7. Ngày chứa thời điểm chuyển được gắn tên tiết mới. Sai số có thể đến vài chục phút và làm lệch ngày khi sát nửa đêm. Không hiển thị phút chính xác.
@@ -43,3 +47,6 @@ Bốn thẻ Công việc/Tài chính/Tình cảm/Đời sống là câu hỏi t�
 annualSources.ts là danh mục 12 đường dẫn bài tổng quan 2026 thuộc [tuyến bài VietNamNet](https://vietnamnet.vn/doi-song/tu-vi-12-con-giap-nam-binh-ngo-2026-tb0000FH.html), theo thứ tự Tý→Hợi, kiểm tra 16/12/2026. Chọn năm 2026 và con giáp/năm sinh sẽ hiện đúng liên kết bài nguồn. Không có dữ liệu đường dẫn cho năm khác; không lấy bài 2026 áp dụng sang năm khác. Giao diện giữ rõ trạng thái chưa có quyền phát hành luận giải trong ứng dụng.
 
 Đây chỉ là liên kết, không nhúng/tải/sao chép ảnh hoặc nội dung bài, không coi danh mục URL là giấy phép nội dung. Nguồn yêu cầu đồng ý bằng văn bản khi phát hành lại; chưa có đồng ý đó. Chỉ khi người dùng bấm mới mở trang ngoài, rel noopener noreferrer và referrerpolicy no-referrer; không thêm năm sinh/tuổi/thông tin tài khoản vào query. Có thể đọc quan niệm giải trí tại nguồn khi có mạng, không có luận giải năm offline, không lập lá số hay khuyến nghị y tế/tài chính. Muốn hiển thị đầy đủ 4 lĩnh vực trong ứng dụng vẫn cần bộ luận giải có quyền sử dụng, phương pháp và phiên bản rõ; chưa nghiệm thu yêu cầu này.
+
+## Thông tin năm ngay trong ứng dụng · 17/12/2026
+ZodiacView hiển thị Can Chi và nạp âm của năm xem, quan hệ địa chi với con giáp/năm sinh đang tra, cùng diễn giải ngắn theo đúng nhãn quan hệ đã có trong knowledge.ts. Đây là dữ liệu lịch và tên gọi trong quy ước dân gian, không phải luận đoán cá nhân; riêng con giáp không đủ để suy ra nạp âm cá nhân. Phần này không thay thế hoặc sao chép bài luận giải bên ngoài. Chưa có bộ dự báo có nguồn và quyền sử dụng cho công việc, tài chính, tình cảm, đời sống; giữ riêng phần câu hỏi tự nhìn lại.

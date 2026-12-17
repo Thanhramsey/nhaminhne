@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { VDialog } from 'vuetify/components'
+import { VDialog, VProgressCircular } from 'vuetify/components'
 import DateField from './DateField.vue'
 import { useShellHistory } from './shellHistory'
 import CalendarFacts from './almanac/CalendarFacts.vue'
 import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
 import {
   mdiCalendarMultipleCheck,
+  mdiCakeVariantOutline,
+  mdiCandle,
+  mdiHeartOutline,
   mdiWalletOutline,
   mdiHomeHeart,
   mdiMenu,
@@ -35,6 +38,7 @@ import {
 import { useAccount, scopes, roles } from '../account/store'
 import { useInbox } from '../reminders/inbox'
 import NoticePanel from '../reminders/NoticePanel.vue'
+import { useLunarReminder } from './lunarObservances'
 import UserMenu from '../account/UserMenu.vue'
 import ProfileForm from '../account/ProfileForm.vue'
 import MiniCalendar from './MiniCalendar.vue'
@@ -153,7 +157,7 @@ const quickActions = computed(() =>
       key: 'children',
       title: 'Bé nhà mình',
       icon: mdiBabyFaceOutline,
-      show: active.value.type !== 'family_group',
+      show: true,
     },
     {
       key: 'savings',
@@ -244,6 +248,7 @@ function closeScope() {
 
 const account = useAccount()
 const active = computed(() => account.profile!.active)
+const lunarReminder = useLunarReminder(account.profile!.user.id)
 const label = computed(
   () => scopes[active.value.type] + ' · ' + active.value.name,
 )
@@ -265,6 +270,7 @@ const writable = computed(() => active.value.role !== 'viewer')
 const now = ref(today()),
   selected = ref(now.value),
   tab = ref('home')
+const lunarReminderDue = computed(() => lunarReminder.due(now.value))
 const lookupDate = ref(selected.value)
 watch(selected, (day) => (lookupDate.value = day))
 const timer = setInterval(() => {
@@ -302,6 +308,48 @@ const { rows, loading, error, load, path, mark } = useEvents(
   () => (viewing.value ? month.value[0].day : plus(now.value, -7)),
   () => (viewing.value ? month.value.at(-1)!.day : plus(now.value, 30)),
 )
+const eventsByDate = computed(() => {
+  const grouped = new Map<string, typeof rows.value>()
+  for (const row of rows.value) {
+    const day = grouped.get(row.date) ?? []
+    day.push(row)
+    grouped.set(row.date, day)
+  }
+  return grouped
+})
+function dayEvents(date: string) {
+  return eventsByDate.value.get(date) ?? []
+}
+function eventKind(title: string) {
+  const normalized = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+  if (/\b(sinh nhat|birthday)\b/.test(normalized)) return 'birthday'
+  if (/\b(gio|tuong niem|memorial)\b/.test(normalized)) return 'memorial'
+  if (/\b(ky niem|cuoi|anniversary|wedding)\b/.test(normalized))
+    return 'anniversary'
+  return 'event'
+}
+function eventIcon(title: string) {
+  const kind = eventKind(title)
+  if (kind === 'birthday') return mdiCakeVariantOutline
+  if (kind === 'memorial') return mdiCandle
+  if (kind === 'anniversary') return mdiHeartOutline
+  return mdiCalendarCheckOutline
+}
+function dayLabel(date: string, holidayName: string) {
+  const events = dayEvents(date)
+  return [
+    viDate(date),
+    holidayName,
+    events.length
+      ? `${events.length} sự kiện: ${events.map((row) => row.event.title).join(', ')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('. ')
+}
 const inbox = useInbox(path.value.replace('/events', '/notifications'))
 watch([loading, now], () => {
   if (!loading.value) inbox.sync()
@@ -323,9 +371,25 @@ const reminders = computed(() =>
 const editing = ref<Item>(),
   editor = ref(false)
 const scopeMenu = ref<HTMLDetailsElement>()
-function switchSpace(type: string, id: number) {
+const switchingSpace = ref(false)
+const switchingSpaceName = ref('')
+async function switchSpace(type: string, id: number) {
   if (scopeMenu.value) scopeMenu.value.open = false
-  account.run(() => account.select(type, id))
+  if (
+    account.busy ||
+    (active.value.type === type && active.value.id === id)
+  )
+    return
+  switchingSpaceName.value =
+    account.profile!.spaces.find((space) => space.type === type && space.id === id)
+      ?.name ?? scopes[type as keyof typeof scopes]
+  switchingSpace.value = true
+  try {
+    await account.run(() => account.select(type, id))
+  } finally {
+    switchingSpace.value = false
+    switchingSpaceName.value = ''
+  }
 }
 function pick(day: string) {
   selected.value = day
@@ -395,6 +459,19 @@ function go(key: string) {
 </script>
 <template>
   <div class="calendar-shell" :class="{ collapsed }">
+    <div
+      v-if="switchingSpace"
+      class="space-loading-overlay"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div class="space-loading-card">
+        <VProgressCircular indeterminate color="primary" :size="42" :width="4" />
+        <strong>Đang chuyển không gian</strong>
+        <span>{{ switchingSpaceName }}</span>
+      </div>
+    </div>
     <SideNavigation
       :space="active"
       :active-navigation="activeNavigation"
@@ -560,6 +637,21 @@ function go(key: string) {
                 <v-btn rounded="xl" @click="go('month')">Xem lịch tháng</v-btn>
               </div>
             </section>
+            <v-alert
+              v-if="lunarReminderDue"
+              class="lunar-reminder-alert"
+              type="info"
+              variant="tonal"
+              :icon="mdiCandle"
+            >
+              <strong>Chuẩn bị {{ lunarReminderDue.label.toLowerCase() }}</strong>
+              <div>
+                Đến ngày {{ viDate(lunarReminderDue.date) }}. Nhắc mua đồ thắp hương.
+              </div>
+              <v-btn class="mt-2" size="small" variant="text" @click="shortcut('day')">
+                Xem tờ lịch
+              </v-btn>
+            </v-alert>
             <div class="panels agenda-panels">
               <section>
                 <h2>
@@ -638,7 +730,7 @@ function go(key: string) {
       />
       <ReadinessView v-else-if="tab === 'readiness'" />
       <ChildrenView
-        v-else-if="tab === 'children' && active.type !== 'family_group'"
+        v-else-if="tab === 'children'"
       />
       <InstallmentsView
         v-else-if="tab === 'installments' && active.type !== 'family_group'"
@@ -714,22 +806,43 @@ function go(key: string) {
               v-for="d in month"
               :key="d.day"
               :style="{ gridColumnStart: d.offset }"
-              :aria-label="viDate(d.day) + ' ' + d.holiday"
+              :aria-label="dayLabel(d.day, d.holiday)"
               :aria-pressed="selected === d.day"
               :class="{
                 today: d.day === now,
                 festival: d.holiday,
-                hasEvent: rows.some((o) => o.date === d.day),
               }"
               @click="pick(d.day)"
             >
               <b>{{ d.number }}</b><small>{{ d.small }}</small>
+              <span
+                v-if="dayEvents(d.day).length"
+                class="calendar-event-icons"
+                aria-hidden="true"
+              >
+                <span
+                  v-for="event in dayEvents(d.day).slice(0, 2)"
+                  :key="event.event.id"
+                  class="calendar-event-icon"
+                  :class="'calendar-event-icon--' + eventKind(event.event.title)"
+                >
+                  <v-icon :icon="eventIcon(event.event.title)" size="12" />
+                </span>
+                <span v-if="dayEvents(d.day).length > 2" class="event-count">
+                  +{{ dayEvents(d.day).length - 2 }}
+                </span>
+              </span>
             </button>
           </div>
-          <p class="legend">
-            Số nhỏ là ngày âm · N là tháng nhuận<br />◆ Ngày lễ &nbsp; ● Có sự
-            kiện
-          </p>
+          <p class="legend">Số nhỏ là ngày âm · N là tháng nhuận</p>
+          <div class="calendar-legend" aria-label="Chú giải lịch">
+            <span><i class="holiday-marker">◆</i> Ngày lễ</span>
+            <span
+              ><v-icon :icon="mdiCakeVariantOutline" size="14" /> Sinh nhật</span
+            ><span
+              ><v-icon :icon="mdiCalendarCheckOutline" size="14" /> Sự kiện</span
+            >
+          </div>
           <div class="actions">
             <v-btn variant="tonal" @click="pick(now)">Hôm nay</v-btn
             ><v-btn variant="text" @click="go('tools')"

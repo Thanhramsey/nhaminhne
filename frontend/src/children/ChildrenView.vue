@@ -16,6 +16,11 @@ type Child = {
   editor_ids: number[]
   shared_household_id: number | null
   shared_household_name: string | null
+  shared_family_group_id: number | null
+  shared_family_group_name: string | null
+  linked_account_user_id: number | null
+  linked_account_avatar_url: string | null
+  is_linked_account: boolean
 }
 type Entry = {
   id: number
@@ -34,10 +39,16 @@ const account = useAccount(),
   page = ref(1),
   last = ref(1),
   busy = ref(false),
+  loaded = ref(false),
   error = ref(''),
   notice = ref('')
 const active = account.profile!.active
-const context = active.type === 'household' ? { household: active.id } : {}
+const context =
+  active.type === 'household'
+    ? { household: active.id }
+    : active.type === 'family_group'
+      ? { family_group: active.id }
+      : {}
 const households = ref<
   {
     id: number
@@ -45,6 +56,8 @@ const households = ref<
     members: { user_id: number; name: string; role: string }[]
   }[]
 >([])
+const familyGroups = ref<{ id: number; name: string }[]>([])
+const linkAccounts = ref<{ user_id: number; name: string }[]>([])
 const editorIds = ref<number[]>([])
 const sharingMembers = computed(
   () =>
@@ -54,7 +67,25 @@ function setEditor(id: number, value: string) {
   editorIds.value = editorIds.value.filter((x) => x !== id)
   if (value === 'editor') editorIds.value.push(id)
 }
+function sharingLabel(profile: Child) {
+  if (active.type === 'family_group') return '👪 Đại gia đình'
+  const spaces = [
+    profile.shared_household_name ? '🏠 ' + profile.shared_household_name : '',
+    profile.shared_family_group_name ? '👪 ' + profile.shared_family_group_name : '',
+  ].filter(Boolean)
+  if (spaces.length) return spaces.join(' · ')
+  return profile.is_linked_account ? '🔐 Liên kết tài khoản bé' : '🔒 Chỉ mình tôi'
+}
+function roleLabel(profile: Child) {
+  if (active.type === 'family_group') return 'Chỉ xem'
+  if (profile.is_linked_account) return 'Tài khoản của bé · Chỉ xem'
+  if (profile.can_manage) return 'Bạn quản lý'
+  if (profile.can_edit_records) return 'Cùng cập nhật'
+  return 'Chỉ xem'
+}
 const sharedHousehold = ref<number | null>(null)
+const sharedFamilyGroup = ref<number | null>(null)
+const linkedAccountUserId = ref<number | null>(null)
 const open = ref(false),
   mode = ref<'profile' | 'record' | 'delete'>('profile'),
   editingChild = ref<Child>(),
@@ -82,6 +113,9 @@ async function list() {
   const { data } = await api.get('/children', { params: context, signal })
   children.value = data.items
   households.value = data.households
+  familyGroups.value = data.family_groups ?? []
+  linkAccounts.value = data.link_accounts ?? []
+  loaded.value = true
 }
 async function detail(id: number, n = 1) {
   const { data } = await api.get('/children/' + id + '/records', {
@@ -115,6 +149,8 @@ async function run(work: () => Promise<void>) {
     error.value =
       code === 409
         ? 'Hồ sơ đã thay đổi. Làm mới rồi mở lại biểu mẫu.'
+        : code === 503
+          ? 'Chưa tải hoặc lưu được hồ sơ bé. Hãy làm mới danh sách; nếu lỗi tiếp tục, liên hệ người quản lý ứng dụng.'
         : code === 422
           ? 'Kiểm tra tên, ngày, trạng thái và số đo. Không đổi ngày sinh khi đã có nhật ký.'
           : 'Không cập nhật được hồ sơ. Kiểm tra kết nối và quyền.'
@@ -137,6 +173,7 @@ function pick(id: number, n = 1) {
   run(() => detail(id, n))
 }
 function profile(r?: Child) {
+  if (!loaded.value || busy.value) return
   mode.value = 'profile'
   editingChild.value = r
   name.value = r?.name ?? ''
@@ -147,6 +184,8 @@ function profile(r?: Child) {
     : active.type === 'household'
       ? active.id
       : null
+  sharedFamilyGroup.value = r?.shared_family_group_id ?? null
+  linkedAccountUserId.value = r?.linked_account_user_id ?? null
   editorIds.value = r?.editor_ids.slice() ?? []
   error.value = ''
   open.value = true
@@ -181,10 +220,13 @@ function save() {
           name: name.value,
           birth_on: birth.value,
           shared_household_id: sharedHousehold.value,
+          shared_family_group_id: sharedFamilyGroup.value,
+          linked_account_user_id: linkedAccountUserId.value,
           editor_ids: editorIds.value,
           note: note.value,
           version: r?.version,
         },
+        params: context,
         signal,
       })
       await list()
@@ -201,6 +243,7 @@ function save() {
           version: child.value!.version,
           confirmation: confirmation.value,
         },
+        params: context,
         signal,
       })
       child.value = undefined
@@ -225,6 +268,7 @@ function save() {
           weight_kg: kind.value === 'growth' ? weight.value || null : null,
           note: note.value,
         },
+        params: context,
         signal,
       })
       await detail(child.value!.id)
@@ -239,6 +283,7 @@ function removeRecord(r: Entry) {
   run(async () => {
     await api.delete('/children/' + child.value!.id + '/records/' + r.id, {
       data: { version: child.value!.version },
+      params: context,
       signal,
     })
     await detail(child.value!.id)
@@ -249,35 +294,30 @@ load()
 </script>
 <template>
   <div class="children-module">
-    <section class="children-hero">
-      <span aria-hidden="true">🧸</span>
-      <div>
-        <h2>Bé nhà mình</h2>
-        <p>{{ account.profile?.user.name }} · Ghi lại từng bước lớn khôn.</p>
-      </div>
-    </section>
     <v-alert v-if="error && !open" type="error">{{ error }}</v-alert>
-    <p role="status">{{ busy ? 'Đang cập nhật…' : notice }}</p>
-    <section>
-      <p>
-        🏠 Bố mẹ cùng theo dõi khi người tạo chia sẻ hồ sơ với hộ gia đình. Hồ
-        sơ riêng chỉ người tạo xem. Thành viên trong hộ được xem, người tạo quản
-        lý nội dung.
-      </p>
+    <p v-if="busy || notice" class="children-status" role="status">
+      {{ busy ? 'Đang cập nhật…' : notice }}
+    </p>
+    <div class="children-toolbar">
       <div class="actions">
         <v-btn
-          v-if="active.type === 'personal' || active.role !== 'viewer'"
+          v-if="active.type !== 'family_group' && (active.type === 'personal' || active.role !== 'viewer')"
           color="primary"
-          :disabled="busy"
+          :disabled="busy || !loaded"
           @click="profile()"
           >Thêm hồ sơ bé</v-btn
         ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
       </div>
-    </section>
+    </div>
     <div class="children-layout" :class="{ 'has-child': !!child }">
       <section>
-        <h2>Những người bạn nhỏ</h2>
-        <p v-if="!children.length">Thêm hồ sơ bằng tên gọi ở nhà để bắt đầu.</p>
+        <h2 class="children-section-title">
+          <span>Hồ sơ bé</span>
+          <span class="children-count">{{ children.length }}</span>
+        </h2>
+        <p v-if="!children.length" class="children-empty">
+          🧸 Thêm hồ sơ bằng tên gọi ở nhà để bắt đầu.
+        </p>
         <div class="children-list">
           <button
             v-for="r in children"
@@ -286,69 +326,58 @@ load()
             :disabled="busy"
             @click="pick(r.id)"
           >
-            <strong>🧸 {{ r.name }}</strong
-            ><span>Sinh {{ viDate(r.birth_on) }}</span
-            ><small
-              >{{
-                r.shared_household_name
-                  ? '🏠 ' + r.shared_household_name
-                  : '🔒 Chỉ mình tôi'
-              }}
-              ·
-              {{
-                r.can_manage
-                  ? 'Bạn quản lý'
-                  : r.can_edit_records
-                    ? 'Cùng cập nhật'
-                    : 'Chỉ xem'
-              }}</small
-            >
+            <img
+              v-if="r.linked_account_avatar_url"
+              class="children-card-avatar"
+              :src="r.linked_account_avatar_url"
+              alt=""
+            />
+            <span v-else class="children-card-icon" aria-hidden="true">🧸</span>
+            <span class="children-card-copy">
+              <strong>{{ r.name }}</strong>
+              <span class="children-card-date">Sinh {{ viDate(r.birth_on) }}</span>
+              <small class="children-card-access"
+                >{{ sharingLabel(r) }} · {{ roleLabel(r) }}</small
+              >
+            </span>
+            <span class="children-card-arrow" aria-hidden="true">›</span>
           </button>
         </div>
       </section>
       <section v-if="child" class="child-detail">
-        <h2>{{ child.name }}</h2>
-        <p>
+        <h2 class="child-detail-title">
+          <img
+            v-if="child.linked_account_avatar_url"
+            class="child-detail-avatar"
+            :src="child.linked_account_avatar_url"
+            alt=""
+          />
+          {{ child.name }}
+        </h2>
+        <p class="child-detail-meta">
           Sinh {{ viDate(child.birth_on)
           }}{{ child.note ? ' · ' + child.note : '' }}
         </p>
-        <p class="child-sharing-label">
-          {{
-            child.shared_household_name
-              ? '🏠 Chia sẻ với ' + child.shared_household_name
-              : '🔒 Chỉ mình tôi'
-          }}
-          ·
-          {{
-            child.can_manage
-              ? 'Bạn quản lý hồ sơ'
-              : child.can_edit_records
-                ? 'Bạn có quyền cùng cập nhật nhật ký'
-                : 'Bạn có quyền xem'
-          }}
-        </p>
-        <div v-if="child.can_edit_records" class="actions">
+        <div v-if="child.can_edit_records && active.type !== 'family_group'" class="actions">
           <v-btn color="primary" :disabled="busy" @click="record()"
-            >Thêm nhật ký bé</v-btn
+            aria-label="Thêm nhật ký"
+            >Thêm nhật ký</v-btn
           ><v-btn
-            v-if="child.can_manage"
+            v-if="child.can_manage && active.type !== 'family_group'"
             :disabled="busy"
             @click="profile(child)"
-            >Sửa hồ sơ bé</v-btn
+            aria-label="Sửa hồ sơ"
+            >Sửa hồ sơ</v-btn
           ><v-btn
             color="error"
             variant="text"
             :disabled="busy"
-            v-if="child.can_manage"
+            v-if="child.can_manage && active.type !== 'family_group'"
             @click="askDelete()"
-            >Xóa hồ sơ bé</v-btn
+            aria-label="Xóa hồ sơ bé"
+            >Xóa hồ sơ</v-btn
           >
         </div>
-        <p>
-          Số đo chỉ ghi nhận, không đánh giá phát triển hoặc chẩn đoán. Lịch
-          tiêm do phụ huynh tự nhập theo hướng dẫn đã nhận; ứng dụng không đề
-          xuất lịch tiêm.
-        </p>
         <p v-if="!rows.length">Chưa có nhật ký.</p>
         <article class="child-record" v-for="r in rows" :key="r.id">
           <span
@@ -362,15 +391,20 @@ load()
             }}{{ r.weight_kg ? ' · ' + r.weight_kg + ' kg' : '' }}
           </p>
           <p v-if="r.note">{{ r.note }}</p>
-          <div v-if="child.can_edit_records" class="actions">
-            <v-btn variant="text" :disabled="busy" @click="record(r)"
-              >Sửa nhật ký bé</v-btn
+          <div v-if="child.can_edit_records && active.type !== 'family_group'" class="actions">
+            <v-btn
+              variant="text"
+              :disabled="busy"
+              :aria-label="'Sửa nhật ký ' + r.title"
+              @click="record(r)"
+              >Sửa</v-btn
             ><v-btn
               variant="text"
               color="error"
               :disabled="busy"
+              :aria-label="'Xóa nhật ký ' + r.title"
               @click="removeRecord(r)"
-              >Xóa nhật ký bé</v-btn
+              >Xóa</v-btn
             >
           </div>
         </article>
@@ -407,7 +441,7 @@ load()
         <p>
           {{
             mode === 'profile'
-              ? 'Chọn ai được xem hồ sơ và toàn bộ nhật ký của bé.'
+              ? 'Chọn hộ/đại gia đình được xem hồ sơ và liên kết tài khoản của bé.'
               : child?.shared_household_name
                 ? '🏠 Chia sẻ với ' + child.shared_household_name
                 : '🔒 Riêng tư trong tài khoản này.'
@@ -425,18 +459,44 @@ load()
                 v-model="birth"
                 :latest="today()" />
               <v-select
-                label="Ai được xem hồ sơ bé?"
+                label="Chia sẻ với một hộ"
                 v-model="sharedHousehold"
                 @update:model-value="editorIds = []"
                 :items="[
-                  { title: '🔒 Chỉ mình tôi', value: null },
+                  { title: 'Không chia sẻ hộ', value: null },
                   ...households.map((h) => ({
                     title: '🏠 ' + h.name,
                     value: h.id,
                   })),
                 ]"
-                hint="Chia sẻ cả hồ sơ và nhật ký. Chỉ người tạo quản lý hồ sơ, quyền chia sẻ và xóa hồ sơ."
+                hint="Chia sẻ hồ sơ và nhật ký với thành viên hộ; người tạo vẫn quản lý hồ sơ."
                 persistent-hint />
+              <v-select
+                label="Chia sẻ với đại gia đình"
+                v-model="sharedFamilyGroup"
+                :items="[
+                  { title: '🔒 Không chia sẻ', value: null },
+                  ...familyGroups.map((f) => ({
+                    title: '👪 ' + f.name,
+                    value: f.id,
+                  })),
+                ]"
+                hint="Thành viên đại gia đình chỉ xem hồ sơ và nhật ký."
+                persistent-hint
+              />
+              <v-select
+                label="Liên kết tài khoản của bé"
+                v-model="linkedAccountUserId"
+                :items="[
+                  { title: 'Chưa liên kết tài khoản', value: null },
+                  ...linkAccounts.map((u) => ({
+                    title: u.name,
+                    value: u.user_id,
+                  })),
+                ]"
+                hint="Tài khoản được liên kết xem hồ sơ và nhật ký của bé ở mọi không gian. Bố mẹ vẫn quản lý nội dung; avatar lấy từ tài khoản này."
+                persistent-hint
+              />
               <div v-if="sharedHousehold" class="child-access-options">
                 <h3>Ai cùng ghi nhật ký bé?</h3>
                 <p>
@@ -534,14 +594,44 @@ load()
   </div>
 </template>
 <style>
-.children-hero {
+.children-toolbar {
   display: flex;
-  gap: 20px;
   align-items: center;
-  background: var(--soft);
+  justify-content: flex-end;
+  padding: 0;
+  margin-bottom: 14px;
 }
-.children-hero > span {
-  font-size: 48px;
+.children-toolbar .actions {
+  margin: 0;
+}
+.children-status {
+  margin: 0 0 12px !important;
+  color: var(--muted);
+  font-size: 14px;
+}
+.children-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.children-count {
+  display: grid;
+  min-width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 13px;
+}
+.children-empty {
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  background: var(--shade);
+  color: var(--muted);
 }
 .children-module p {
   margin: 12px 0;
@@ -550,7 +640,7 @@ load()
 }
 .children-layout {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
 .children-layout > section {
@@ -560,18 +650,89 @@ load()
 .children-list {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 360px));
+  align-content: start;
+  justify-content: start;
 }
 .children-list button {
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
   display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 16px;
+  align-items: center;
   gap: 12px;
+  min-height: 98px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--card), var(--soft));
   text-align: left;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.children-card-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--soft);
+  font-size: 25px;
+}
+.children-card-avatar {
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  object-fit: cover;
+}
+.children-card-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.children-card-copy strong,
+.children-card-date,
+.children-card-access {
+  overflow-wrap: anywhere;
+}
+.children-card-date {
+  color: var(--muted);
+  font-size: 13px;
+}
+.children-card-access {
+  color: var(--muted);
+  font-size: 12px;
+}
+.children-card-arrow {
+  color: var(--accent);
+  font-size: 26px;
+  line-height: 1;
+}
+.children-list button:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 5px 16px #14354812;
 }
 .children-list button[aria-pressed='true'] {
-  background: var(--soft);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.child-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+.child-detail-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.child-detail-meta {
+  color: var(--muted);
 }
 .child-record {
   padding: 20px 0;
@@ -596,6 +757,21 @@ load()
   border: 0;
   min-width: 0;
 }
+.child-access-options {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--shade);
+}
+.child-access-options h3,
+.child-access-options p {
+  margin: 0;
+}
+.child-access-options > .v-input {
+  margin: 0;
+}
 .child-pair {
   display: grid;
   gap: 12px;
@@ -603,7 +779,10 @@ load()
 }
 @media (min-width: 960px) {
   .children-layout.has-child {
-    grid-template-columns: minmax(240px, 0.7fr) minmax(0, 1.5fr);
+    grid-template-columns: minmax(320px, 0.38fr) minmax(0, 1.62fr);
+  }
+  .children-layout.has-child > section {
+    padding: 20px;
   }
   .child-pair {
     grid-template-columns: 1fr 1fr;

@@ -96,7 +96,10 @@ const navGroups = computed<NavGroup[]>(() => {
       items: personal
         ? [link('children', 'Bé nhà mình', mdiBabyFaceOutline)]
         : family
-          ? [link('registry:people', 'Gia phả', mdiFamilyTree)]
+          ? [
+              link('children', 'Bé nhà mình', mdiBabyFaceOutline),
+              link('registry:people', 'Gia phả', mdiFamilyTree),
+            ]
           : [
               link('children', 'Bé nhà mình', mdiBabyFaceOutline),
               link('kitchen', 'Bếp nhà mình', mdiFoodOutline),

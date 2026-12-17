@@ -3,9 +3,13 @@ Nền sáng #F3F6F8, tiêu đề #183648, nút chính #167C68 chữ trắng, và
 
 Lưới 4px, khoảng cách 8/12/16/24/32. Nội dung 16px, tiêu đề 21–34px. VBtn cao ≥44px. Nút và trường nhập bo 7px, khối 8–10px. VTextField có nhãn, VAlert cho lỗi, xác nhận thao tác phá hủy. Một cột 360px, không cuộn ngang. M2 thêm điều hướng dưới trên mobile, sidebar từ 960px, panel lịch chuyển thành chi tiết riêng khi hẹp. Luôn hiện tên và phạm vi, không hiện số tiền riêng ở trang chung.
 
-M2 dùng điều hướng dưới 5 mục khi hẹp, sidebar từ 960px. Chi tiết ngày thay lịch tháng trên mobile, có nút quay lại. Số âm nhỏ đi cùng số dương lớn, ký hiệu N cho tháng nhuận, hình thoi vàng đánh dấu lễ và chấm tròn báo sự kiện. Màu nền đánh dấu ngày chọn, viền xanh cho hôm nay.
+M2 dùng điều hướng dưới 5 mục khi hẹp, sidebar từ 960px. Chi tiết ngày thay lịch tháng trên mobile, có nút quay lại. Số âm nhỏ đi cùng số dương lớn, ký hiệu N cho tháng nhuận, hình thoi vàng đánh dấu lễ. Ngày có sự kiện dùng icon: bánh cho sinh nhật, nến cho ngày giỗ, trái tim cho kỷ niệm/cưới và lịch cho sự kiện khác; hiện tối đa hai icon/ngày, phần còn lại gộp bằng số đếm. Ngày chọn có nền xanh; hôm nay có viền xanh. Icon đi kèm chú giải và tên sự kiện trong nhãn truy cập.
 
 M2b hiển thị ba nút chuyển tab trong Lịch, trạng thái chọn dùng aria-pressed. Nhãn tiếng Việt và chữ mô tả phân biệt nhóm giờ. Lưới 12 con giáp có tên chi và con vật. Bảng giờ, trang tra cứu và ghi chú đều kế thừa Be Vietnam Pro. Chi tiết phương pháp mở bằng bàn phím qua Nguồn và giới hạn.
+
+Xem ngày mặc định dùng thẻ tờ lịch giấy màu kem, đầu trang đỏ, ngày dương lớn và ngày âm/Can Chi phân cấp rõ. Có nút quay lại bố cục tra cứu cũ; trên màn hẹp các chi tiết giờ tự xuống hàng. Cấu hình nhắc mùng 1/rằm dùng VSwitch và VSelect, đặt ngày trước mặc định 3 ngày.
+
+Khi đổi không gian, đóng danh sách chọn và phủ màn bằng hộp trạng thái căn giữa có vòng xoay cùng tên không gian đích cho tới khi `/me/space`, `/me` và quyền thành viên tải xong. Dùng màu theme và cùng bố cục đáp ứng desktop/mobile; không cho kích hoạt lại lúc đang bận.
 
 ## Giao diện web sau M2b
 Vùng làm việc sử dụng chiều rộng còn lại bên cạnh menu trái. Khoảng đệm co giãn 20–40px. Từ 960px dùng menu dọc cố định rộng 214–248px, thu gọn còn 76px. Dưới 960px giữ điều hướng dưới và nút tài khoản góc phải. Form đăng nhập, hồ sơ và mật khẩu giữ giới hạn chiều rộng để dễ đọc. Khối ngày và lịch nhỏ dùng hai cột trên desktop.
@@ -67,7 +71,7 @@ Bộ tính toán không dùng giới hạn tools-form 760px: desktop từ 960px 
 📓 chỉ hiện trong hub cá nhân, không hiển thị số tiền ở hub/home. Card lưới tận dụng chiều ngang, phân biệt Bạn cho vay/Bạn đi vay, số còn lại lớn, gốc/đã trả và trạng thái quá hạn/đã trả đủ bằng chữ. Tạo/sửa và ghi trả dùng dialog 960px, VSelect chiều vay, DateField các ngày; lịch sử có trạng thái Đã hủy và xác nhận hủy khoản trả. Nêu rõ riêng tư và không chuyển tiền/nhắc đòi nợ. Be Vietnam Pro/theme chung, mobile một cột và cuộn dialog.
 
 ## Bé nhà mình và vòng đời hồ sơ
-🧸 ở Tiện ích cá nhân, tách danh sách bé/nhật ký khi đã chọn và tận dụng chiều ngang. Biểu mẫu 960px dùng DateField/VSelect, mục số đo có cm/kg và số lẻ; nhãn lịch tự nhập, dự kiến/đã ghi nhận, riêng tư rõ ràng. Không biểu đồ chuẩn tăng trưởng/chẩn đoán/khuyến nghị tiêm. Xóa gõ tên và thông báo không có thùng rác.
+🧸 ở Tiện ích cá nhân, không lặp hero/tên người dùng hoặc giải thích quyền đã hiện theo từng hồ sơ. Thanh tác vụ gọn; danh sách hồ sơ dạng thẻ có icon, ngày sinh, trạng thái chia sẻ, chiều rộng tối đa360px. Desktop khi đã chọn hồ sơ dùng cột danh sách tối thiểu320px cạnh chi tiết rộng; mobile xếp dọc. Biểu mẫu 960px dùng DateField/VSelect, mục số đo có cm/kg và số lẻ; nhãn lịch tự nhập, dự kiến/đã ghi nhận, riêng tư rõ ràng. Không biểu đồ chuẩn tăng trưởng/chẩn đoán/khuyến nghị tiêm. Xóa gõ tên và thông báo không có thùng rác.
 RecordLifecycle dùng chung Quỹ/Sổ nợ: Xuất JSON, Đóng/Mở lại, xóa toàn bộ chỉ khi đóng; dialog xóa 800px yêu cầu tên và mật khẩu, nhắc nên xuất trước. Mật khẩu chỉ trong form tạm, xóa khi đóng form, không vào storage. UtilityHub tải lười để giảm JS màn hình đầu.
 
 ## M8a · Kiểm tra ứng dụng
@@ -130,3 +134,6 @@ Phân biệt Tên đăng nhập bắt buộc với Email liên hệ (tùy chọn
 
 ## Quản lý quan hệ gia phả gọn
 Cây là nội dung chính, danh sách tên phụ đặt trong details. Quan hệ dùng thẻ lưới responsive310px tối thiểu, khoảng cách8px; icon trái tim/cha mẹ–con và nút gỡ44px có aria-label đầy đủ. Tên bấm mở hồ sơ, văn bản mô tả chiều quan hệ. Thêm quan hệ mở VDialog960px/lề12px với VSelect outlined compact40px, câu xem trước và Hủy/Lưu. Không kéo ba select dài trên trang. Popup teleport tự lấy biến màu Vuetify để nền/chữ tương phản cả hai theme; không dùng tên hoặc dữ liệu gia đình thực làm ví dụ trong mã.
+
+## Chia sẻ hồ sơ bé
+Form VDialog dùng một cột và gap14px giữa VSelect chia sẻ hộ, đại gia đình, tài khoản bé và ghi chú. Nhóm quyền người cùng cập nhật có nền nhẹ, viền bo và grid gap12px riêng giữa các VSelect để label không chạm nhau. Ảnh tài khoản liên kết cắt tròn ở chi tiết và vuông bo góc trong thẻ; ảnh luôn qua API private/no-store. Family reader chỉ thấy ảnh khi tài khoản bé đồng ý cho đúng family; household reader dùng biểu tượng mặc định. Trong scope đại gia đình chỉ hiển thị nội dung đã chia sẻ, không render nút ghi.

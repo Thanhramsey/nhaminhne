@@ -8,6 +8,7 @@ Route::prefix('children')->name('children.')->where(['id' => '[1-9][0-9]*', 'rec
     Route::post('/', ChildController::class)->name('create');
     Route::put('{id}', ChildController::class)->name('change');
     Route::delete('{id}', ChildController::class)->name('remove');
+    Route::get('{id}/avatar', [ChildController::class, 'avatar'])->name('avatar');
     Route::get('{id}/records', ChildController::class)->name('records');
     Route::post('{id}/records', ChildController::class)->name('record-create');
     Route::put('{id}/records/{record}', ChildController::class)->name('record-change');
