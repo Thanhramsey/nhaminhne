@@ -13,12 +13,23 @@ import {
   VProgressLinear,
   VForm,
   VSpacer,
+  VMenu,
+  VList,
+  VListItem,
 } from 'vuetify/components'
 import {
   mdiAccountPlus,
   mdiAccountGroup,
   mdiShieldAccount,
   mdiHomeOutline,
+  mdiDotsHorizontal,
+  mdiAccountEditOutline,
+  mdiLockReset,
+  mdiShieldOffOutline,
+  mdiHomePlusOutline,
+  mdiRefresh,
+  mdiAccountCheckOutline,
+  mdiEyeOutline,
 } from '@mdi/js'
 import { api, roles, useAccount } from './store'
 
@@ -174,6 +185,24 @@ function create() {
     await account.load()
   }, 'Đã tạo tài khoản. Người nhận cần đổi mật khẩu ban đầu khi đăng nhập.')
 }
+function initials(name: string) {
+  return name
+    .replace(/\([^)]*\)/g, '')
+    .trim()
+    .split(/\s+/)
+    .slice(-2)
+    .map((word) => Array.from(word)[0])
+    .join('')
+    .toUpperCase()
+}
+function canAssign(member: Member) {
+  return (
+    member.id !== account.profile?.user.id &&
+    !!directory.value?.households.some(
+      (h) => !member.households.some((x) => x.household_id === h.id),
+    )
+  )
+}
 function openAssignment(member: Member) {
   target.value = member
   assignment.household_id = null
@@ -210,7 +239,12 @@ onMounted(() => run(load))
         <p>Tạo tài khoản và sắp xếp người thân vào đúng hộ.</p>
       </div>
       <div class="d-flex ga-2">
-        <v-btn variant="text" :disabled="busy" @click="run(load)">Tải lại</v-btn
+        <v-btn
+          variant="text"
+          :prepend-icon="mdiRefresh"
+          :disabled="busy"
+          @click="run(load)"
+          >Tải lại</v-btn
         ><v-btn
           v-if="directory?.can_admin"
           color="primary"
@@ -235,105 +269,161 @@ onMounted(() => run(load))
         >Chủ đại gia đình có thể cấp quyền admin tài khoản cho thành viên để tạo
         và gán tài khoản.</v-alert
       >
-      <p v-else class="my-3">
-        <v-icon :icon="mdiShieldAccount" size="20" />
-        {{ directory.is_owner ? 'Chủ đại gia đình' : 'Admin tài khoản' }} · Quản
-        lý tài khoản không tự cấp quyền chủ hộ hoặc quyền đọc sổ riêng.
-      </p>
+
+      <div v-else class="account-context">
+        <span class="account-context-role"
+          ><v-icon :icon="mdiShieldAccount" size="18" />{{
+            directory.is_owner ? 'Chủ đại gia đình' : 'Admin tài khoản'
+          }}</span
+        >
+        <span
+          >{{ directory.members.length }} người nhà · Quản lý hồ sơ và quyền
+          truy cập</span
+        >
+      </div>
       <div v-if="directory.can_admin" class="family-member-grid">
         <v-card
           v-for="m in directory.members"
           :key="m.id"
-          variant="outlined"
-          class="pa-4"
+          variant="flat"
+          class="member-card"
+          :class="{ 'member-card-self': m.id === account.profile?.user.id }"
         >
-          <div class="d-flex align-center ga-3 mb-3">
-            <v-avatar color="primary" variant="tonal"
+          <div class="member-card-head">
+            <v-avatar
+              color="primary"
+              variant="tonal"
+              size="48"
+              class="member-avatar"
               ><img
                 v-if="m.avatar_url"
                 :src="m.avatar_url"
                 alt=""
                 class="managed-card-avatar"
-              /><span v-else>{{
-                m.name.trim().charAt(0).toUpperCase()
-              }}</span></v-avatar
+              /><span v-else>{{ initials(m.name) }}</span></v-avatar
             >
             <div class="member-identity">
               <strong>{{ m.name }}</strong>
-              <div class="text-body-2">{{ m.email }}</div>
+              <div class="member-email">{{ m.email }}</div>
             </div>
-          </div>
-          <v-chip size="small" variant="tonal" class="mr-1 mb-2">{{
-            roles[m.role]
-          }}</v-chip>
-          <v-chip
-            v-if="m.account_admin"
-            size="small"
-            color="primary"
-            class="mb-2"
-            :prepend-icon="mdiShieldAccount"
-            >Admin tài khoản</v-chip
-          >
-          <v-chip
-            v-if="m.must_change_password"
-            size="small"
-            color="warning"
-            class="mb-2"
-            >Cần đổi mật khẩu khi đăng nhập</v-chip
-          >
-          <div class="d-flex flex-wrap ga-1 my-2">
-            <v-chip
-              v-for="h in m.households"
-              :key="h.household_id"
-              size="small"
-              :prepend-icon="mdiHomeOutline"
-              variant="outlined"
-              >{{
-                directory.households.find((x) => x.id === h.household_id)?.name
-              }}
-              · {{ roles[h.role] }}</v-chip
+            <span v-if="m.id === account.profile?.user.id" class="member-you"
+              >Bạn</span
             >
           </div>
-          <div class="d-flex flex-wrap ga-1 mt-3">
-            <v-btn
-              v-if="m.can_manage"
+          <div class="member-badges">
+            <v-chip
               size="small"
               variant="tonal"
-              :disabled="busy"
-              @click="manage(m, 'profile')"
-              >Sửa tài khoản</v-btn
+              :color="m.role === 'owner' ? 'primary' : undefined"
+              :prepend-icon="
+                m.role === 'viewer' ? mdiEyeOutline : mdiAccountCheckOutline
+              "
+              >{{
+                m.role === 'owner' ? 'Chủ đại gia đình' : roles[m.role]
+              }}</v-chip
             >
+            <v-chip
+              v-if="m.account_admin && m.role !== 'owner'"
+              size="small"
+              variant="tonal"
+              color="primary"
+              :prepend-icon="mdiShieldAccount"
+              >Admin</v-chip
+            >
+            <v-chip
+              v-if="m.must_change_password"
+              size="small"
+              variant="tonal"
+              color="warning"
+              :prepend-icon="mdiLockReset"
+              >Cần đổi mật khẩu</v-chip
+            >
+          </div>
+          <div class="member-homes">
+            <div
+              v-for="h in m.households"
+              :key="h.household_id"
+              class="member-home"
+            >
+              <v-icon :icon="mdiHomeOutline" size="17" /><span>{{
+                directory.households.find((x) => x.id === h.household_id)?.name
+              }}</span
+              ><small>{{
+                h.role === 'owner' ? 'Chủ hộ' : roles[h.role]
+              }}</small>
+            </div>
+            <span v-if="!m.households.length" class="member-no-home"
+              >Chưa gán vào hộ được quản lý</span
+            >
+          </div>
+          <div class="member-actions">
             <v-btn
               v-if="m.can_manage"
-              size="small"
-              variant="text"
+              color="primary"
+              variant="tonal"
+              :prepend-icon="mdiAccountEditOutline"
               :disabled="busy"
-              @click="manage(m, 'password')"
-              >Đặt lại mật khẩu</v-btn
+              @click="manage(m, 'profile')"
+              >Sửa hồ sơ</v-btn
             >
             <v-btn
               v-if="m.id !== account.profile?.user.id"
-              size="small"
-              variant="tonal"
-              :disabled="
-                busy ||
-                !directory.households.some(
-                  (h) => !m.households.some((x) => x.household_id === h.id),
-                )
-              "
-              @click="openAssignment(m)"
-              >Gán vào hộ</v-btn
-            >
-            <v-btn
-              v-if="directory.is_owner && m.role === 'member'"
-              size="small"
               variant="text"
-              :disabled="busy"
-              @click="update('/admins/' + m.id, !m.account_admin)"
-              >{{
-                m.account_admin ? 'Thu hồi admin' : 'Cấp admin tài khoản'
-              }}</v-btn
+              class="member-assign"
+              :prepend-icon="mdiHomePlusOutline"
+              :disabled="busy || !canAssign(m)"
+              @click="openAssignment(m)"
+              >Gán hộ</v-btn
             >
+            <span
+              v-if="m.id === account.profile?.user.id"
+              class="member-self-note"
+              ><v-icon :icon="mdiAccountCheckOutline" size="18" /> Tài khoản
+              đang sử dụng</span
+            >
+            <v-menu
+              v-if="m.can_manage || (directory.is_owner && m.role === 'member')"
+              location="bottom end"
+            >
+              <template #activator="{ props: menuProps }"
+                ><v-btn
+                  v-bind="menuProps"
+                  :icon="mdiDotsHorizontal"
+                  variant="text"
+                  class="member-more"
+                  :disabled="busy"
+                  :aria-label="'Thao tác khác với ' + m.name"
+                  :title="'Thao tác khác với ' + m.name"
+              /></template>
+              <v-list
+                class="member-action-menu"
+                density="comfortable"
+                min-width="270"
+              >
+                <v-list-item
+                  v-if="m.can_manage"
+                  :prepend-icon="mdiLockReset"
+                  title="Đặt lại mật khẩu"
+                  subtitle="Hủy phiên cũ, cấp mật khẩu tạm"
+                  @click="manage(m, 'password')"
+                />
+                <v-list-item
+                  v-if="directory.is_owner && m.role === 'member'"
+                  :prepend-icon="
+                    m.account_admin ? mdiShieldOffOutline : mdiShieldAccount
+                  "
+                  :title="
+                    m.account_admin ? 'Thu hồi quyền admin' : 'Cấp quyền admin'
+                  "
+                  :subtitle="
+                    m.account_admin
+                      ? 'Giữ quyền thành viên hiện tại'
+                      : 'Quản lý tài khoản trong đại gia đình'
+                  "
+                  @click="update('/admins/' + m.id, !m.account_admin)"
+                />
+              </v-list>
+            </v-menu>
           </div>
         </v-card>
       </div>
@@ -520,6 +610,184 @@ onMounted(() => run(load))
   </section>
 </template>
 <style scoped>
+.account-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 18px 0;
+  font-size: 13px;
+  color: rgba(var(--v-theme-on-surface), 0.68);
+}
+.account-context-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: rgb(var(--v-theme-primary));
+}
+.member-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.11);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px #00000004;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.member-card:hover {
+  border-color: rgba(var(--v-theme-primary), 0.35);
+  box-shadow: 0 5px 18px #00000008;
+}
+.member-card-self {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--v-theme-primary), 0.065),
+    transparent 75%
+  );
+}
+.member-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.member-avatar {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 14px !important;
+}
+.member-identity strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.member-email {
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(var(--v-theme-on-surface), 0.62);
+  overflow-wrap: anywhere;
+}
+.member-you {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.09);
+  padding: 3px 7px;
+  border-radius: 4px;
+}
+.member-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.member-badges :deep(.v-chip) {
+  font-size: 11px;
+  height: 25px;
+  border-radius: 5px;
+}
+.member-homes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.member-home {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  background: rgba(var(--v-theme-on-surface), 0.035);
+  color: rgba(var(--v-theme-on-surface), 0.8);
+  font-size: 12px;
+}
+.member-home > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.member-home > small {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: rgba(var(--v-theme-on-surface), 0.58);
+}
+.member-no-home {
+  color: rgba(var(--v-theme-on-surface), 0.52);
+  font-size: 12px;
+  padding: 7px 0;
+}
+.member-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.07);
+}
+.member-actions :deep(.v-btn) {
+  font-size: 12px;
+  letter-spacing: 0;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 6px;
+}
+.member-actions :deep(.v-btn .v-btn__prepend) {
+  margin-inline-end: 5px;
+}
+.member-actions :deep(.v-btn .v-icon) {
+  font-size: 19px;
+}
+.member-actions .member-more {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+.member-self-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 12px;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+:global(.member-action-menu) {
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 8px !important;
+  padding: 6px !important;
+  box-shadow: 0 10px 30px #0002 !important;
+}
+:global(.member-action-menu .v-list-item) {
+  border-radius: 5px;
+  min-height: 60px;
+}
+:global(.member-action-menu .v-list-item-title) {
+  font-size: 13px;
+  font-weight: 600;
+}
+:global(.member-action-menu .v-list-item-subtitle) {
+  font-size: 11px;
+  margin-top: 3px;
+}
+:global(.member-action-menu .v-list-item__prepend .v-icon) {
+  font-size: 21px;
+  opacity: 0.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-card {
+    transition: none;
+  }
+}
 .managed-card-avatar {
   width: 100%;
   height: 100%;
@@ -538,7 +806,7 @@ onMounted(() => run(load))
 }
 .family-member-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 296px), 1fr));
   gap: 16px;
 }
 .family-form-grid {

@@ -45,7 +45,7 @@ Theo yêu cầu người dùng ở lần thay đổi này, không chạy PHPUnit
 UAT nên thử: chủ cấp admin cho member; admin tạo/chọn hộ; tài khoản mới buộc đổi mật khẩu; viewer và admin nhóm khác bị chặn; chủ hộ dừng cho phép; email/membership có sẵn không bị ghi đè. Dùng dữ liệu giả riêng.
 
 ## Sửa hồ sơ và reset mật khẩu · 17/12/2026
-Trong thẻ người thân chọn **Sửa tài khoản** hoặc **Đặt lại mật khẩu**. Chủ family quản lý member/viewer, gồm admin được ủy quyền; delegated admin chỉ quản lý người thường. Không ai sửa/reset chính mình hoặc chủ family từ màn này, delegated admin không quản lý admin khác. Bản thân dùng Hồ sơ/Đổi mật khẩu ở menu góc phải. Server kiểm scope/role hiện tại ở mỗi lần đọc/ghi, kể cả avatar.
+Trong thẻ người thân chọn **Sửa hồ sơ**; mở menu **⋯** để **Đặt lại mật khẩu**, cấp hoặc thu hồi admin. Chủ family quản lý member/viewer, gồm admin được ủy quyền; delegated admin chỉ quản lý người thường. Không ai sửa/reset chính mình hoặc chủ family từ màn này, delegated admin không quản lý admin khác. Bản thân dùng Hồ sơ/Đổi mật khẩu ở menu góc phải. Server kiểm scope/role hiện tại ở mỗi lần đọc/ghi, kể cả avatar.
 
 Sửa gồm họ tên, email, ngày sinh tùy chọn, giới tính, biệt danh và avatar (thay/xóa). Phải nhập mật khẩu hiện tại của **admin**, không phải người nhận. Ngày dùng DateField, giới tính VSelect, dialog960px. Avatar JPEG/PNG/WebP≤2MB/2048px, tái mã hóa JPEG≤512px qua AvatarFile dùng chung với tự sửa hồ sơ, private/no-store. Không bật consent hoặc sửa CCCD, quyền hộ, gia phả, bé/tài chính. Sửa thông tin là sửa profile toàn tài khoản ở mọi family, không phải bản sao trong từng nhóm. Đổi email hủy session cũ và rotate remember_token.
 

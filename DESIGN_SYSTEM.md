@@ -113,3 +113,6 @@ Thẻ cài không chặn trang, góc dưới bên phải desktop, trên thanh đ
 
 ## Sửa tài khoản người nhà
 Thẻ thành viên có avatar private hoặc initials, chip Cần đổi mật khẩu và nút Sửa tài khoản/Đặt lại mật khẩu theo can_manage. FamilyAccountEditor dùng VDialog960px, scroll, lề12px; DateField1900–hôm nay cho DOB, VSelect giới tính, VFileInput JPEG/PNG/WebP. Phân biệt rõ mật khẩu xác nhận của admin với mật khẩu tạm target. Hủy/unmount xóa password/file khỏi state; không localStorage. Reset hiển thị cảnh báo toàn tài khoản và nhập lại đúng tên.
+
+## Thẻ người nhà và nhóm thao tác
+Thẻ border nhẹ8px, avatar48px với hai chữ tên (bỏ biệt danh trong ngoặc khi tạo initials), email phụ và chip role có icon. Tài khoản đang dùng có nhãn Bạn; hộ hiển thị theo hàng nền nhẹ và nhãn Chủ hộ riêng. Footer chỉ có Sửa hồ sơ tonal/primary + Gán hộ text/icon, các thao tác reset/cấp-thu hồi admin gom vào VMenu dấu⋯ với VListItem icon/nhãn/mô tả. Vùng bấm44px, popup270px, keyboard/Escape theo Vuetify, aria-label cụ thể. Theme theo biến Vuetify, không đổi quyền hoặc API.
