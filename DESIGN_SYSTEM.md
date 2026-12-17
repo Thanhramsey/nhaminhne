@@ -127,3 +127,6 @@ Popup sửa tài khoản: Họ tên/email/biệt danh/giới tính cùng outline
 
 ## Tên đăng nhập và liên hệ
 Phân biệt Tên đăng nhập bắt buộc với Email liên hệ (tùy chọn), autocomplete username/email đúng mục đích; không gợi ý nhập email ở login. ContactFields dùng chung self/admin/create: 2cột desktop/1cột mobile, outlined compact40px, nhóm Liên hệ/Mạng xã hội/Thông tin thêm, label rõ và không kéo select cao dư. Tạo tài khoản gom liên hệ vào details tùy chọn; admin dialog vẫn960px/cuộn/footer cố định. Không CCCD ở giao diện hoặc tự chia sẻ liên hệ lên cây.
+
+## Quản lý quan hệ gia phả gọn
+Cây là nội dung chính, danh sách tên phụ đặt trong details. Quan hệ dùng thẻ lưới responsive310px tối thiểu, khoảng cách8px; icon trái tim/cha mẹ–con và nút gỡ44px có aria-label đầy đủ. Tên bấm mở hồ sơ, văn bản mô tả chiều quan hệ. Thêm quan hệ mở VDialog960px/lề12px với VSelect outlined compact40px, câu xem trước và Hủy/Lưu. Không kéo ba select dài trên trang. Popup teleport tự lấy biến màu Vuetify để nền/chữ tương phản cả hai theme; không dùng tên hoặc dữ liệu gia đình thực làm ví dụ trong mã.

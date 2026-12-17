@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import FamilyTree from './FamilyTree.vue'
+import {
+  mdiArrowDownRight,
+  mdiHeartOutline,
+  mdiLinkOff,
+  mdiLinkPlus,
+  mdiClose,
+} from '@mdi/js'
 import { vehicleTypes, plateLabel, vehicleIcon } from './vehicles'
 import { VDialog } from 'vuetify/components'
-import { ref, computed, onUnmounted } from 'vue'
+import { ref, computed, onUnmounted, watch } from 'vue'
 const props = defineProps<{ initialModule?: Module }>()
 const emit = defineEmits<{ 'module-change': [module: Module] }>()
 import { api, useAccount } from '../account/store'
@@ -71,6 +78,17 @@ const day = ref(today()),
 const from = ref<number>(),
   to = ref<number>(),
   relation = ref('parent')
+const linkEditing = ref(false)
+function openRelationship() {
+  from.value = id.value
+  to.value = undefined
+  relation.value = 'parent'
+  error.value = ''
+  linkEditing.value = true
+}
+watch(from, () => {
+  if (to.value === from.value) to.value = undefined
+})
 if (module.value === 'bills') kind.value = 'payment'
 const controller = new AbortController(),
   signal = controller.signal
@@ -266,6 +284,7 @@ function link() {
       { signal },
     )
     await list()
+    linkEditing.value = false
   })
 }
 function unlink(edge: Edge) {
@@ -518,7 +537,21 @@ load()
         <p v-if="!rows.length">
           Chưa có dữ liệu. Chỉ nhập thông tin giả khi thử nghiệm.
         </p>
-        <div class="tool-record-list">
+        <details v-if="module === 'people'" class="family-directory">
+          <summary>Danh sách thành viên</summary>
+          <div class="tool-record-list">
+            <button
+              v-for="row in rows"
+              :key="row.id"
+              class="tool-person"
+              :aria-pressed="id === row.id"
+              @click="run(() => show(row.id))"
+            >
+              {{ row.name }}
+            </button>
+          </div>
+        </details>
+        <div v-else class="tool-record-list">
           <button
             v-for="row in rows"
             :key="row.id"
@@ -527,13 +560,11 @@ load()
             @click="run(() => show(row.id))"
           >
             {{
-              module === 'people'
-                ? '👤'
-                : module === 'vehicles'
-                  ? vehicleIcon(row.vehicle_type)
-                  : module === 'assets'
-                    ? '🏡'
-                    : '🧾'
+              module === 'vehicles'
+                ? vehicleIcon(row.vehicle_type)
+                : module === 'assets'
+                  ? '🏡'
+                  : '🧾'
             }}
             {{ row.name }}
             <small v-if="module === 'vehicles'"
@@ -546,54 +577,152 @@ load()
           </button>
         </div>
         <template v-if="module === 'people'">
-          <div v-for="edge in relatives" :key="edge.id" class="family-edge">
-            <button @click="run(() => show(edge.from_person_id))">
-              {{ label(edge.from_person_id) }}
-            </button>
-            {{ edge.kind === 'parent' ? '↓ cha/mẹ → con' : '↔ vợ/chồng' }}
-            <button @click="run(() => show(edge.to_person_id))">
-              {{ label(edge.to_person_id) }}
-            </button>
-            <v-btn
-              v-if="space.role !== 'viewer'"
-              variant="text"
-              color="error"
+          <div class="family-relations-heading">
+            <h3>Quan hệ trong gia đình</h3>
+            <span
+              >{{ relatives.length }} mối quan hệ{{
+                id ? ' · Của người đang chọn' : ''
+              }}</span
+            ><v-btn
+              v-if="space.role !== 'viewer' && rows.length > 1"
+              color="primary"
+              variant="tonal"
+              :prepend-icon="mdiLinkPlus"
               :disabled="busy"
-              @click="unlink(edge)"
-              >Gỡ</v-btn
+              @click="openRelationship"
+              >Thêm quan hệ</v-btn
             >
           </div>
-          <form
-            v-if="space.role !== 'viewer' && rows.length > 1"
-            @submit.prevent="link"
-          >
-            <h3>Liên kết hai người</h3>
-            <v-select
-              v-model="from"
-              label="Người thứ nhất"
-              :items="rows"
-              item-title="name"
-              item-value="id"
-            />
-            <v-select
-              v-model="relation"
-              label="Quan hệ"
-              :items="[
-                { title: 'Cha/mẹ → con', value: 'parent' },
-                { title: 'Vợ/chồng', value: 'spouse' },
-              ]"
-            />
-            <v-select
-              v-model="to"
-              label="Người thứ hai"
-              :items="rows.filter((r) => r.id !== from)"
-              item-title="name"
-              item-value="id"
-            />
-            <v-btn type="submit" :disabled="busy || !from || !to"
-              >Tạo quan hệ</v-btn
+          <div v-if="relatives.length" class="family-relations">
+            <article
+              v-for="edge in relatives"
+              :key="edge.id"
+              class="family-edge"
             >
-          </form>
+              <v-icon
+                size="18"
+                aria-hidden="true"
+                :icon="
+                  edge.kind === 'parent' ? mdiArrowDownRight : mdiHeartOutline
+                "
+              />
+              <div class="family-edge-people">
+                <button @click="run(() => show(edge.from_person_id))">
+                  {{ label(edge.from_person_id) }}
+                </button>
+                <span>{{
+                  edge.kind === 'parent' ? 'là cha/mẹ của' : 'là vợ/chồng của'
+                }}</span>
+                <button @click="run(() => show(edge.to_person_id))">
+                  {{ label(edge.to_person_id) }}
+                </button>
+              </div>
+              <v-btn
+                v-if="space.role !== 'viewer'"
+                :icon="mdiLinkOff"
+                size="small"
+                variant="text"
+                color="error"
+                :disabled="busy"
+                :aria-label="
+                  'Gỡ quan hệ giữa ' +
+                  label(edge.from_person_id) +
+                  ' và ' +
+                  label(edge.to_person_id)
+                "
+                title="Gỡ quan hệ"
+                @click="unlink(edge)"
+              />
+            </article>
+          </div>
+          <p v-else class="family-relations-empty">
+            Chưa có quan hệ nào. Hãy liên kết các thành viên để hoàn thiện cây
+            gia phả.
+          </p>
+          <v-dialog
+            v-model="linkEditing"
+            class="tool-dialog"
+            :persistent="busy"
+            scrollable
+            aria-labelledby="family-link-title"
+          >
+            <section class="family-link-dialog">
+              <header class="family-link-header">
+                <div>
+                  <h2 id="family-link-title">Liên kết hai người</h2>
+                  <p>Chọn đúng chiều cha/mẹ → con khi tạo quan hệ.</p>
+                </div>
+                <v-btn
+                  :icon="mdiClose"
+                  variant="text"
+                  aria-label="Đóng liên kết"
+                  :disabled="busy"
+                  @click="linkEditing = false"
+                />
+              </header>
+              <form @submit.prevent="link">
+                <fieldset class="family-link-fields" :disabled="busy">
+                  <v-select
+                    v-model="from"
+                    label="Người thứ nhất"
+                    :items="rows"
+                    item-title="name"
+                    item-value="id"
+                    variant="outlined"
+                    density="compact"
+                    hide-details="auto"
+                    :disabled="busy"
+                  />
+                  <v-select
+                    v-model="relation"
+                    label="Quan hệ"
+                    :items="[
+                      { title: 'Cha/mẹ → con', value: 'parent' },
+                      { title: 'Vợ/chồng', value: 'spouse' },
+                    ]"
+                    variant="outlined"
+                    density="compact"
+                    hide-details="auto"
+                    :disabled="busy"
+                  />
+                  <v-select
+                    v-model="to"
+                    label="Người thứ hai"
+                    :items="rows.filter((r) => r.id !== from)"
+                    item-title="name"
+                    item-value="id"
+                    variant="outlined"
+                    density="compact"
+                    hide-details="auto"
+                    :disabled="busy"
+                  />
+                </fieldset>
+                <p v-if="from && to" class="family-link-preview">
+                  <b>{{ label(from) }}</b>
+                  {{
+                    relation === 'parent' ? 'là cha/mẹ của' : 'là vợ/chồng của'
+                  }}
+                  <b>{{ label(to) }}</b>
+                </p>
+                <v-alert v-if="error" type="error">{{ error }}</v-alert>
+                <div class="actions family-link-actions">
+                  <v-btn
+                    variant="text"
+                    :disabled="busy"
+                    @click="linkEditing = false"
+                    >Hủy</v-btn
+                  ><v-btn
+                    type="submit"
+                    color="primary"
+                    :prepend-icon="mdiLinkPlus"
+                    :loading="busy"
+                    :disabled="busy || !from || !to || from === to"
+                    >Tạo quan hệ</v-btn
+                  >
+                </div>
+              </form>
+            </section>
+          </v-dialog>
         </template>
       </section>
       <section v-if="detail">
@@ -859,14 +988,68 @@ load()
   background: var(--soft);
   color: var(--accent);
 }
+.family-relations-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 24px;
+}
+.family-relations-heading h3 {
+  margin: 0;
+}
+.family-relations-heading > span,
+.family-edge-people span,
+.family-relations-empty {
+  color: var(--muted);
+}
+.family-relations-heading > span {
+  font-size: 13px;
+}
+.family-relations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
 .family-edge {
-  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
-  margin: 14px 0;
+  border-radius: 8px;
+  background: var(--card);
+}
+.family-edge-people button {
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+}
+.family-edge-people {
+  display: flex;
+  align-items: baseline;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.family-relations-empty {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 8px;
   background: var(--shade);
 }
-.family-edge button {
-  text-decoration: underline;
+@media (max-width: 599px) {
+  .family-relations {
+    grid-template-columns: 1fr;
+  }
+  .family-edge {
+    min-height: 48px;
+  }
 }
 .tool-module h3 {
   margin: 20px 0 12px;
@@ -976,5 +1159,114 @@ load()
   border-radius: 8px;
   padding: 16px;
   margin: 16px 0;
+}
+</style>
+
+<style>
+.family-directory {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 14px;
+  margin-top: 16px;
+}
+.family-directory summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.family-directory .tool-record-list {
+  padding-bottom: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 8px;
+}
+.family-directory .tool-person {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.family-relations-heading {
+  flex-wrap: wrap;
+}
+.tool-module .family-relations-heading h3 {
+  margin: 0;
+}
+.family-relations-heading > .v-btn {
+  margin-left: auto;
+  min-height: 44px;
+}
+.family-edge > .v-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.family-edge > .v-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.family-edge-people button {
+  min-height: 28px;
+  overflow-wrap: anywhere;
+}
+.family-edge-people button:hover {
+  text-decoration: underline;
+}
+.family-link-dialog {
+  --card: rgb(var(--v-theme-surface));
+  --ink: rgb(var(--v-theme-on-surface));
+  --accent: rgb(var(--v-theme-primary));
+  --line: rgba(var(--v-theme-on-surface), 0.16);
+  --soft: rgba(var(--v-theme-primary), 0.08);
+  background: var(--card);
+  color: var(--ink);
+  overflow-y: auto;
+}
+.family-link-header p {
+  margin: 8px 0 16px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+.family-link-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.family-link-header h2 {
+  margin: 0;
+}
+.family-link-fields {
+  display: grid;
+  gap: 16px;
+  border: 0;
+  padding: 8px 0;
+  min-width: 0;
+}
+.family-link-fields .v-input,
+.family-link-fields .v-input * {
+  box-sizing: border-box;
+}
+.family-link-preview {
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 6px;
+  color: var(--accent);
+}
+.family-link-actions {
+  justify-content: flex-end;
+}
+@media (min-width: 700px) {
+  .family-link-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .family-link-fields > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 599px) {
+  .family-relations-heading > .v-btn {
+    margin-left: 0;
+  }
 }
 </style>
