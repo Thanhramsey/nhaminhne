@@ -1,4 +1,21 @@
 # Tiến độ Nhà Mình Nè!
+## Trạng thái hiện hành khi bàn giao · 17/12/2026
+
+Đọc [HANDOVER.md](HANDOVER.md) trước khi tiếp tục. Tổng kết này có ưu tiên khi các đoạn lịch sử bên dưới mô tả trạng thái cũ. Source đối chiếu tại HEAD b202efb và working tree; không thêm tính năng/refactor trong lượt bàn giao.
+
+- **M0–M7 và các phần mở rộng đã có source; M8a local đã diễn tập, M8 tổng thể chưa nghiệm thu.** Còn UAT gia đình/Android/iPhone thật, staging HTTPS/cookie/quota/quyền tệp, backup ngoài host/retention, restore/rollback staging, Cron/Push thật khi có ủy quyền. Không xác nhận production hoặc InfinityFree đã chạy.
+- Source có34file migration:3file nền và31file nghiệp vụ, mới nhất000031 username/contact. Lịch sử ghi local đã migrate000031; lượt này không kết nối DB, không chạy migrate:status hoặc seed/reset/restore. DB local có dữ liệu người dùng; không dùng làm fixture, không xuất thông tin cá nhân/secret vào bàn giao.
+- Bằng chứng hồi quy chung gần nhất trước admin: sau editor bé/xe000028–29, backend91/91 (1531assertions), Vitest21/21, E2E52/52; M8restore100.000giao dịch giả/69bảng/8module_checks. Đây là kết quả lịch sử16/12, không bảo đảm source mới000030–31 đã qua cùng bộ test.
+- Admin tạo/gán, sửa/reset, username/contact có smoke giả riêng/syntax/lint/typecheck/build được ghi bên dưới. Không chạy suite BE/FE cho các đợt mới theo yêu cầu đang áp dụng. Nguồn test đã cập nhật không đồng nghĩa đã chạy. Diễn tập M8 chưa bao phủ đầy đủ admin/identity mới.
+- Back/PWA có sửa router/history và khôi phục phiên; chưa nghiệm thu vuốt/thoát/mở lại thực tế. Lời mời cài chỉ mở prompt được trình duyệt hỗ trợ. Nội dung tử vi đầy đủ còn thiếu bộ nội dung có quyền phát hành.
+- UI gia phả mới commit b202efb: danh sách phụ thu gọn; quan hệ lưới; liên kết VDialog/VSelect40px. Lint/typecheck/build đạt; preview API giả desktop1440/mobile390 có chọn/Hủy, chưa thử thiết bị thật/API ghi. Build cuối Vite7,46s/PWA62, chunk chính553,57KB còn warning>500KB.
+- Working tree còn ProfileForm.vue chưa commit: sửa selector/height40px, bỏ vài mô tả/hint và whitespace. Giữ diff; review/commit riêng trước khi tạo clone/release. Build local đã bao gồm diff, HEAD chưa bao gồm. Lượt bàn giao không sửa source này.
+- Nợ/giới hạn chính: chưa hồi quy sau000030–31; fixture restore mới chưa diễn tập; chunk lớn/OCRfile gần4MB; ComposerCLI cần xem lại cảnh báo/audit trước phát hành; CSP tối thiểu; hiệu năng CLI không là SLA hosting. Mock preview notifications có gọi lặp, chưa chứng minh lỗi app.
+- InfinityFree còn blocker theo tài liệu dự án: giới hạnJS1MB/OCRcore gần4MB và source ngoài htdocs; chưa kiểm lại chính sách/tài khoản thực ở lượt này. Không upload nguyên bản hoặc đưa env/storage/vendor ra public để lách. Gói ZIPx10 cũ không đồng bộ source mới. Danh sách công việc tiền staging chi tiết tại HANDOVER mục9.
+- README/DEPLOYMENT/NEXT_TASKS có vài đoạn cũ (M7a nói phần bếp chưa triển khai, Bé chỉowner); đọc theo source và docs/CHILDREN/AGENTS mới: hộ được xem share và editor được ghi nhật ký. Bàn giao ghi mâu thuẫn, không refactor tài liệu hàng loạt.
+- Lượt bàn giao: đọc source/routes/config/migration/test config/diff và biên bản, xác nhận34migration; chỉ tạo HANDOVER.md và cập nhật tài liệu này. Không chạy lại test/audit/build/diễn tập hoặc kiểm môi trường hosting; không ghi credential. Bước tiếp: review working tree, chốt phạm vi hồi quy trên demo riêng, rồi giải quyết tương thích hosting trước UAT staging.
+
+---
 14/12/2026 • Đã đọc kế hoạch 1.1. Ban đầu chỉ có PROJECT_PLAN.md, chưa có Git, chưa có DB cùng tiền tố.
 Laragon đang chạy Apache 2.4.66 và MySQL 8.4.3 cổng 3306. PHP CLI 8.3.30 (pdo_mysql, mbstring, openssl, intl, zip), Composer 2.9.4 từ bin Laragon, không có trên PATH mặc định. Node 24.14.0, npm 11.9, Git 2.53.
 M0, M1, M2, M2b, M3, M4, M5 và M6 đạt nghiệm thu local. Chọn Laravel 13, SPA tách thư mục cùng origin qua proxy. Tạo mới nhaminh_local. Tách bảng membership ngay M0, M1 bổ sung policy, lời mời và tùy chọn.
