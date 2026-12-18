@@ -19,7 +19,7 @@ class InboxController
         }
         $query = Inbox::entries($user)->whereIn('event_id', $tenant->events()->select('id'))->where('due_on', '>=', Inbox::today()->subDays(29)->toDateString());
         $unread = (clone $query)->whereNull('read_at')->count();
-        $list = $query->join('events', 'events.id', '=', 'inbox_items.event_id')->orderByDesc('due_on')->orderByDesc('inbox_items.id')->paginate(15, ['inbox_items.id', 'event_id', 'occurrence', 'due_on', 'read_at', 'events.title']);
+        $list = $query->join('events', 'events.id', '=', 'inbox_items.event_id')->orderByDesc('due_on')->orderByDesc('inbox_items.id')->paginate(15, ['inbox_items.id', 'event_id', 'occurrence', 'due_on', 'read_at', 'events.title', 'events.reminder_time']);
 
         return response()->json(['items' => $list->items(), 'unread' => $unread, 'last_page' => $list->lastPage(), 'next' => $ids->count() > 50 ? $ids[49] : null])->header('Cache-Control', 'no-store');
     }

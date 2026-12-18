@@ -20,6 +20,8 @@ const data = reactive<Draft>({
   leap_policy: e?.leap_policy ?? (lunar(props.day).isLeap ? 'leap' : 'regular'),
   missing_policy: e?.missing_policy ?? 'last',
   lead_days: e ? e.lead_days : 0,
+  reminder_time: e?.reminder_time ?? '08:00',
+  reminder_repeat_days: e?.reminder_repeat_days ?? 0,
 })
 watch(
   () => data.starts_on,
@@ -31,8 +33,8 @@ watch(
 const busy = ref(false),
   error = ref(''), confirmOpen = ref(false), pendingRemove = ref(false)
 function reminderChanged() {
-  return !!e && (['recurrence', 'starts_on', 'lead_days', 'leap_policy', 'missing_policy'] as const)
-    .some((k) => data[k] !== e[k])
+  return !!e && ((['recurrence', 'starts_on', 'lead_days', 'leap_policy', 'missing_policy'] as const)
+    .some((k) => data[k] !== e[k]) || data.reminder_time !== (e.reminder_time ?? '08:00') || data.reminder_repeat_days !== (e.reminder_repeat_days ?? 0))
 }
 function requestSave(remove = false) {
   if (busy.value) return
@@ -121,7 +123,7 @@ async function save(remove = false) {
           :checked="data.lead_days !== null"
           @change="data.lead_days = data.lead_days === null ? 0 : null"
         />
-        Nhắc khi mở ứng dụng</label
+        Bật nhắc sự kiện</label
       >
       <label v-if="data.lead_days !== null"
         >Nhắc trước (0–30 ngày)<input
@@ -131,6 +133,11 @@ async function save(remove = false) {
           max="30"
           required
       /></label>
+      <div v-if="data.lead_days !== null" class="event-reminder-options">
+        <v-select v-model="data.reminder_time" label="Giờ nhắc · Việt Nam" :items="Array.from({ length: 96 }, (_, i) => { const value = String(Math.floor(i / 4)).padStart(2, '0') + ':' + String(i % 4 * 15).padStart(2, '0'); return { title: value, value } })" :disabled="busy" />
+        <v-select v-model="data.reminder_repeat_days" label="Nhắc lại khi chưa hoàn thành" :items="[{ title: 'Không nhắc lại', value: 0 }, { title: 'Mỗi ngày', value: 1 }, { title: 'Mỗi 3 ngày', value: 3 }, { title: 'Mỗi 7 ngày', value: 7 }]" :disabled="busy" />
+        <small>Nhắc trước 0 ngày là nhắc đúng ngày sự kiện. Push gửi theo giờ đã chọn, có thể trễ vài phút. Nhắc lại tối đa đến 7 ngày sau sự kiện hoặc trước lần nhắc của kỳ kế tiếp; bấm Hoàn thành để dừng. Thiết bị cần bật thông báo.</small>
+      </div>
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="actions">
         <v-btn color="primary" type="submit" :loading="busy">Lưu sự kiện</v-btn
@@ -143,7 +150,7 @@ async function save(remove = false) {
     <VDialog v-model="confirmOpen" attach=".v-application" max-width="440" aria-label="Xác nhận thay đổi lịch">
       <v-card class="pa-5">
         <h3>{{ pendingRemove ? 'Xóa sự kiện?' : 'Đổi lịch nhắc?' }}</h3>
-        <p class="my-4">{{ pendingRemove ? 'Sự kiện và toàn bộ lời nhắc liên quan sẽ bị xóa.' : 'Thay đổi ngày, chu kỳ hoặc số ngày nhắc sẽ đặt lại trạng thái nhắc của mọi người trong chuỗi.' }}</p>
+        <p class="my-4">{{ pendingRemove ? 'Sự kiện và toàn bộ lời nhắc liên quan sẽ bị xóa.' : 'Thay đổi ngày, chu kỳ, giờ hoặc cách nhắc sẽ đặt lại trạng thái nhắc của mọi người trong chuỗi.' }}</p>
         <div class="actions">
           <v-btn color="primary" :loading="busy" @click="confirmSave">{{ pendingRemove ? 'Xóa sự kiện' : 'Xác nhận lưu' }}</v-btn>
           <v-btn :disabled="busy" @click="confirmOpen = false">Quay lại</v-btn>
@@ -152,3 +159,7 @@ async function save(remove = false) {
     </VDialog>
   </section>
 </template>
+<style scoped>
+.event-reminder-options { display: grid; gap: 12px; margin: 16px 0; }
+.event-reminder-options small { color: var(--muted); font-size: 12px; line-height: 1.6; }
+</style>

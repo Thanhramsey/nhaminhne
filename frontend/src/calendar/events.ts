@@ -16,6 +16,8 @@ export type Draft = {
   missing_policy: 'last' | 'skip'
   leap_policy: 'regular' | 'leap' | 'both'
   lead_days: number | null
+  reminder_time?: string
+  reminder_repeat_days?: number
 }
 export type Item = Draft & {
   id: number

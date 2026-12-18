@@ -3,6 +3,7 @@ import HistoryControls from "../shared/HistoryControls.vue"
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
+import { mdiMagnify, mdiPlus, mdiRefresh } from '@mdi/js';
 import { ref, onUnmounted } from "vue";
 import { VDialog, VTextarea, VProgressLinear } from "vuetify/components";
 import axios from "axios";
@@ -237,25 +238,24 @@ load();
     </section>
     <template v-if="enabled">
       <section class="utility-controls-panel">
-        <UtilityToolbar
+        <UtilityToolbar class="savings-toolbar"
           ><form class="savings-filter" @submit.prevent="load()">
             <v-text-field
               label="Tìm quỹ"
               v-model.trim="q"
               maxlength="100"
               hide-details
-            /><v-btn type="submit" variant="tonal" :disabled="busy"
-              >Tìm quỹ</v-btn
-            >
+            /><v-btn type="submit" variant="tonal" color="primary" :disabled="busy" :icon="mdiMagnify" aria-label="Tìm quỹ" title="Tìm quỹ" />
           </form>
           <div class="actions">
             <v-btn
               v-if="space.role !== 'viewer'"
               color="primary"
+              :prepend-icon="mdiPlus"
               :disabled="busy"
               @click="edit()"
               >Tạo quỹ</v-btn
-            ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
+            ><v-btn variant="tonal" :prepend-icon="mdiRefresh" :disabled="busy" @click="load()">Làm mới</v-btn>
           </div></UtilityToolbar
         >
         <UtilityHelp><p>
@@ -525,11 +525,35 @@ load();
 .savings-note {
   white-space: pre-wrap;
 }
-.savings-filter {
+.savings-module .savings-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
+}
+.savings-module .savings-toolbar .savings-filter {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.savings-module .savings-toolbar .savings-filter .v-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.savings-module .savings-toolbar .v-btn {
+  height: 44px;
+  min-height: 44px;
+}
+.savings-module .savings-toolbar .savings-filter > .v-btn {
+  flex: 0 0 44px;
+  width: 44px;
+  border-radius: 7px;
+}
+.savings-module .savings-toolbar > .actions {
+  margin: 0;
+  gap: 8px;
 }
 .savings-entry {
   padding: 16px 0;
@@ -557,9 +581,17 @@ load();
   vertical-align: middle;
   margin-right: 8px;
 }
-@media (min-width: 600px) {
-  .savings-filter {
-    grid-template-columns: minmax(0, 1fr) auto;
+@media (max-width: 599px) {
+  .savings-module .savings-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .savings-module .savings-toolbar > .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .savings-module .savings-toolbar > .actions > .v-btn:only-child {
+    grid-column: 1 / -1;
   }
 }
 </style>

@@ -1,5 +1,7 @@
 # REST /api/v1
 
+18/12/2026: POST `/family-administration/{family}/accounts/{user}/state` nhận deleted:boolean, confirm_name, current_password và revision, trả204/no-store; auth/CSRF/throttle6, phân cấp ManagedAccount. Restore tại family đã xóa. Directory thêm deleted/can_change_state; không trả epoch/path/password. Login và API chặn tài khoản đã xóa mềm, epoch phiên chống phiên cũ sống lại sau restore. Xem FAMILY_ACCOUNTS.md. Children link_accounts thêm username và nhận target viewer cùng không gian; không nhận tài khoản đã xóa cho liên kết mới, quyền tác giả/đích không được nâng.
+
 ## Push nền · 17/12/2026
 GET `/push-subscriptions` có thêm status `{configured,enabled,automationEnabled,schedulerActive,sendHour}` chỉ metadata. Heartbeat active nếu batch kết thúc thành công trong15phút; không đồng nghĩa thiết bị đã nhận. publicKey chỉ xuất khi Push cấu hình/bật; private key không ra API.
 POST `/push-subscriptions/test` nhận `{fingerprint}` SHA256hex64, Sanctum/CSRF/first-password và throttle3/phút. Chỉ gửi đăng ký thuộc auth;404 nếu không đúng chủ,410 nếu dịch vụ báo đăng ký hết hạn (thu hồi riêng thiết bị này),503 nếu chưa bật/lỗi provider;202 `{accepted:true}` chỉ xác nhận provider nhận yêu cầu. Không gửi nhiều người hoặc nhận user/endpoint tùy ý. Gửi qua nút chủ động trên thiết bị; payload test không chứa sự kiện/dữ liệu cá nhân.
@@ -238,3 +240,7 @@ POST /api/v1/households/{household}/kitchen/prices chấp nhận thêm `record_e
 - `GET /tools/{scope}/{space}/{module}/{id}?logs_page=N&logs_kind=all|fuel|repair|maintenance|payment` trả 20 nhật ký, `logs_page`, `logs_last_page`, `logs_count`; tổng chi phí sửa chữa/bảo dưỡng và tiêu hao vẫn tính trên toàn bộ log phía server.
 
 `PATCH /installments/{scope}/{space}/{contract}/periods/{period}` khi `paid=true` nhận tùy chọn `record_expense`, `finance_wallet_id`, `finance_category_id`, `finance_request_id`. Bật tùy chọn sẽ ghi một expense bằng số tiền kỳ và `paid_on`, trong cùng transaction với payment; mặc định không tạo giao dịch. Chỉ nhận trên sổ personal/household đang bật và kiểm tra quyền Book.
+
+## Trang chủ và nhắc riêng · API000040
+- POST/PUT calendar/{scope}/{space}/events: thêm reminder_time HH:mm (mặc định08:00), reminder_repeat_days 0/1/3/7(mặc định0); thiếu trường PUT giữ cũ. Đổi cấu hình nhắc reset chuỗi sau xác nhận. GET events và inbox trả reminder_time; scope/quyền/CSRF như trước.
+- GET children/memories?household=ID hoặc family_group=ID: chỉ đọc những hồ sơ được phép trong scope; personal không gửi owner. Trả today và tối đa6items gồm id,child_id,child_name,title,note,recorded_on,years_ago,cover(mime,url private) hoặc null. Không nhận ngày/năm tùy ý và không cache. Xem docs/HOME_FEATURES.md.

@@ -1,5 +1,14 @@
 # Quản trị tài khoản theo đại gia đình
 
+## Xóa mềm và khôi phục · 18/12/2026
+
+- Menu ⋯ có **Xóa mềm tài khoản**; mục **Đã xóa mềm** có **Khôi phục tài khoản**. Cả hai cần tên đầy đủ chính xác, mật khẩu admin và revision hiện tại trong VDialog xác nhận.
+- POST `accounts/{user}/state`: `deleted` boolean, `confirm_name`, `current_password`, `revision`; throttle6/phút, auth/CSRF và phân cấp ManagedAccount như sửa/reset. Không tự xóa bản thân/chủ family; target là chủ bất kỳ đại gia đình nào cần chuyển quyền trước. Delegated admin không quản lý admin khác. Khôi phục chỉ qua family đã xóa, với membership/quyền hiện tại hợp lệ.
+- Migration000041 bổ sung users.deleted_at, deleted_in_family_id (FK restrict), account_session_version. Trạng thái tường minh, không dùng global SoftDeletes scope để tránh mất tham chiếu lịch sử. Không hard-delete, không xóa share/membership/nhật ký/tài chính/tệp; username/email giữ unique. Dữ liệu đã chia sẻ vẫn đọc theo policy hiện tại.
+- Xóa mềm chặn login toàn hệ thống; mỗi API authenticated kiểm DB trạng thái và epoch phiên. Xóa/khôi phục tăng epoch, rotate remember_token, xóa session/subscription; phiên đang chạy ghi lại sau đó bị epoch chặn. Khôi phục cần đăng nhập và bật lại Push, dùng mật khẩu hiện có/cờ bắt đổi cũ. Batch bỏ qua user đã xóa, kiểm lại trước gửi. Thao tác mạng đã gửi không thể thu hồi.
+- Không sửa/reset/gán hộ/cấp admin cho tài khoản đã xóa trước khi khôi phục. Directory admin tách hai mục nhưng giữ tên tác giả/tham chiếu lịch sử ở module khác. Không có purge tài khoản toàn hệ thống.
+- Migration đã áp dụng local; syntax PHP, TypeScript, route:list và build PWA đạt. Không chạy test/lint hoặc xóa/khôi phục tài khoản thật. Cần UAT auth, chéo family/delegated admin, cookie cũ sau restore và thiết bị.
+
 Chọn đại gia đình ở thanh trên → **Thành viên & tài khoản** (điện thoại: **Thành viên**) → **Thêm tài khoản**. Đây là luồng tạo có phân quyền, không mở đăng ký công khai.
 
 ## Quyền và cách dùng

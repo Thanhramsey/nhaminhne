@@ -99,7 +99,7 @@ async function sendTest() {
         <span class="device-state" :class="{ 'is-enabled': enabled }">{{ enabled ? 'Đã bật' : 'Chưa bật' }}</span>
       </div>
       <p v-if="status?.enabled && !status.schedulerActive" class="push-status-warning">Lịch gửi tự động đang gián đoạn. Bạn vẫn có thể gửi thử.</p>
-      <p v-else-if="status?.schedulerActive && status.enabled" class="device-caption">Nhắc tự động từ {{ status.sendHour }}:00 · Giờ Việt Nam</p>
+      <p v-else-if="status?.schedulerActive && status.enabled" class="device-caption">Nhắc theo giờ của từng sự kiện · Giờ Việt Nam</p>
       <p v-if="message" class="device-message" role="status">{{ message }}</p>
       <div class="actions">
       <v-btn
@@ -116,7 +116,7 @@ async function sendTest() {
       </div>
       <details class="device-help">
         <summary>Cách nhận lời nhắc</summary>
-        <p>Nhận thông báo kể cả khi đóng app. Chọn số ngày nhắc trước khi tạo sự kiện; máy chủ gửi từ {{ status?.sendHour ?? 8 }} giờ sáng ngày đến hạn (giờ Việt Nam).</p>
+        <p>Nhận thông báo kể cả khi đóng app. Chọn số ngày nhắc trước, giờ nhắc và nhắc lại trong sự kiện. Mặc định 08:00 giờ Việt Nam; máy chủ xử lý mỗi 5 phút nên có thể đến trễ. Nhắc lại dừng khi bạn đánh dấu Hoàn thành.</p>
         <p>Nội dung sự kiện được ẩn trên màn hình khóa.</p>
       </details>
     </section>

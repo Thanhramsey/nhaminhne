@@ -66,7 +66,11 @@ final class CalendarController
                 'recurrence' => 'required|in:once,daily,weekly,monthly,yearly,lunar',
                 'leap_policy' => 'required|in:regular,leap,both', 'missing_policy' => 'required|in:last,skip',
                 'lead_days' => 'present|nullable|integer|min:0|max:30',
+                'reminder_time' => 'sometimes|required|date_format:H:i',
+                'reminder_repeat_days' => 'sometimes|required|integer|in:0,1,3,7',
             ]);
+            $fields['reminder_time'] = $fields['reminder_time'] ?? $row?->reminder_time ?? '08:00';
+            $fields['reminder_repeat_days'] = (int) ($fields['reminder_repeat_days'] ?? $row?->reminder_repeat_days ?? 0);
             if ($fields['lead_days'] !== null) {
                 $fields['lead_days'] = (int) $fields['lead_days'];
             }
@@ -77,7 +81,7 @@ final class CalendarController
                 return response()->json(['id' => $id], 201);
             }
             $tenant->events()->where('id', $event)->update($fields);
-            foreach (['starts_on', 'recurrence', 'leap_policy', 'missing_policy', 'lead_days'] as $key) {
+            foreach (['starts_on', 'recurrence', 'leap_policy', 'missing_policy', 'lead_days', 'reminder_time', 'reminder_repeat_days'] as $key) {
                 if ($fields[$key] !== $row->$key) {
                     DB::table('reminder_states')->where('event_id', $event)->delete();
                     DB::table('inbox_items')->where('event_id', $event)->delete();
@@ -104,7 +108,10 @@ final class CalendarController
                 abort_if($until <= $day->subDays($row->lead_days)->toDateString() || $until > $day->addDays(30)->toDateString(), 422);
             }
             DB::table('reminder_states')->upsert([['event_id' => $event, 'user_id' => auth()->id(), 'occurrence' => $input['date'], 'done' => $input['action'] === 'done', 'snooze_until' => $until, 'created_at' => now(), 'updated_at' => now()]], ['event_id', 'user_id', 'occurrence'], ['done', 'snooze_until', 'updated_at']);
-            DB::table('inbox_items')->where('event_id', $event)->where('user_id', auth()->id())->where('occurrence', $input['date'])->whereNull('read_at')->update(['read_at' => now()]);
+            $oldItems = DB::table('inbox_items')->where('event_id', $event)->where('user_id', auth()->id())->where('occurrence', $input['date']);
+            // Reset must allow the same occurrence/day to be generated and delivered again.
+            if ($input['action'] === 'reset') $oldItems->delete();
+            else $oldItems->whereNull('read_at')->update(['read_at' => now()]);
 
             return response()->noContent();
         });

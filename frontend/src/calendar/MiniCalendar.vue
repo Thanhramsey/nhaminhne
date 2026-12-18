@@ -2,10 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 import { monthDays, viDate, iso, lunar, lunarLabel, weekday, holiday, plus } from './dates'
-const props = defineProps<{ now: string }>()
+const props = defineProps<{ now: string; monthView?: boolean }>()
 defineEmits<{ pick: [day: string] }>()
 const date = ref(props.now)
-const calendarMode = ref(false)
+const calendarMode = ref(props.monthView ?? false)
 watch(
   () => props.now,
   (d) => (date.value = d),
@@ -61,16 +61,21 @@ function shift(n: number) {
       <button
         v-for="d in days"
         :key="d.day"
-        :aria-label="viDate(d.day) + ' ' + d.holiday"
+        :aria-label="viDate(d.day) + ' · Âm lịch ' + d.small + (d.holiday ? ' · ' + d.holiday : '')"
         :aria-current="d.day === now ? 'date' : undefined"
         :style="{ gridColumnStart: d.offset }"
         :class="{ festival: d.holiday }"
         @click="$emit('pick', d.day)"
       >
-        {{ d.number }}
+        <strong>{{ d.number }}</strong>
+        <small>{{ d.small }}</small>
       </button>
     </div>
-    <button class="tear-switch" @click="calendarMode = false">Xem tờ lịch</button>
+    <div class="mini-month-footer">
+      <small>Số nhỏ là ngày âm · N: tháng nhuận</small>
+      <button class="tear-switch" @click="date = now">Hôm nay</button>
+      <button v-if="!monthView" class="tear-switch" @click="calendarMode = false">Xem tờ lịch</button>
+    </div>
     </template>
   </section>
 </template>

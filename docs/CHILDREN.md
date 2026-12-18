@@ -1,5 +1,10 @@
 # Bé nhà mình · chia sẻ hồ sơ và liên kết tài khoản
 
+### Sửa danh sách liên kết tài khoản · 18/12/2026
+Tài khoản đích có role viewer trong hộ/đại gia đình cũng có thể liên kết hồ sơ bé; trước đây bị loại nhầm ở cả danh sách và validation ghi. Người tạo vẫn phải là owner/member trong không gian chung với đích. Không nâng quyền viewer hay quyền sửa nhật ký; mỗi tài khoản tối đa một hồ sơ như cũ. Danh sách không lấy tài khoản đã xóa mềm, có tên đăng nhập và tìm không dấu; liên kết hiện hữu được giữ khi xóa mềm, cho phép gỡ hoặc khôi phục. Tài khoản đã liên kết hồ sơ khác báo lỗi rõ khi lưu. Không tự gán theo tên hoặc sửa tài khoản/hồ sơ thật. Chưa UAT người dùng/thiết bị, không chạy test/lint.
+
+Trang chủ có endpoint `GET /children/memories` để hiện tối đa6kỷ niệm cùng ngày/tháng của các năm trước, chỉ từ hồ sơ được phép trong scope đang chọn; không có avatar công khai hay cache. Xem [HOME_FEATURES.md](HOME_FEATURES.md) cho trường trả về và giới hạn.
+
 ## Nhật ký gọn và lọc nhóm · 18/12/2026
 GET records nhận `kind` (các nhóm nhật ký hiện hành), kết hợp năm/tháng/thứ tự và phân trang 12 mục. Bộ lọc luôn áp dụng sau kiểm quyền hồ sơ; periods phản ánh nhóm đã chọn. UI web/mobile dùng dòng ngày, tiêu đề, nhóm, số tệp; mở từng dòng để xem ghi chú, ảnh/video và sửa/xóa. Media chỉ dựng khi mở. Có chuyển trang trên/dưới; chuyển trang cuộn về bộ lọc. Không đổi dữ liệu hay quyền chia sẻ.
 

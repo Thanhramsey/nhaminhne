@@ -6,6 +6,7 @@ type Notice = {
   occurrence: string
   due_on: string
   read_at: string | null
+  reminder_time?: string
 }
 type Result = {
   items: Notice[]

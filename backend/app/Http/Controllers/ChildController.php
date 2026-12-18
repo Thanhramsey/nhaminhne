@@ -125,6 +125,25 @@ final class ChildController
                     return response()->file(Storage::disk('local')->path($photo->path), $headers);
                 }
 
+                if ($r->isMethodSafe() && $r->route()->getName() === 'children.memories') {
+                    $day = now('Asia/Ho_Chi_Minh');
+                    $memories = DB::table('child_records as cr')->join('child_profiles as cp', 'cp.id', '=', 'cr.child_id')
+                        ->whereIn('cr.child_id', (clone $readable)->select('child_profiles.id'))
+                        ->where('cr.status', 'done')->whereIn('cr.kind', ['milestone', 'memory', 'outing', 'birthday', 'daily', 'other'])
+                        ->whereMonth('cr.recorded_on', $day->month)->whereDay('cr.recorded_on', $day->day)->whereYear('cr.recorded_on', '<', $day->year)
+                        ->orderByDesc('cr.recorded_on')->orderByDesc('cr.id')->limit(6)
+                        ->get(['cr.id', 'cr.child_id', 'cr.title', 'cr.note', 'cr.recorded_on', 'cp.name as child_name']);
+                    $covers = DB::table('child_record_photos')->whereIn('id', function ($q) use ($memories) {
+                        $q->selectRaw('MIN(id)')->from('child_record_photos')->whereIn('child_record_id', $memories->pluck('id'))->groupBy('child_record_id');
+                    })->get(['id', 'child_record_id', 'mime'])->keyBy('child_record_id');
+                    $query = $contextScope ? '?'.$contextScope.'='.$contextSpace : '';
+                    foreach ($memories as $memory) {
+                        $cover = $covers->get($memory->id);
+                        $memory->years_ago = $day->year - (int) substr($memory->recorded_on, 0, 4);
+                        $memory->cover = $cover ? ['mime' => $cover->mime, 'url' => '/api/v1/children/'.$memory->child_id.'/records/'.$memory->id.'/photos/'.$cover->id.$query] : null;
+                    }
+                    return response()->json(['today' => $day->toDateString(), 'items' => $memories])->header('Cache-Control', 'private, no-store');
+                }
                 if ($r->isMethodSafe()) {
                     $r->validate(['page' => 'sometimes|integer|min:1|max:100000']);
                     if (! $child) {
@@ -136,13 +155,13 @@ final class ChildController
                         }
 
                         $familyGroups = DB::table('family_group_members')->join('family_groups', 'family_groups.id', '=', 'family_group_id')->where('user_id', $user)->whereIn('role', ['owner', 'member'])->orderBy('family_groups.id')->get(['family_groups.id', 'family_groups.name']);
-                        $linkAccounts = DB::table('users')->where('id', '!=', $user)->whereIn('id', function ($q) use ($user) {
+                        $linkAccounts = DB::table('users')->whereNull('deleted_at')->where('id', '!=', $user)->whereIn('id', function ($q) use ($user) {
                             $q->select('m.user_id')->from('household_members as m')->whereIn('m.household_id', function ($h) use ($user) {
                                 $h->select('household_id')->from('household_members')->where('user_id', $user)->whereIn('role', ['owner', 'member']);
-                            })->whereIn('m.role', ['owner', 'member'])->union(DB::table('family_group_members as fm')->select('fm.user_id')->whereIn('fm.family_group_id', function ($f) use ($user) {
+                            })->union(DB::table('family_group_members as fm')->select('fm.user_id')->whereIn('fm.family_group_id', function ($f) use ($user) {
                                 $f->select('family_group_id')->from('family_group_members')->where('user_id', $user)->whereIn('role', ['owner', 'member']);
-                            })->whereIn('fm.role', ['owner', 'member']));
-                        })->orderBy('name')->get(['id as user_id', 'name']);
+                            }));
+                        })->orderBy('name')->get(['id as user_id', 'name', 'username']);
                         if ($contextScope === 'family_group') {
                             $households = collect();
                             $familyGroups = collect();
@@ -285,14 +304,17 @@ final class ChildController
                     $linkedAccount = array_key_exists('linked_account_user_id', $sharing) ? $sharing['linked_account_user_id'] : ($child?->linked_user_id);
                     if ($linkedAccount !== null) {
                         abort_if((int) $linkedAccount === $user, 422);
-                        $eligible = DB::table('household_members as target')->whereIn('target.role', ['owner', 'member'])
+                        $account = DB::table('users')->where('id', $linkedAccount)->lockForUpdate()->first(['id', 'deleted_at']);
+                        abort_unless($account, 404);
+                        abort_if($account->deleted_at !== null && (int) ($child?->linked_user_id ?? 0) !== (int) $linkedAccount, 422, 'Tài khoản đã xóa mềm; cần khôi phục trước khi liên kết.');
+                        $eligible = DB::table('household_members as target')
                             ->whereExists(fn ($q) => $q->selectRaw('1')->from('household_members as actor')->whereColumn('actor.household_id', 'target.household_id')->where('actor.user_id', $user)->whereIn('actor.role', ['owner', 'member']))
                             ->where('target.user_id', $linkedAccount)->exists()
-                            || DB::table('family_group_members as target')->whereIn('target.role', ['owner', 'member'])
+                            || DB::table('family_group_members as target')
                                 ->whereExists(fn ($q) => $q->selectRaw('1')->from('family_group_members as actor')->whereColumn('actor.family_group_id', 'target.family_group_id')->where('actor.user_id', $user)->whereIn('actor.role', ['owner', 'member']))
                                 ->where('target.user_id', $linkedAccount)->exists();
                         abort_unless($eligible, 404);
-                        abort_if(DB::table('child_profiles')->where('linked_user_id', $linkedAccount)->where('id', '!=', $id ?? 0)->exists(), 422);
+                        abort_if(DB::table('child_profiles')->where('linked_user_id', $linkedAccount)->where('id', '!=', $id ?? 0)->exists(), 422, 'Tài khoản đã liên kết với hồ sơ bé khác. Gỡ liên kết cũ trước.');
                     }
                     if (array_key_exists('editor_ids', $sharing)) {
                         abort_if(count($sharing['editor_ids']) && ! $household, 422);

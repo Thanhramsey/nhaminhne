@@ -5,6 +5,7 @@ import FamilyAccountEditor, {
   type ManagedMember,
 } from './FamilyAccountEditor.vue'
 import ContactFields from './ContactFields.vue'
+import AccountStateDialog from './AccountStateDialog.vue'
 import { contactDraft } from './contactFields'
 import {
   VDialog,
@@ -34,12 +35,16 @@ import {
   mdiRefresh,
   mdiAccountCheckOutline,
   mdiEyeOutline,
+  mdiDeleteOutline,
+  mdiRestore,
 } from '@mdi/js'
 import { api, roles, useAccount } from './store'
 
 type Role = keyof typeof roles
 type Home = { id: number; name: string; approved_by?: number }
 type Member = ManagedMember & {
+  deleted?: boolean
+  can_change_state?: boolean
   id: number
   name: string
   role: Role
@@ -68,6 +73,13 @@ const busy = ref(false),
   notice = ref(''),
   creating = ref(false)
 const target = ref<Member | null>(null)
+const stateTarget = ref<Member | null>(null)
+const showDeleted = ref(false)
+const visibleMembers = computed(() => (directory.value?.members || []).filter(m => !!m.deleted === showDeleted.value))
+function stateSaved() {
+  stateTarget.value = null
+  run(load, 'Đã cập nhật trạng thái tài khoản.')
+}
 const managed = ref<Member | null>(null),
   manageMode = ref<'profile' | 'password'>('profile')
 function manage(member: Member, mode: 'profile' | 'password') {
@@ -241,6 +253,7 @@ onMounted(() => run(load))
 
 <template>
   <section class="family-accounts">
+    <AccountStateDialog v-if="stateTarget" :family="family" :member="stateTarget" @close="stateTarget = null" @saved="stateSaved" />
     <div class="family-heading">
       <div>
         <h2><v-icon :icon="mdiAccountGroup" /> Tài khoản đại gia đình</h2>
@@ -289,9 +302,14 @@ onMounted(() => run(load))
           truy cập</span
         >
       </div>
+      <div v-if="directory.can_admin" class="d-flex ga-2 my-4 flex-wrap">
+        <v-btn :variant="!showDeleted ? 'tonal' : 'text'" color="primary" @click="showDeleted = false">Đang hoạt động · {{ directory.members.filter(m => !m.deleted).length }}</v-btn>
+        <v-btn :variant="showDeleted ? 'tonal' : 'text'" color="primary" @click="showDeleted = true">Đã xóa mềm · {{ directory.members.filter(m => m.deleted).length }}</v-btn>
+      </div>
+      <p v-if="directory.can_admin && !visibleMembers.length" class="my-4">Không có tài khoản trong mục này.</p>
       <div v-if="directory.can_admin" class="family-member-grid">
         <v-card
-          v-for="m in directory.members"
+          v-for="m in visibleMembers"
           :key="m.id"
           variant="flat"
           class="member-card"
@@ -319,6 +337,7 @@ onMounted(() => run(load))
             >
           </div>
           <div class="member-badges">
+            <v-chip v-if="m.deleted" color="error" size="small" variant="tonal">Đã xóa mềm</v-chip>
             <v-chip
               size="small"
               variant="tonal"
@@ -375,7 +394,7 @@ onMounted(() => run(load))
               >Sửa hồ sơ</v-btn
             >
             <v-btn
-              v-if="m.id !== account.profile?.user.id"
+              v-if="!m.deleted && m.id !== account.profile?.user.id"
               variant="text"
               class="member-assign"
               :prepend-icon="mdiHomePlusOutline"
@@ -390,7 +409,7 @@ onMounted(() => run(load))
               đang sử dụng</span
             >
             <v-menu
-              v-if="m.can_manage || (directory.is_owner && m.role === 'member')"
+              v-if="m.can_manage || m.can_change_state || (!m.deleted && directory.is_owner && m.role === 'member')"
               location="bottom end"
             >
               <template #activator="{ props: menuProps }"
@@ -408,6 +427,7 @@ onMounted(() => run(load))
                 density="comfortable"
                 min-width="270"
               >
+                <v-list-item v-if="m.can_change_state" :prepend-icon="m.deleted ? mdiRestore : mdiDeleteOutline" :title="m.deleted ? 'Khôi phục tài khoản' : 'Xóa mềm tài khoản'" :subtitle="m.deleted ? 'Cho phép đăng nhập lại, giữ dữ liệu cũ' : 'Chặn đăng nhập, giữ dữ liệu để khôi phục'" :base-color="m.deleted ? 'primary' : 'error'" @click="stateTarget = m" />
                 <v-list-item
                   v-if="m.can_manage"
                   :prepend-icon="mdiLockReset"
@@ -416,7 +436,7 @@ onMounted(() => run(load))
                   @click="manage(m, 'password')"
                 />
                 <v-list-item
-                  v-if="directory.is_owner && m.role === 'member'"
+                  v-if="!m.deleted && directory.is_owner && m.role === 'member'"
                   :prepend-icon="
                     m.account_admin ? mdiShieldOffOutline : mdiShieldAccount
                   "

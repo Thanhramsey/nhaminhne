@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, shallowRef } from 'vue'
 import { useHealth } from '../health'
 import InstallPrompt from './InstallPrompt.vue'
-import { VDialog } from 'vuetify/components'
+import { VDialog, VCard, VCardText, VCardActions } from 'vuetify/components'
 const health = useHealth()
 const offline = ref(!navigator.onLine)
 const waiting = shallowRef<ServiceWorker>()
@@ -79,15 +79,17 @@ onUnmounted(() => {
       ></template
     >
   </div>
-  <v-dialog v-model="confirmUpdate" max-width="420" aria-label="Cập nhật ứng dụng">
-    <section>
-      <h2>Cập nhật ứng dụng?</h2>
-      <p>Hãy lưu nội dung đang nhập trước. Ứng dụng sẽ tải lại để mở phiên bản mới.</p>
-      <div class="update-actions">
+  <v-dialog v-model="confirmUpdate" max-width="420" scrollable aria-labelledby="pwa-update-title">
+    <v-card class="update-card">
+      <v-card-text class="update-content">
+        <h2 id="pwa-update-title">Cập nhật ứng dụng?</h2>
+        <p>Hãy lưu nội dung đang nhập trước. Ứng dụng sẽ tải lại để mở phiên bản mới.</p>
+      </v-card-text>
+      <v-card-actions class="update-actions">
         <v-btn variant="text" @click="confirmUpdate = false">Để sau</v-btn>
-        <v-btn color="primary" @click="refresh">Cập nhật ngay</v-btn>
-      </div>
-    </section>
+        <v-btn color="primary" variant="flat" @click="refresh">Cập nhật ngay</v-btn>
+      </v-card-actions>
+    </v-card>
   </v-dialog>
 </template>
 <style scoped>
@@ -105,11 +107,30 @@ onUnmounted(() => {
   max-width: 94vw;
   box-shadow: 0 6px 20px #0002;
 }
+.update-card {
+  background: #fff;
+  color: #183648;
+  border-radius: 12px;
+}
+.update-content {
+  padding: 24px 24px 16px;
+}
+.update-content h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.update-content p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
 .update-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
+  flex-wrap: wrap;
+  padding: 0 20px 20px;
 }
 @media (max-width: 959px) {
   .pwa-status {

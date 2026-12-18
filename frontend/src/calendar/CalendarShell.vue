@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { VDialog, VProgressCircular } from 'vuetify/components'
+import { useDisplay } from 'vuetify'
 import DateField from './DateField.vue'
 import { useShellHistory } from './shellHistory'
 import CalendarFacts from './almanac/CalendarFacts.vue'
@@ -44,7 +45,7 @@ import { useLunarReminder } from './lunarObservances'
 import UserMenu from '../account/UserMenu.vue'
 import ProfileForm from '../account/ProfileForm.vue'
 import MiniCalendar from './MiniCalendar.vue'
-import Landscape from './Landscape.vue'
+const { mdAndUp } = useDisplay()
 import Spaces from '../account/Spaces.vue'
 import AccountForm from '../account/AccountForm.vue'
 import {
@@ -63,6 +64,11 @@ import {
 import { useEvents, repeats, type Item } from './events'
 import Editor from './Editor.vue'
 const DayView = defineAsyncComponent(() => import('./almanac/DayView.vue'))
+const MemoriesCard = defineAsyncComponent(() => import('../children/MemoriesCard.vue'))
+const HomeShortcuts = defineAsyncComponent(() => import('../shared/HomeShortcuts.vue'))
+const memorySelection = ref<{ childId: number; date: string; title: string }>()
+function openMemory(selection: { childId: number; date: string; title: string }) { go('children'); memorySelection.value = selection }
+const WeatherCard = defineAsyncComponent(() => import('../weather/WeatherCard.vue'))
 const ZodiacView = defineAsyncComponent(
   () => import('./almanac/ZodiacView.vue'),
 )
@@ -275,8 +281,10 @@ const now = ref(today()),
 const lunarReminderDue = computed(() => lunarReminder.due(now.value))
 const lookupDate = ref(selected.value)
 watch(selected, (day) => (lookupDate.value = day))
+const reminderClock = ref(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()))
 const timer = setInterval(() => {
   now.value = today()
+  reminderClock.value = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())
 }, 60000)
 onUnmounted(() => clearInterval(timer))
 const showDay = ref(false)
@@ -367,6 +375,7 @@ const reminders = computed(() =>
       o.remind &&
       o.remind <= now.value &&
       !o.done &&
+      (o.remind !== now.value || reminderClock.value >= (o.event.reminder_time ?? '08:00')) &&
       (o.date >= plus(now.value, -7) || o.remind === now.value),
   ),
 )
@@ -435,6 +444,7 @@ function changeView(key: keyof typeof views) {
   showDay.value = false
 }
 function go(key: string) {
+  memorySelection.value = undefined
   account.notice = account.error = ''
   if (key === 'add') {
     if (!viewing.value || view.value === 'zodiac') selected.value = now.value
@@ -632,7 +642,6 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
         <div class="home-grid">
           <div class="home-main">
             <section class="sunrise">
-              <Landscape />
               <p>HÔM NAY · {{ weekday(now) }}</p>
               <h2>
                 {{ Number(now.slice(8)) }} tháng {{ Number(now.slice(5, 7)) }},
@@ -708,27 +717,16 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                 </button>
               </section>
             </div>
+            <details class="home-month-panel" :open="mdAndUp">
+              <summary>Lịch tháng âm dương <v-icon :icon="mdiChevronDown" size="18" /></summary>
+              <MiniCalendar class="home-month-calendar" :now="now" month-view @pick="pick" />
+            </details>
+            <MemoriesCard :day="now" @open="openMemory" />
           </div>
           <div class="home-aside">
             <MiniCalendar :now="now" @pick="pick" />
-            <section class="shortcuts">
-              <h2>Truy cập nhanh</h2>
-              <button class="home-all-utilities" @click="go('tools')">Tất cả tiện ích <v-icon :icon="mdiChevronRight" size="18" /></button>
-              <div class="shortcut-grid">
-                <button
-                  v-for="action in quickActions"
-                  :key="action.key"
-                  :aria-label="action.title"
-                  @click="openQuick(action.key)"
-                >
-                  <span class="shortcut-symbol"
-                    ><v-icon :icon="action.icon"
-                  /></span>
-                  <span class="shortcut-label">{{ action.title }}</span>
-                  <v-icon :icon="mdiChevronRight" class="shortcut-arrow" />
-                </button>
-              </div>
-            </section>
+            <WeatherCard />
+            <HomeShortcuts :options="quickActions" :preference-key="`nhaminh.home.shortcuts.${account.profile!.user.id}.${active.type}`" @open="openQuick" />
           </div>
         </div>
       </template>
@@ -741,6 +739,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
       <ReadinessView v-else-if="tab === 'readiness'" />
       <ChildrenView
         v-else-if="tab === 'children'"
+        :initial-selection="memorySelection"
       />
       <InstallmentsView
         v-else-if="tab === 'installments' && active.type !== 'family_group'"
@@ -896,7 +895,8 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
             <strong>{{ o.event.title }}</strong>
             <p>{{ repeats[o.event.recurrence] }}</p>
             <p v-if="o.remind">
-              {{ o.done ? 'Đã hoàn thành' : 'Nhắc ngày ' + viDate(o.remind) }}
+              {{ o.done ? 'Đã hoàn thành' : 'Nhắc ngày ' + viDate(o.remind) + ' · ' + (o.event.reminder_time ?? '08:00') }}
+              <span v-if="!o.done && o.event.reminder_repeat_days"> · Nhắc lại mỗi {{ o.event.reminder_repeat_days }} ngày</span>
             </p>
             <div class="actions">
               <v-btn

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import HistoryControls from "../shared/HistoryControls.vue"
-import { mdiPencilOutline, mdiTrashCanOutline } from '@mdi/js'
+import { mdiPencilOutline, mdiTrashCanOutline, mdiChevronDown } from '@mdi/js'
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from '../shared/UtilityToolbar.vue'
 import RecordView from '../shared/RecordView.vue'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { VDialog, VTextarea, VFileInput, VCard, VCardActions } from 'vuetify/components'
+import { VDialog, VTextarea, VFileInput, VCard, VCardActions, VExpandTransition } from 'vuetify/components'
 import axios from 'axios'
 import BiggerPicture from '@twistedandy/bigger-picture'
 import '@twistedandy/bigger-picture/css'
@@ -41,6 +41,8 @@ type Entry = {
   weight_kg: string | null
   note: string | null
 }
+const props = defineProps<{ initialSelection?: { childId: number; date: string; title: string } }>()
+let initialSelectionHandled = false
 const account = useAccount(),
   children = ref<Child[]>([]),
   child = ref<Child>(),
@@ -141,7 +143,8 @@ const households = ref<
   }[]
 >([])
 const familyGroups = ref<{ id: number; name: string }[]>([])
-const linkAccounts = ref<{ user_id: number; name: string }[]>([])
+const linkAccounts = ref<{ user_id: number; name: string; username?: string }[]>([])
+const linkSearch = ref('')
 const editorIds = ref<number[]>([])
 const sharingMembers = computed(
   () =>
@@ -256,6 +259,8 @@ async function run(work: () => Promise<void>) {
             ? 'Kiểm tra ngày, trạng thái, số đo. ' + mediaValidationMessage()
             : 'Kiểm tra tên, ngày sinh và quyền chia sẻ. Không đổi ngày sinh khi đã có nhật ký.'
           : 'Không cập nhật được hồ sơ. Kiểm tra kết nối và quyền.'
+    if (code === 422 && mode.value === 'profile' && axios.isAxiosError(e) && !e.response?.data?.errors && e.response?.data?.message)
+      error.value = e.response.data.message
     if (contentSaved.value && mode.value === 'record') {
       error.value = 'Nội dung nhật ký đã lưu. Còn tệp chưa tải xong; các tệp còn lại được giữ để bạn bấm Lưu thử lại. ' + error.value
     }
@@ -266,6 +271,17 @@ async function run(work: () => Promise<void>) {
 function load() {
   run(async () => {
     await list()
+    if (!initialSelectionHandled && props.initialSelection) {
+      initialSelectionHandled = true
+      const target = props.initialSelection
+      if (children.value.some((c) => c.id === target.childId)) {
+        filterYear.value = Number(target.date.slice(0, 4))
+        filterMonth.value = Number(target.date.slice(5, 7))
+        journalQuery.value = target.title
+        await detail(target.childId)
+        return
+      }
+    }
     if (child.value && children.value.some((c) => c.id === child.value!.id))
       await detail(child.value.id)
     else {
@@ -288,6 +304,7 @@ function pick(id: number, n = 1) {
 }
 function profile(r?: Child) {
   if (!loaded.value || busy.value) return
+  linkSearch.value = ''
   mode.value = 'profile'
   editingChild.value = r
   name.value = r?.name ?? ''
@@ -559,13 +576,14 @@ load()
         <template v-for="(r, index) in rows" :key="r.id">
         <h3 v-if="index === 0 || rows[index - 1]?.recorded_on.slice(0, 7) !== r.recorded_on.slice(0, 7)" class="child-timeline-month">Tháng {{ Number(r.recorded_on.slice(5, 7)) }} · {{ r.recorded_on.slice(0, 4) }}</h3>
         <article class="child-record-shell">
-        <details class="child-record" :open="expandedRecords.includes(r.id)" @toggle="($event.target as HTMLDetailsElement).open ? !expandedRecords.includes(r.id) && expandedRecords.push(r.id) : expandedRecords = expandedRecords.filter((id) => id !== r.id)">
-          <summary class="child-record-summary">
+        <div class="child-record" :class="{ 'is-expanded': expandedRecords.includes(r.id) }">
+          <button type="button" class="child-record-summary" :aria-expanded="expandedRecords.includes(r.id)" :aria-controls="'child-record-body-' + r.id" @click="expandedRecords = expandedRecords.includes(r.id) ? expandedRecords.filter(id => id !== r.id) : [...expandedRecords, r.id]">
             <time :datetime="r.recorded_on">{{ viDate(r.recorded_on) }}</time>
             <span class="child-record-copy"><strong>{{ r.title }}</strong><small>{{ kinds.find((k) => k.value === r.kind)?.title }}<span v-if="r.status === 'planned'"> · Dự kiến</span><span v-if="r.photos?.length"> · {{ r.photos.length }} ảnh/video</span></small></span>
-            <span class="child-record-chevron" aria-hidden="true">⌄</span>
-          </summary>
-          <div v-if="expandedRecords.includes(r.id)" class="child-record-body">
+            <span class="child-record-chevron" aria-hidden="true"><v-icon :icon="mdiChevronDown" size="22" /></span>
+          </button>
+          <v-expand-transition>
+          <div v-if="expandedRecords.includes(r.id)" :id="'child-record-body-' + r.id" class="child-record-body">
           <p v-if="r.height_cm || r.weight_kg">
             {{ r.height_cm ? r.height_cm + ' cm' : ''
             }}{{ r.weight_kg ? ' · ' + r.weight_kg + ' kg' : '' }}
@@ -587,7 +605,8 @@ load()
             </a>
           </div>
           </div>
-        </details>
+          </v-expand-transition>
+        </div>
           <div v-if="child.can_edit_records && active.type !== 'family_group'" class="child-inline-actions">
             <v-btn
               icon
@@ -686,13 +705,15 @@ load()
                 hint="Thành viên đại gia đình chỉ xem hồ sơ và nhật ký."
                 persistent-hint
               />
+              <v-text-field v-model="linkSearch" label="Tìm tài khoản theo tên hoặc tên đăng nhập" clearable density="compact" hide-details="auto" />
               <v-select
                 label="Liên kết tài khoản của bé"
                 v-model="linkedAccountUserId"
                 :items="[
                   { title: 'Chưa liên kết tài khoản', value: null },
-                  ...linkAccounts.map((u) => ({
-                    title: u.name,
+                  ...(linkedAccountUserId && !linkAccounts.some(u => u.user_id === linkedAccountUserId) ? [{ title: 'Tài khoản đang liên kết (không khả dụng)', value: linkedAccountUserId }] : []),
+                  ...linkAccounts.filter((u) => u.user_id === linkedAccountUserId || !linkSearch || (u.name + ' ' + (u.username || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().includes(linkSearch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase())).map((u) => ({
+                    title: u.name + (u.username ? ' · @' + u.username : ''),
                     value: u.user_id,
                   })),
                 ]"
@@ -990,15 +1011,21 @@ load()
 .child-journal-top { scroll-margin-top: 88px; }
 .child-journal-nav, .child-page-buttons { display: flex; align-items: center; gap: 10px; }
 .child-journal-nav { justify-content: space-between; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
-.child-record-summary { display: flex; align-items: center; gap: 16px; padding: 14px 0; cursor: pointer; list-style: none; }
+.child-record-summary { display: flex; align-items: center; gap: 16px; padding: 14px 0; cursor: pointer; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
 .child-record-summary::-webkit-details-marker { display: none; }
 .child-record-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .child-record-summary time { font-size: 13px; color: var(--muted); flex: 0 0 86px; }
 .child-record-copy { display: grid; gap: 4px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .child-record-copy small { color: var(--muted); font-size: 12px; }
-.child-record-chevron { color: var(--accent); }
-.child-record[open] .child-record-chevron { transform: rotate(180deg); }
+.child-record-chevron { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; height: 36px; border-radius: 50%; color: var(--accent); background: #167c680c; transition: background-color 180ms ease, box-shadow 180ms ease; }
+.child-record-chevron .v-icon { transition: transform 220ms ease; }
+.child-record-summary:hover .child-record-chevron, .child-record-summary:focus-visible .child-record-chevron { background: #167c6820; box-shadow: 0 0 0 3px #167c6808; }
+.child-record.is-expanded .child-record-chevron { background: #167c681a; }
+.child-record.is-expanded .child-record-chevron .v-icon { transform: rotate(180deg); }
 .child-record-body { padding: 0 0 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .child-record-chevron, .child-record-chevron .v-icon, .child-record-body { transition: none !important; }
+}
 @media (max-width: 599px) {
   .child-detail .child-journal-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .child-detail .child-journal-filters > .v-input:first-child { grid-column: 1 / -1; }

@@ -1,5 +1,9 @@
 # Nhắc Push khi đóng PWA
 
+## Cập nhật000040 · giờ riêng và nhắc lại
+
+Sự kiện có `reminder_time` HH:mm (mặc định08:00) và `reminder_repeat_days` 0/1/3/7 (mặc định0). Giờ Việt Nam, scheduler xử lý5phút nên có thể trễ. Không còn mốc08:00 chung bắt buộc; inbox/dispatch kiểm giờ từng sự kiện. Nhắc lặp dừng khi hoàn thành, tối đa7ngày sau sự kiện và trước mốc nhắc kỳ kế; đọc không phải hoàn thành. Xem [HOME_FEATURES.md](HOME_FEATURES.md) cho ranh giới, reset và quyền. Các trường cũ/client cũ giữ mặc định; payload thông báo vẫn chung, không chứa nội dung sự kiện.
+
 Ứng dụng gửi từ máy chủ qua Web Push tới thiết bị đã tự đăng ký/cấp quyền. Không cần giữ PWA mở; máy chủ phải đang hoạt động, có mạng và lịch chạy CLI. Payload chỉ có loại thông báo và tag hash; không có tiêu đề sự kiện, tên người, số tiền, nội dung bé hay tenant. Người xem đọc nội dung sau đăng nhập qua API có kiểm quyền.
 
 ## Cấu hình local
@@ -11,7 +15,7 @@ Windows Laragon: cần đặt `OPENSSL_CONF` trước khi khởi động PHP (RE
 3. `php artisan push:status` chỉ in bool cấu hình/heartbeat và giờ gửi. `configured/enabled=true` chưa chứng minh scheduler chạy.
 4. Chạy `powershell -NoProfile -File .\tools\start-reminders.ps1` tại backend hoặc `php artisan schedule:work`. Script chỉ local, cửa sổ ẩn, trả PID; không tự tạo Scheduled Task, không tự khởi động sau reboot. Giữ máy tính bật/có mạng. Dừng đúng PID đã ghi bằng Stop-Process; không dừng hàng loạt php.exe.
 5. Mở PWA → chuông Thông báo → Trên thiết bị này → Bật thông báo. Sau cấp quyền, chọn Gửi thông báo thử. Nút này chỉ gửi tới fingerprint thuộc chính tài khoản đang đăng nhập, rate limit3/phút; không gửi cả hộ/nhóm.
-6. Tạo sự kiện có `lead_days`: ví dụ sự kiện ngày mai và nhắc trước1ngày thì đến hạn hôm nay. Máy chủ tạo inbox và gửi ngày đến hạn từ08:00 giờ Việt Nam, chu kỳ5phút; hệ điều hành/mạng có thể trì hoãn. Nhắc đã đọc/hoàn thành hoặc không còn membership không gửi. Các nhắc cục bộ mùng1/rằm chưa là event server nên không thuộc Push này.
+6. Tạo sự kiện có `lead_days`: ví dụ sự kiện ngày mai và nhắc trước1ngày thì đến hạn hôm nay. Chọn giờ riêng, mặc định08:00 giờ Việt Nam, chu kỳ xử lý5phút; hệ điều hành/mạng có thể trì hoãn. Mục nhắc đã đọc không gửi lại, nhưng bật nhắc lặp có thể tạo mục mới ngày sau khi chưa hoàn thành; không còn membership thì không gửi. Các nhắc cục bộ mùng1/rằm chưa là event server nên không thuộc Push này.
 
 Scheduler xử lý10user/25event mỗi user và tối đa5delivery mỗi lượt; hệ thống lớn cần đo tải riêng. Chống trùng theo cặp inbox/thiết bị, retry lỗi mạng/429/5xx tối đa3lượt; 404/410 thu hồi thiết bị. Không tự retry request ghi từ trình duyệt. Đăng xuất xóa đăng ký Push của thiết bị khỏi tài khoản; thiết bị khác không bị thao tác gửi thử/disable ảnh hưởng.
 

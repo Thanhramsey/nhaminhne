@@ -28,6 +28,7 @@ Route::prefix('v1')->middleware('web')->group(function () {
             Route::post('accounts', 'create')->middleware('throttle:10,1');
             Route::post('accounts/{user}/profile', [FamilyMemberAccountController::class, 'profile'])->middleware('throttle:6,1');
             Route::post('accounts/{user}/password', [FamilyMemberAccountController::class, 'resetPassword'])->middleware('throttle:6,1');
+            Route::post('accounts/{user}/state', [FamilyMemberAccountController::class, 'state'])->middleware('throttle:6,1');
             Route::get('accounts/{user}/avatar', [FamilyMemberAccountController::class, 'avatar']);
             Route::post('assignments', 'assign')->middleware('throttle:20,1');
             Route::put('admins/{user}', 'grant')->middleware('throttle:10,1');

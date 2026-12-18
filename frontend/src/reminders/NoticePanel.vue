@@ -32,7 +32,7 @@ async function openNotice(item: (typeof items.value)[number]) {
           <button @click="openNotice(item)">
             <strong>{{ item.title }}</strong><br />Ngày
             {{ viDate(item.occurrence) }} · Nhắc
-            {{ viDate(item.due_on) }}
+            {{ viDate(item.due_on) }} · {{ item.reminder_time ?? '08:00' }}
           </button>
           <v-btn
             v-if="!item.read_at"

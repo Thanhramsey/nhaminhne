@@ -453,6 +453,11 @@
 .panels > * {
   min-width: 0;
 }
+@media (min-width: 960px) {
+  .home-grid .sunrise {
+    display: none;
+  }
+}
 .sunrise {
   position: relative;
   isolation: isolate;
@@ -562,6 +567,23 @@
 .mini-month .days button {
   min-height: 44px;
   font-size: 14px;
+}
+.mini-month .days button strong { display: block; font-size: inherit; }
+.mini-month .days button small { display: block; font-size: 11px; line-height: 1.4; opacity: .8; }
+.mini-month-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.mini-month-footer > small { margin-right: auto; color: var(--muted); font-size: 11px; }
+.mini-month-footer .tear-switch { margin: 0; }
+.home-month-panel { margin-top: 20px; }
+.home-month-panel > summary { display: none; }
+.home-month-panel .home-month-calendar { margin: 0; padding: 20px; }
+.home-month-panel .days button { min-height: 56px; }
+@media (max-width: 959px) {
+  .home-month-panel { order: 3; margin-top: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .home-month-panel > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; min-height: 44px; font-size: 14px; font-weight: 600; }
+  .home-month-panel > summary::-webkit-details-marker { display: none; }
+  .home-month-panel[open] > summary .v-icon { transform: rotate(180deg); }
+  .home-grid .home-month-panel .mini-month { display: block; padding: 10px 0 0; border: 0; box-shadow: none; }
+  .home-month-panel .days button { min-height: 48px; }
 }
 .mini-month button[aria-current] {
   background: #167c68;

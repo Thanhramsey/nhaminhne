@@ -1,5 +1,27 @@
 # Bàn giao Nhà Mình Nè!
 
+### Thanh tìm kiếm Tiết kiệm · 18/12/2026
+- Build frontend/PWA thành công79precache; còn cảnh báo chunk chính >500KB.
+- SavingsView.vue: tìm kiếm icon44px ngay cạnh ô tìm, Tạo quỹ/Làm mới đều44px, hai nút chia đều hàng mobile; desktop một hàng. Giữ submit Enter, nhãn truy cập và quyền viewer; CSS giới hạn module, không thay toolbar màn khác. TypeScript đạt; không test/lint hoặc thử thiết bị.
+
+
+### Icon và hiệu ứng nhật ký bé · 18/12/2026
+- Build frontend/PWA thành công79precache; còn cảnh báo chunk chính >500KB.
+- ChildrenView dùng chevron MDI nền tròn, xoay khi mở/đóng; thay details bằng button aria-expanded + VExpandTransition để có hiệu ứng cả hai chiều. Media vẫn mount khi mở và tháo sau hiệu ứng đóng; hỗ trợ giảm chuyển động, giữ nút sửa/xóa và viewer hiện có.
+- TypeScript đã qua, không test/lint hoặc UAT thiết bị; không đổi backend/dữ liệu.
+
+
+### Popup cập nhật PWA · 18/12/2026
+- TypeScript và build frontend/PWA đã qua (79 mục precache); còn cảnh báo chunk chính >500KB.
+- Sửa PwaStatus.vue: dùng VCard trong VDialog thay section không có nền, import component tường minh, thêm padding/chữ và nhóm nút, aria-labelledby/scrollable. Giữ xác nhận trước reload, không đổi SW/cache. Không chạy test/lint hoặc thử thiết bị thật.
+
+
+## Xóa mềm/khôi phục và sửa liên kết bé · 18/12/2026
+- Menu tài khoản admin → Xóa mềm; tab Đã xóa mềm → Khôi phục. Cần tên đầy đủ/mật khẩu admin/revision; giữ phân cấp cũ, không self/chủ family, restore chỉ family đã xóa. users.deleted_at/deleted_in_family_id/account_session_version qua migration000041 đã áp dụng local; không SoftDeletes global để giữ lịch sử. Giữ dữ liệu/quyền/liên kết; username/email vẫn được giữ, xóa session/Pushsubscription, phục hồi phải đăng nhập/bật Push lại. Middleware kiểm trạng thái/epoch mỗi API, Batch kiểm user còn hoạt động.
+- Liên kết tài khoản hồ sơ bé nhận cả target Chỉ xem cùng hộ/family (lỗi cũ loại viewer), vẫn kiểm actor owner/member và một tài khoản/một hồ sơ. Thêm tìm tên/tên đăng nhập không dấu, không tự gán tài khoản hoặc sửa hồ sơ người dùng.
+- Typecheck, syntax PHP, route:list và build PWA79precache đạt. Không chạy test/lint, không xóa/khôi phục/liên kết tài khoản thật. Cần người dùng UAT quyền chéo family/delegated admin, login/restore/session cũ và web/PWA. Còn cảnh báo chunk chính575.40KB. Không commit/deploy, giữ thay đổi trước đó.
+
+
 ## Avatar menu: căn ảnh trong khung tròn · 17/12/2026
 - Avatar UserMenu dùng class chung nhưng ảnh chỉ có style scoped ở ProfileForm, nên kích thước intrinsic/overflow lệch trong trigger. Cắt ảnh theo khung tròn, width/height100%, object-fit cover; áp dụng cả trigger và dropdown, giữ avatar chữ cái.
 - Không chạy build/test theo lựa chọn tự review. File shell.css, trạng thái/bàn giao.
@@ -405,3 +427,29 @@ Thẻ/list ưu tiên số còn lại, tiến độ và kỳ tháng hiện tại;
 - push:status local: configured/enabled/automationEnabled/schedulerActive đều true, giờ gửi 08:00 Việt Nam. Kiểm tra chỉ đọc: 0 subscription, không delivery trong 24 giờ và không job pending đến hạn. TLS CA đọc được/OpenSSL có. Đây chưa phải bằng chứng điện thoại nhận thông báo; cần mở đúng origin PWA, đăng nhập và Bật thông báo rồi người dùng tự Gửi thử. Không chạy worker/gửi thử hay tạo sự kiện thay người dùng.
 - index.html thêm rel=icon PNG dùng logo icon-192 hiện có; giữ apple-touch-icon. HTTP local5173 trả favicon khai báo đúng và PNG200. DeviceSettings báo rõ chưa đăng ký thiết bị khi thiếu subscription của auth.
 - Build frontend/PWA thành công 73 precache; cảnh báo chunk chính >500KB còn. Không chạy test/lint hoặc nghiệm thu điện thoại. File: frontend/index.html, frontend/src/reminders/DeviceSettings.vue; script chẩn đoán chỉ đọc trong .local ignored. Không thay khóa/env/cấu hình scheduler/dữ liệu.
+
+### Bỏ nội dung ngày trùng ở Trang chủ · 18/12/2026
+- Desktop chỉ giữ tờ lịch bên phải, ẩn banner ngày bên trái; Cần nhớ/30 ngày tới lên đầu cột chính. Mobile giữ dải ngày gọn, tờ lịch lớn vẫn ẩn như trước; gỡ import/hình Landscape không còn dùng.
+- File: CalendarShell.vue, shell.css. Build frontend/PWA local thành công; còn cảnh báo chunk >500KB, không chạy test/lint hoặc UAT thiết bị. Không đổi dữ liệu/lịch/nhắc.
+
+### Trang chủ thêm lịch tháng âm dương · 18/12/2026
+- Vùng dưới Cần nhớ/30 ngày tới trên desktop có lịch tháng riêng, dùng lại MiniCalendar/monthDays; mỗi ô hiện ngày dương và ngày âm nhỏ, ghi tháng nhuận N, đánh dấu hôm nay/ngày lễ, chuyển tháng và về Hôm nay. Bấm ngày mở lịch hiện có. Cột phải vẫn tờ lịch ngày và Truy cập nhanh.
+- Mobile/PWA giữ lời nhắc ưu tiên; lịch tháng trong khối thu/mở, mặc định thu gọn, không lặp tờ lịch ngày lớn. Không thêm request API hay đổi thuật toán lịch.
+- File: CalendarShell.vue, MiniCalendar.vue, shell.css. Build frontend/PWA thành công 73 precache; không chạy test/lint hoặc UAT thiết bị, còn cảnh báo chunk chính >500KB. Không deploy.
+
+### Thời tiết miễn phí trên Trang chủ · 18/12/2026
+- Đã tra nguồn chính thức, chọn Open-Meteo Free API cho sử dụng gia đình phi thương mại, không API key. WeatherCard lazy-load ở cột phải dưới tờ lịch; mobile gọn sau lời nhắc/dải ngày, trước tiện ích. Hiện nhiệt độ/cảm giác/độ ẩm/gió và dự báo ba ngày, mã WMO dịch tiếng Việt, nguồn/license rõ.
+- Người dùng chọn tỉnh/thành Việt Nam, nhớ riêng lựa chọn theo tài khoản/thiết bị, không tự lấy GPS hay thông tin hồ sơ. Gọi host cố định qua fetch credentials omit/no-referrer/no-store; cache dự báo chỉ RAM15phút, không cache API trong PWA, có timeout/hủy/lỗi/429 và thời điểm dữ liệu. Không đổi DB/backend/env/dịch vụ trả phí.
+- File: frontend/src/weather/api.ts, WeatherCard.vue, CalendarShell.vue và docs/WEATHER.md. vue-tsc --noEmit/build PWA thành công75precache; API thật trả current/ba ngày và CORS*. Không test/lint hoặc UAT thiết bị; không deploy. Còn cảnh báo chunk chính>500KB và phụ thuộc mạng/giới hạn dịch vụ ngoài.
+
+### Thời tiết tự định vị, mặc định Pleiku · 18/12/2026
+- Theo yêu cầu mới, Trang chủ tải Pleiku/Gia Lai mặc định rồi tự xin quyền getCurrentPosition; có quyền thì đổi dự báo gần vị trí hiện tại. Từ chối/không hỗ trợ/lỗi định vị giữ Pleiku và vẫn chọn tỉnh/thành được. Định vị một lần, không watch nền; làm tròn tọa độ hai chữ số, không lưu DB/localStorage/log. Chọn thủ công áp dụng lần mở hiện tại.
+- Đổi Permissions-Policy geolocation=(self) ở Laravel middleware/public/.htaccess để cho phép chính origin xin quyền; vẫn cần HTTPS/localhost và đồng ý của trình duyệt. Cache RAM thời tiết đổi khóa sang tọa độ để tránh dùng nhầm dự báo khi di chuyển.
+- File: WeatherCard.vue, weather/api.ts, SecurityHeaders.php, backend/public/.htaccess, docs/WEATHER.md. vue-tsc và syntax PHP đã qua sau sửa kiểu selectedId; build PWA local thành công. Không chạy test/lint hoặc xin vị trí thật trên thiết bị, chưa UAT cấp/từ chối quyền. Không deploy, không thay DB/env.
+
+### Ba tính năng Trang chủ · 18/12/2026
+- Giờ nhắc theo sự kiện và tùy chọn nhắc lại0/1/3/7ngày (đến7ngày sau occurrence, dừng trước kỳ nhắc kế tiếp hoặc khi hoàn thành). Migration000040 additive đã chạy local, sự kiện cũ08:00/không lặp. Inbox/Batch kiểm giờ Việt Nam, hiện trạng quyền/done/hoãn trước gửi, giữ unique chống trùng và retry. Editor VSelect, hộp xác nhận reset chuỗi, giao diện thông báo ghi giờ mới.
+- Ngày này năm trước: endpoint children/memories lấy tối đa6nhật ký cùng ngày/tháng của năm trước, qua đúng scope/share/link hiện tại; cover/video endpoint private. Home card/dialog mở sang đúng hồ sơ và bộ lọc nhật ký, không lưu nội dung vào URL/cache.
+- HomeShortcuts chọn4–6lối tắt, đổi thứ tự, Hủy/Lưu/Mặc định; lưu chỉ key chức năng theo user/scope-type trên thiết bị, không đồng bộ thiết bị, không mở thêm quyền. Mobile dùng cùng lựa chọn.
+- Các file: migration000040, CalendarController/InboxController/ChildController, Inbox/Batch, routes/children, calendar Editor/events/CalendarShell, DeviceSettings/NoticePanel/inbox.ts, ChildrenView/MemoriesCard, HomeShortcuts. Tài liệu: docs/HOME_FEATURES.md, CHILDREN.md, DATABASE_DESIGN.md.
+- TypeScript/syntax PHP đạt; route:list xác nhận endpoint mới; build frontend/PWA thành công. Không chạy test/lint theo yêu cầu, chưa kiểm chéo tenant/thiết bị hay gửi Push thực tế. Không tự gửi thử/chạy worker, không seed/reset/commit/deploy; giữ thay đổi workspace khác.

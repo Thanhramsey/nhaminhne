@@ -24,8 +24,9 @@ class AccountController
         $r->validate(['remember' => 'sometimes|boolean']);
         abort_if(Auth::guard('web')->check(), 409);
         Auth::guard('web')->setRememberDuration(30 * 24 * 60);
-        abort_unless(Auth::guard('web')->attempt($credentials, $r->boolean('remember')), 401, 'Tên đăng nhập hoặc mật khẩu chưa đúng.');
+        abort_unless(Auth::guard('web')->attempt($credentials + ['deleted_at' => null], $r->boolean('remember')), 401, 'Tên đăng nhập hoặc mật khẩu chưa đúng.');
         $r->session()->regenerate();
+        $r->session()->put('account_session_version', (int) $r->user()->account_session_version);
 
         return $this->me($r);
     }

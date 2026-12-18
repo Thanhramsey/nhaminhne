@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { VBtn, VIcon, VDialog, VCard, VCheckbox } from 'vuetify/components'
+import { mdiArrowUp, mdiArrowDown, mdiTuneVariant } from '@mdi/js'
+type Action = { key: string; title: string; icon: string }
+const props = defineProps<{ options: Action[]; preferenceKey: string }>()
+const emit = defineEmits<{ open: [key: string] }>()
+const keys = ref<string[]>([])
+const draft = ref<string[]>([])
+const editing = ref(false)
+const storageError = ref(false)
+const visible = computed(() => keys.value.map((key) => props.options.find((a) => a.key === key)).filter((a): a is Action => !!a))
+const minimum = computed(() => Math.min(4, props.options.length))
+watch(() => [props.preferenceKey, props.options.map((a) => a.key).join(',')], () => {
+  editing.value = false
+  let selected: unknown
+  try { selected = JSON.parse(localStorage.getItem(props.preferenceKey) ?? 'null') } catch { /* Defaults below. */ }
+  const allowed = props.options.map((a) => a.key)
+  const restored = Array.isArray(selected) ? [...new Set(selected.filter((key): key is string => typeof key === 'string' && allowed.includes(key)))].slice(0, 6) : []
+  keys.value = restored.length >= minimum.value ? restored : allowed.slice(0, 6)
+}, { immediate: true })
+function configure() { draft.value = [...keys.value]; storageError.value = false; editing.value = true }
+function toggle(key: string, checked: boolean | null) {
+  if (checked && !draft.value.includes(key) && draft.value.length < 6) draft.value.push(key)
+  else if (!checked) draft.value = draft.value.filter((k) => k !== key)
+}
+function move(index: number, offset: number) {
+  const next = index + offset
+  if (next < 0 || next >= draft.value.length) return
+  const copy = [...draft.value]; [copy[index], copy[next]] = [copy[next], copy[index]]; draft.value = copy
+}
+function save() {
+  if (draft.value.length < minimum.value || draft.value.length > 6) return
+  keys.value = [...draft.value]
+  try { localStorage.setItem(props.preferenceKey, JSON.stringify(keys.value)); editing.value = false }
+  catch { storageError.value = true; editing.value = false }
+}
+</script>
+
+<template>
+  <section class="shortcuts favorite-shortcuts">
+    <header><h2>Truy cập nhanh</h2><button class="shortcut-settings" aria-label="Tùy chỉnh lối tắt" title="Tùy chỉnh lối tắt" @click="configure"><v-icon :icon="mdiTuneVariant" size="20" /></button></header>
+    <div class="shortcut-grid">
+      <button v-for="action in visible" :key="action.key" :aria-label="action.title" @click="emit('open', action.key)"><span class="shortcut-symbol"><v-icon :icon="action.icon" /></span><span class="shortcut-label">{{ action.title }}</span></button>
+    </div>
+    <p v-if="storageError" class="shortcut-storage-message" role="status">Đã áp dụng; trình duyệt chưa cho lưu để dùng lần sau.</p>
+    <v-dialog v-model="editing" max-width="640" attach=".v-application" scrollable aria-label="Tùy chỉnh lối tắt Trang chủ">
+      <v-card class="pa-4 shortcut-customizer">
+        <h2>Lối tắt của bạn</h2><p>Chọn {{ minimum }}–6 mục. Dùng mũi tên để sắp xếp.</p>
+        <div class="shortcut-option-grid"><v-checkbox v-for="action in options" :key="action.key" :model-value="draft.includes(action.key)" :disabled="draft.length >= 6 && !draft.includes(action.key)" :label="action.title" density="compact" hide-details @update:model-value="toggle(action.key, $event)" /></div>
+        <h3>Thứ tự hiển thị · {{ draft.length }}/6</h3>
+        <div v-for="(key, index) in draft" :key="key" class="shortcut-order-row"><span>{{ index + 1 }}. {{ options.find((a) => a.key === key)?.title }}</span><v-btn icon variant="text" :disabled="index === 0" :aria-label="'Đưa ' + options.find((a) => a.key === key)?.title + ' lên'" @click="move(index, -1)"><v-icon :icon="mdiArrowUp" size="20" /></v-btn><v-btn icon variant="text" :disabled="index === draft.length - 1" :aria-label="'Đưa ' + options.find((a) => a.key === key)?.title + ' xuống'" @click="move(index, 1)"><v-icon :icon="mdiArrowDown" size="20" /></v-btn></div>
+        <div class="shortcut-customizer-footer"><v-btn variant="text" @click="draft = options.slice(0, 6).map((a) => a.key)">Mặc định</v-btn><v-btn variant="text" @click="editing = false">Hủy</v-btn><v-btn color="primary" :disabled="draft.length < minimum || draft.length > 6" @click="save">Lưu lối tắt</v-btn></div>
+      </v-card>
+    </v-dialog>
+  </section>
+</template>
+
+<style>
+.favorite-shortcuts > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.favorite-shortcuts > header h2 { margin: 0; border: 0; }
+.favorite-shortcuts .shortcut-settings { display: grid; place-items: center; min-width: 44px; min-height: 44px; width: auto; padding: 0; border: 0; color: var(--accent); }
+.favorite-shortcuts .shortcut-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.favorite-shortcuts .shortcut-grid > button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; border: 0; padding: 8px 4px; text-align: center; min-height: 84px; font-size: 12px; }
+.favorite-shortcuts .shortcut-symbol { width: 42px; height: 42px; border-radius: 12px; background: var(--soft); }
+.favorite-shortcuts .shortcut-symbol .v-icon { margin: 0; font-size: 24px; }
+.home-grid .favorite-shortcuts .shortcut-grid > button:nth-child(n + 5) { display: flex; }
+.home-grid .favorite-shortcuts { display: block; }
+.shortcut-customizer { max-height: calc(100dvh - 48px); overflow-y: auto; }
+.shortcut-customizer h2 { font-size: 19px; }
+.shortcut-customizer h3 { margin-block: 14px 8px; font-size: 14px; }
+.shortcut-customizer p, .shortcut-storage-message { font-size: 12px; color: var(--muted); }
+.shortcut-option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.shortcut-order-row { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.shortcut-order-row > span { flex: 1; font-size: 13px; }
+.shortcut-order-row .v-btn { width: 44px; height: 44px; }
+.shortcut-customizer-footer { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; padding-top: 16px; position: sticky; bottom: -16px; background: var(--card); }
+@media (max-width: 359px) { .shortcut-option-grid { grid-template-columns: 1fr; } }
+</style>

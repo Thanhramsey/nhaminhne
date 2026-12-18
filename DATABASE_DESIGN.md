@@ -1,4 +1,7 @@
 # Thiết kế dữ liệu
+
+Migration000041 (18/12/2026): users thêm deleted_at nullable/index, deleted_in_family_id nullable FK→family_groups restrict và account_session_version unsigned default0. Xóa mềm giữ toàn bộ FK, nội dung và unique username/email; epoch chặn session cũ sau khôi phục. Không dùng SoftDeletes global scope vì các DTO lịch sử cần tác giả còn tồn tại. Rollback chặn khi đã có dữ liệu vòng đời. Đã áp dụng local, không reset/seed.
+
 ```mermaid
 erDiagram
  users ||--o{ household_members : joins
@@ -286,3 +289,7 @@ Không đổi FK/membership/tenant. username unique được điền chỉ vào 
 
 ### Liên kết bản ghi tiện ích với Thu chi
 `tool_logs`, `purchase_batches` và `installment_payments` có hai cột nullable `finance_book_id` / `finance_transaction_id` với FK ghép tới `transactions(book_id,id)`. Các bản ghi nguồn cũ giữ trạng thái chưa liên kết; không backfill bằng cách dò đoán. Xem migration `2026_12_18_000039_link_utility_records_to_finance.php`.
+# Bổ sung000040 · 18/12/2026
+
+`events.reminder_time` CHAR(5) mặc định08:00 và `reminder_repeat_days` unsigned tinyint mặc định0; API giới hạn0/1/3/7. Không thay scope/FK, không thay unique inbox_occurrence/one_push_per_device. Nhắc lặp dùng `due_on` riêng trên inbox hiện có; xem docs/HOME_FEATURES.md. Migration down chặn khi còn cấu hình khác mặc định để không làm mất tùy chọn.
+

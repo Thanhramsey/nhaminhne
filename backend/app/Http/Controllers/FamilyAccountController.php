@@ -29,11 +29,16 @@ final class FamilyAccountController
                 $admins = DB::table('family_account_admins')->where('family_group_id', $family)->pluck('user_id')->all();
                 $members = DB::table('family_group_members as m')->join('users', 'users.id', '=', 'm.user_id')->where('m.family_group_id', $family)->orderBy('users.id')->get(['users.id', 'users.name', 'users.username', 'users.email', 'm.role']);
                 $assignments = DB::table('household_members')->whereIn('household_id', $households->pluck('id'))->whereIn('user_id', $members->pluck('id'))->get(['user_id', 'household_id', 'role'])->groupBy('user_id');
-                $profiles = User::whereIn('id', $members->pluck('id'))->get(['id', ...AccountFields::FIELDS, 'avatar_path', 'password', 'must_change_password'])->keyBy('id');
+                $profiles = User::whereIn('id', $members->pluck('id'))->get(['id', ...AccountFields::FIELDS, 'avatar_path', 'password', 'must_change_password', 'deleted_at', 'deleted_in_family_id', 'account_session_version'])->keyBy('id');
                 foreach ($members as $m) {
+                    $u = $profiles->get($m->id);
                     $m->account_admin = $m->role === 'owner' || ($m->role === 'member' && in_array($m->id, $admins));
                     $m->households = $assignments->get($m->id, collect())->values();
                     $m->can_manage = ManagedAccount::canManage(auth()->id(), $role, $m->id, $m->role, $m->account_admin);
+                    $m->deleted = $u->deleted_at !== null;
+                    $m->can_change_state = $m->can_manage && (! $m->deleted || (int) $u->deleted_in_family_id === $family);
+                    $m->revision = $m->can_change_state ? ManagedAccount::revision($u) : null;
+                    $m->can_manage = $m->can_manage && ! $m->deleted;
                     if ($m->can_manage) {
                         $u = $profiles->get($m->id);
                         foreach (['birth_on', 'gender', 'nickname', 'must_change_password', ...AccountFields::CONTACTS] as $field) {
@@ -58,6 +63,7 @@ final class FamilyAccountController
             $role = DB::table('family_group_members')->where(['family_group_id' => $family, 'user_id' => $user])->lockForUpdate()->value('role');
             abort_unless($role, 404);
             abort_unless($role === 'member', 422, 'Chỉ cấp quyền admin cho thành viên, không đổi quyền chủ đại gia đình.');
+            abort_unless(User::whereKey($user)->whereNull('deleted_at')->lockForUpdate()->exists(), 422, 'Khôi phục tài khoản trước khi thay đổi quyền admin.');
             DB::table('family_account_admins')->where(['family_group_id' => $family, 'user_id' => $user])->delete();
             if ($enabled) {
                 DB::table('family_account_admins')->insert(['family_group_id' => $family, 'user_id' => $user, 'created_at' => now(), 'updated_at' => now()]);
@@ -131,6 +137,7 @@ final class FamilyAccountController
             $data = $r->validate(['user_id' => 'required|integer|min:1', 'household_id' => 'required|integer|min:1', 'role' => 'required|in:member,viewer']);
             abort_if((int) $data['user_id'] === (int) auth()->id(), 403, 'Không tự gán quyền vào hộ khác.');
             abort_unless(DB::table('family_group_members')->where(['family_group_id' => $family, 'user_id' => $data['user_id']])->lockForUpdate()->exists(), 404);
+            abort_unless(User::whereKey($data['user_id'])->whereNull('deleted_at')->lockForUpdate()->exists(), 422, 'Khôi phục tài khoản trước khi gán hộ.');
             DB::table('households')->where('id', $data['household_id'])->lockForUpdate()->first(['id']) ?? abort(404);
             Admin::household($family, $data['household_id']);
             abort_if(DB::table('household_members')->where(['household_id' => $data['household_id'], 'user_id' => $data['user_id']])->exists(), 409, 'Thành viên đã thuộc hộ; không ghi đè quyền hiện có.');

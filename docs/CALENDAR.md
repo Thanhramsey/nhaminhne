@@ -22,3 +22,8 @@ Nhắc mùng 1 và rằm bật mặc định, trước 3 ngày. Mỗi tài kho�
 
 ## Chi tiết kiến thức lịch
 Mục “Tháng âm và ngày lễ sắp tới” trong chi tiết ngày mở thêm CalendarFacts; mặc định gọn để không đẩy sự kiện xuống. Xem ngày hiển thị nội dung này đầy đủ. Giữ khoảng 2000–2099 và UTC+7, không đổi recurrence, nhắc việc hoặc API. Xem ALMANAC.md bản nội dung 2.0.
+
+### Trang chủ thêm lịch tháng âm dương · 18/12/2026
+- Vùng dưới Cần nhớ/30 ngày tới trên desktop có lịch tháng riêng, dùng lại MiniCalendar/monthDays; mỗi ô hiện ngày dương và ngày âm nhỏ, ghi tháng nhuận N, đánh dấu hôm nay/ngày lễ, chuyển tháng và về Hôm nay. Bấm ngày mở lịch hiện có. Cột phải vẫn tờ lịch ngày và Truy cập nhanh.
+- Mobile/PWA giữ lời nhắc ưu tiên; lịch tháng trong khối thu/mở, mặc định thu gọn, không lặp tờ lịch ngày lớn. Không thêm request API hay đổi thuật toán lịch.
+- File: CalendarShell.vue, MiniCalendar.vue, shell.css. Build frontend/PWA thành công 73 precache; không chạy test/lint hoặc UAT thiết bị, còn cảnh báo chunk chính >500KB. Không deploy.

@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('children')->name('children.')->where(['id' => '[1-9][0-9]*', 'record' => '[1-9][0-9]*'])->group(function () {
     Route::get('/', ChildController::class)->name('index');
+    Route::get('memories', ChildController::class)->name('memories');
     Route::post('/', ChildController::class)->name('create');
     Route::put('{id}', ChildController::class)->name('change');
     Route::delete('{id}', ChildController::class)->name('remove');

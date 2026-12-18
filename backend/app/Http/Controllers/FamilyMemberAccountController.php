@@ -15,10 +15,39 @@ use Illuminate\Support\Str;
 
 final class FamilyMemberAccountController
 {
+    public function state(Request $r, int $family, int $user)
+    {
+        abort_if(count($r->except(['revision', 'current_password', 'confirm_name', 'deleted'])) > 0, 422);
+        $data = $r->validate(['revision' => 'required|string|size:64', 'confirm_name' => 'required|string|max:80', 'deleted' => 'required|boolean']);
+        return DB::transaction(function () use ($r, $family, $user, $data) {
+            $target = ManagedAccount::lock($family, $user, true);
+            $this->confirmAdmin($r);
+            ManagedAccount::checkRevision($target, $data['revision']);
+            abort_unless(hash_equals($target->name, $data['confirm_name']), 422, 'Tên xác nhận chưa đúng.');
+            $deleted = $r->boolean('deleted');
+            abort_if(($target->deleted_at !== null) === $deleted, 409, 'Trạng thái tài khoản đã thay đổi. Hãy tải lại.');
+            if ($deleted) {
+                abort_if(DB::table('family_group_members')->where('user_id', $user)->where('role', 'owner')->exists(), 422, 'Cần chuyển quyền chủ đại gia đình trước khi xóa mềm tài khoản.');
+            } else {
+                abort_unless((int) $target->deleted_in_family_id === $family, 403, 'Khôi phục tại đại gia đình đã xóa mềm tài khoản này.');
+            }
+            $target->deleted_at = $deleted ? now() : null;
+            $target->deleted_in_family_id = $deleted ? $family : null;
+            $target->account_session_version = (int) $target->account_session_version + 1;
+            $target->remember_token = Str::random(60);
+            $target->save();
+            DB::table('sessions')->where('user_id', $user)->delete();
+            DB::table('push_subscriptions')->where('user_id', $user)->delete();
+            Space::Family->audit($family, $deleted ? 'accounts.soft_delete' : 'accounts.restore', $user);
+            return response()->noContent()->header('Cache-Control', 'private, no-store');
+        }, 3);
+    }
+
     private function confirmAdmin(Request $r): void
     {
         $data = $r->validate(['current_password' => 'required|string|max:255']);
         $actor = User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
+        abort_unless($actor->deleted_at === null && (int) $r->session()->get('account_session_version', 0) === (int) $actor->account_session_version, 401);
         abort_unless(Hash::check($data['current_password'], $actor->password), 422, 'Mật khẩu quản trị chưa đúng.');
     }
 

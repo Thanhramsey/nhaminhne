@@ -15,7 +15,7 @@ final class Batch
             return;
         }
         Cache::lock('reminders:batch', 240)->get(function () {
-            $users = DB::table('users')->where('id', '>', Cache::get('reminders:user', 0))->orderBy('id')->limit(10)->pluck('id');
+            $users = DB::table('users')->whereNull('deleted_at')->where('id', '>', Cache::get('reminders:user', 0))->orderBy('id')->limit(10)->pluck('id');
             foreach ($users as $user) {
                 $cursor = 'reminders:events:'.$user;
                 $ids = Inbox::candidates($user)->where('id', '>', Cache::get($cursor, 0))->orderBy('id')->limit(25)->pluck('id');
@@ -27,11 +27,11 @@ final class Batch
             Cache::put('reminders:user', $users->count() === 10 ? $users->last() : 0, 86400);
             $old = DB::table('inbox_items')->where('due_on', '<', Inbox::today()->subDays(29)->toDateString())->limit(200)->pluck('id');
             DB::table('inbox_items')->whereIn('id', $old)->delete();
-            if (! Push::enabled() || now('Asia/Ho_Chi_Minh')->hour < config('reminders.send_hour', 8)) {
+            if (! Push::enabled()) {
                 Cache::put('reminders:last_run', now()->timestamp, 86400);
                 return;
             }
-            $pairs = DB::table('inbox_items as i')->join('push_subscriptions as s', 's.user_id', '=', 'i.user_id')->whereNull('i.read_at')->where('i.due_on', Inbox::today()->toDateString())->whereNotExists(function ($q) {
+            $pairs = DB::table('inbox_items as i')->join('events as e', 'e.id', '=', 'i.event_id')->join('push_subscriptions as s', 's.user_id', '=', 'i.user_id')->whereNull('i.read_at')->where('i.due_on', Inbox::today()->toDateString())->where('e.reminder_time', '<=', now('Asia/Ho_Chi_Minh')->format('H:i'))->whereNotExists(function ($q) {
                 $q->from('notification_deliveries')->whereColumn('inbox_item_id', 'i.id')->whereColumn('push_subscription_id', 's.id');
             })->limit(100)->get(['i.id as item', 's.id as device']);
             foreach ($pairs as $pair) {
@@ -53,7 +53,13 @@ final class Batch
             return;
         }
         $device = DB::table('push_subscriptions')->find($job->push_subscription_id);
-        if (! $device || ! Inbox::entries($device->user_id)->where('id', $job->inbox_item_id)->whereNull('read_at')->where('due_on', Inbox::today()->toDateString())->exists()) {
+        $item = $device ? Inbox::entries($device->user_id)->where('id', $job->inbox_item_id)->whereNull('read_at')->where('due_on', Inbox::today()->toDateString())->first() : null;
+        if (!$device || !$item || !DB::table('users')->where('id', $device->user_id)->whereNull('deleted_at')->exists()) return;
+        $event = Inbox::visible($device->user_id)->where('id', $item->event_id)->first();
+        $state = DB::table('reminder_states')->where(['event_id' => $item->event_id, 'user_id' => $device->user_id, 'occurrence' => $item->occurrence])->first();
+        if (!$event || $event->lead_days === null || $state?->done || ($state?->snooze_until && $state->snooze_until > $item->due_on)) return;
+        if (now('Asia/Ho_Chi_Minh')->format('H:i') < $event->reminder_time) {
+            $row->update(['status' => 'pending', 'attempts' => $job->attempts, 'available_at' => now()->addMinutes(5), 'updated_at' => now()]);
             return;
         }
         try {
