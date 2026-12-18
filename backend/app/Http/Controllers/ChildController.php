@@ -112,6 +112,22 @@ final class ChildController
                 }
                 $records = DB::table('child_records')->where('child_id', $id);
                 $today = now('Asia/Ho_Chi_Minh')->toDateString();
+                if ($r->route()->getName() === 'children.export') {
+                    $filter = $r->validate(['from' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:2099-12-31', 'to' => 'required|date_format:Y-m-d|after_or_equal:from|before_or_equal:2099-12-31', 'images' => 'required|boolean']);
+                    $export = (clone $records)->whereBetween('recorded_on', [$filter['from'], $filter['to']])->orderBy('recorded_on')->orderBy('id')->limit(601)->get(['id', 'kind', 'status', 'title', 'recorded_on', 'note', 'height_cm', 'weight_kg']);
+                    abort_if($export->count() > 600, 422, 'Khoảng chọn có hơn 600 nhật ký. Chia thành các khoảng nhỏ hơn.');
+                    $mediaQuery = DB::table('child_record_photos')->whereIn('child_record_id', $export->pluck('id'));
+                    $videos = (clone $mediaQuery)->where('mime', 'like', 'video/%')->selectRaw('child_record_id, COUNT(*) as total')->groupBy('child_record_id')->pluck('total', 'child_record_id');
+                    $media = $r->boolean('images') ? (clone $mediaQuery)->whereIn('mime', ['image/jpeg', 'image/png', 'image/webp'])->orderBy('id')->limit(201)->get(['id', 'child_record_id', 'mime']) : collect();
+                    abort_if($media->count() > 200, 422, 'Khoảng chọn có hơn 200 ảnh. Chia nhỏ khoảng ngày hoặc bỏ kèm ảnh.');
+                    $query = $contextScope ? '?'.$contextScope.'='.$contextSpace : '';
+                    foreach ($export as $entry) {
+                        $files = $media->where('child_record_id', $entry->id);
+                        $entry->videos = (int) $videos->get($entry->id, 0);
+                        $entry->photos = $r->boolean('images') ? $files->filter(fn ($file) => str_starts_with($file->mime, 'image/'))->map(fn ($file) => ['id' => $file->id, 'url' => '/api/v1/children/'.$id.'/records/'.$entry->id.'/photos/'.$file->id.$query])->values() : [];
+                    }
+                    return response()->json(['name' => $child->name, 'version' => $child->version, 'items' => $export])->header('Cache-Control', 'private, no-store');
+                }
                 if ($r->route()->getName() === 'children.photo') {
                     abort_unless($child && (clone $records)->where('id', $r->route('record'))->exists(), 404);
                     $photo = DB::table('child_record_photos')->where('child_record_id', $r->route('record'))->where('id', $r->route('photo'))->first(['path', 'mime']);
@@ -267,6 +283,7 @@ final class ChildController
                         } else {
                             abort_if($records->count() >= 2000, 422);
                             $subject = DB::table('child_records')->insertGetId(['child_id' => $id, 'created_at' => now(), 'updated_at' => now()] + $data);
+                            \App\Reminders\ChildNotices::create((int) $id, (int) $subject, $user);
                         }
                     }
                     if (! $r->isMethod('delete')) {

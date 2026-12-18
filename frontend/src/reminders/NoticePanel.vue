@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import DeviceSettings from './DeviceSettings.vue'
+import ChildNoticeList from './ChildNoticeList.vue'
+import type { useChildNotices } from './childNotices'
 import { mdiBellOutline } from '@mdi/js'
 import { viDate } from '../calendar/dates'
 import type { useInbox } from './inbox'
-const props = defineProps<{ inbox: ReturnType<typeof useInbox> }>()
+const props = defineProps<{ inbox: ReturnType<typeof useInbox>; childNotices: ReturnType<typeof useChildNotices> }>()
 const { items, unread, error, page, last, busy, sync, read } = props.inbox
-const emit = defineEmits<{ pick: [date: string] }>()
+const emit = defineEmits<{ pick: [date: string]; child: [selection: { childId: number; date: string; title: string }] }>()
 async function openNotice(item: (typeof items.value)[number]) {
   if (await read(item)) emit('pick', item.occurrence)
 }
@@ -14,15 +16,17 @@ async function openNotice(item: (typeof items.value)[number]) {
   <div class="panels notices">
     <section class="inbox-section">
       <div class="inbox-heading">
-        <h2>Thông báo</h2><span class="count">{{ unread }} chưa đọc</span>
+        <h2>Thông báo</h2><span class="count">{{ unread + childNotices.unread.value }} chưa đọc</span>
       </div>
-      <p class="inbox-caption">30 ngày qua · Không gian đang chọn</p>
+      <p class="inbox-caption">30 ngày qua</p>
+      <ChildNoticeList :feed="childNotices" @open="emit('child', $event)" />
+      <h3 class="text-subtitle-1 mb-2">Lời nhắc lịch</h3>
       <p v-if="busy" role="status">Đang cập nhật…</p>
       <p v-else-if="error" role="alert">
         Không thể tải thông báo. Hãy kiểm tra kết nối và quyền truy cập.
         <v-btn @click="sync()">Thử lại</v-btn>
       </p>
-      <div v-else-if="!items.length" class="inbox-empty"><v-icon :icon="mdiBellOutline" /><p>Chưa có thông báo</p></div>
+      <div v-else-if="!items.length" class="inbox-empty"><v-icon :icon="mdiBellOutline" /><p>Chưa có lời nhắc lịch</p></div>
       <template v-else>
         <article
           v-for="item in items"
@@ -33,6 +37,7 @@ async function openNotice(item: (typeof items.value)[number]) {
             <strong>{{ item.title }}</strong><br />Ngày
             {{ viDate(item.occurrence) }} · Nhắc
             {{ viDate(item.due_on) }} · {{ item.reminder_time ?? '08:00' }}
+            <span v-if="item.personal_lunar"> · Nhắc mùng 1/rằm cá nhân</span>
           </button>
           <v-btn
             v-if="!item.read_at"

@@ -1,5 +1,11 @@
 # REST /api/v1
 
+18/12/2026: GET/PUT me/lunar-reminders (enabled,days_before0–30,reminder_timeH:i,version; GET thêm exists/push_ready), auth-self/CSRF/no-store/throttle30. Migration000044, auto-events cá nhân được quản lý riêng. Inbox scoped bổ sung chỉ mùng1/rằm của chính auth (personal_lunar flag); không mở dữ liệu cá nhân khác. Chi tiết LUNAR_PUSH.md.
+
+18/12/2026: Thu chi thêm created_by_name theo created_by gốc, CSV/XLSX thêm Người ghi, vẫn qua Book, không trả liên hệ. GET child-notifications + PUT child-notifications/{id}: feed nhật ký mới của recipient còn membership/share,12/trang/30ngày/no-store; xem CHILD_NOTIFICATIONS.md. Không gửi Push trong HTTP lưu nhật ký.
+
+18/12/2026: API nhắc giấy tờ `GET/POST documents/{scope}/{space}`, `PUT/DELETE documents/{scope}/{space}/{id}` (personal/household), version và lead_days[]0–30 tối đa8mốc; xem [DOCUMENTS.md](DOCUMENTS.md). Calendar event thuộc giấy tờ không cho sửa/xóa trực tiếp. `GET children/{id}/export` from/to/images và context hiện hành, tối đa600nhật ký/200ảnh, auth/no-store/throttle6; trả nội dung/URL ảnh private cho PDF client, xem [JOURNAL_PDF.md](JOURNAL_PDF.md).
+
 18/12/2026: POST `/family-administration/{family}/accounts/{user}/state` nhận deleted:boolean, confirm_name, current_password và revision, trả204/no-store; auth/CSRF/throttle6, phân cấp ManagedAccount. Restore tại family đã xóa. Directory thêm deleted/can_change_state; không trả epoch/path/password. Login và API chặn tài khoản đã xóa mềm, epoch phiên chống phiên cũ sống lại sau restore. Xem FAMILY_ACCOUNTS.md. Children link_accounts thêm username và nhận target viewer cùng không gian; không nhận tài khoản đã xóa cho liên kết mới, quyền tác giả/đích không được nâng.
 
 ## Push nền · 17/12/2026

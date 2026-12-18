@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent } from 'vue'
-import { VDialog, VProgressLinear } from 'vuetify/components'
+import { ref, computed, defineAsyncComponent, nextTick } from 'vue'
+import { useDisplay } from 'vuetify'
+import { VDialog, VProgressLinear, VMenu, VList, VListItem } from 'vuetify/components'
 import {
   mdiWalletOutline,
   mdiPlus,
@@ -8,6 +9,12 @@ import {
   mdiArrowBottomLeft,
   mdiSwapHorizontal,
   mdiPencilOutline,
+  mdiTrashCanOutline,
+  mdiDotsHorizontal,
+  mdiDownload,
+  mdiChevronLeft,
+  mdiChevronRight,
+  mdiChevronDown,
 } from '@mdi/js'
 import DateField from '../calendar/DateField.vue'
 import { viDate, today } from '../calendar/dates'
@@ -15,6 +22,9 @@ import { useAccount } from '../account/store'
 import { useLedger, money, net, kinds, type Entry, type Rule, type Category, type WalletMeta } from './ledger'
 import BookEditor from './BookEditor.vue'
 const ExpenseChart = defineAsyncComponent(() => import('./ExpenseChart.vue'))
+const { mdAndUp } = useDisplay()
+const transactionsTop = ref<HTMLElement>()
+const chartOpen = ref(false)
 defineProps<{ space: string }>()
 const {
   scope,
@@ -44,6 +54,14 @@ const ratio = computed(() =>
 )
 const start = ref(from.value),
   end = ref(to.value)
+const periodError = computed(() => !start.value || !end.value ? 'Chọn đủ từ ngày và đến ngày.' : start.value > end.value ? 'Ngày kết thúc phải từ ngày bắt đầu trở đi.' : '')
+const firstItem = computed(() => book.value?.count ? (page.value - 1) * 20 + 1 : 0)
+const lastItem = computed(() => Math.min(page.value * 20, book.value?.count || 0))
+async function goPage(n: number) {
+  if (busy.value || !book.value || n < 1 || n > book.value.last_page) return
+  await load(n)
+  if (!error.value) { await nextTick(); transactionsTop.value?.scrollIntoView({ block: 'start', behavior: 'auto' }) }
+}
 const walletManager = ref(false)
 const categoryManager = ref(false), categoryEditing = ref<Category>()
 const walletEditing = ref<WalletMeta>()
@@ -105,10 +123,10 @@ function filter(reset = false) {
     start.value = today().slice(0, 7) + '-01'
     end.value = today()
   }
-  if (end.value < start.value) return
+  if (periodError.value) return
   from.value = start.value
   to.value = end.value
-  load()
+  load(1)
 }
 function remove(e: Entry) {
   if (
@@ -164,9 +182,9 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
       <p v-else>Chủ hộ chưa bật thu chi.</p>
     </section>
     <template v-if="book">
-      <div class="book-bar">
-        <strong>{{ space }}</strong>
-        <div class="actions">
+      <div v-if="mdAndUp || owner || (write && book.wallets.length)" class="book-bar book-commandbar">
+        <strong class="book-context-label">{{ space }}</strong>
+        <div class="actions" :class="{ 'book-actions-single': !owner || !book.wallets.length }">
           <v-btn
             v-if="write && book.wallets.length"
             :disabled="busy"
@@ -177,16 +195,18 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
           >
           <v-btn
             v-if="owner"
+            class="book-desktop-only"
             color="primary"
             variant="tonal"
             @click="editor('wallet')"
             >Thêm ví</v-btn
           >
-          <v-btn v-if="owner" variant="tonal" @click="editor('category')"
+          <v-btn v-if="owner" class="book-desktop-only" variant="tonal" @click="editor('category')"
             >Thêm danh mục</v-btn
           >
-          <v-btn v-if="owner" variant="text" @click="categoryManager = !categoryManager">{{ categoryManager ? 'Ẩn danh mục' : 'Sửa danh mục' }}</v-btn>
-          <v-btn v-if="owner" variant="text" @click="walletManager = !walletManager">{{ walletManager ? 'Ẩn ví' : 'Quản lý ví' }}</v-btn>
+          <v-btn v-if="owner" class="book-desktop-only" variant="text" @click="categoryManager = !categoryManager">{{ categoryManager ? 'Ẩn danh mục' : 'Sửa danh mục' }}</v-btn>
+          <v-btn v-if="owner" class="book-desktop-only" variant="text" @click="walletManager = !walletManager">{{ walletManager ? 'Ẩn ví' : 'Quản lý ví' }}</v-btn>
+          <v-menu v-if="owner" location="bottom end"><template #activator="{ props: menuProps }"><v-btn v-bind="menuProps" class="book-mobile-only" variant="tonal" :prepend-icon="mdiDotsHorizontal" :disabled="busy">Quản lý</v-btn></template><v-list density="compact"><v-list-item title="Thêm ví" @click="editor('wallet')" /><v-list-item :title="walletManager ? 'Ẩn quản lý ví' : 'Quản lý ví'" @click="walletManager = !walletManager; categoryManager = false" /><v-list-item title="Thêm danh mục" @click="editor('category')" /><v-list-item :title="categoryManager ? 'Ẩn danh mục' : 'Quản lý danh mục'" @click="categoryManager = !categoryManager; walletManager = false" /><v-list-item title="Tắt thu chi" base-color="error" @click="toggle(false)" /></v-list></v-menu>
         </div>
       </div>
       <section v-if="walletManager && owner" class="category-manager">
@@ -200,13 +220,13 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
       </section>
       <section v-if="categoryManager && owner" class="category-manager">
         <h2>Danh mục thu chi</h2>
+        <v-btn class="mb-3" variant="tonal" :disabled="busy" @click="change('post','/category-presets',{})">Bổ sung danh mục gợi ý</v-btn>
         <div v-for="category in [...book.categories, ...book.archived_categories]" :key="category.id" class="category-row">
           <span>{{ category.kind === 'income' ? 'Thu' : 'Chi' }} · {{ category.name }}{{ category.deleted_at ? ' · Đã ẩn' : '' }}</span>
           <div class="actions" v-if="category.deleted_at"><v-btn size="small" variant="tonal" :disabled="busy" @click="restoreCategory(category)">Khôi phục</v-btn></div>
           <div class="actions" v-else><v-btn size="small" variant="tonal" :disabled="busy" @click="editCategory(category)">Sửa</v-btn><v-btn size="small" variant="text" color="error" :disabled="busy" @click="deleteCategory(category)">Ẩn</v-btn></div>
         </div>
       </section>
-      <v-btn v-if="owner" class="mb-4" variant="text" :disabled="busy" @click="change('post','/category-presets',{})">Bổ sung danh mục gợi ý</v-btn>
       <section v-if="!book.wallets.length" class="book-intro">
         <h2>Chưa có ví</h2>
         <p>
@@ -220,28 +240,9 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
       <template v-else>
         <div class="book-grid">
           <div>
-            <section>
-              <h2>Báo cáo</h2>
-              <div class="period">
-                <DateField v-model="start" label="Từ ngày" /><DateField
-                  v-model="end"
-                  label="Đến ngày"
-                />
-                <v-btn
-                  color="primary"
-                  variant="tonal"
-                  :disabled="busy || start > end"
-                  @click="filter()"
-                  >Áp dụng</v-btn
-                >
-                <v-btn variant="text" :disabled="busy" @click="filter(true)"
-                  >Tháng này</v-btn
-                >
-              </div>
-              <p v-if="start > end" role="alert">
-                Ngày kết thúc phải từ ngày bắt đầu trở đi.
-              </p>
-              <p>
+            <section class="book-overview">
+              <h2>Tổng quan</h2>
+              <p class="book-applied-period">
                 {{ viDate(from) }} – {{ viDate(to) }} · Không tính chuyển ví
               </p>
               <div class="book-stats">
@@ -257,23 +258,18 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
                 </div>
               </div>
             </section>
-            <section>
+            <section ref="transactionsTop" class="book-transactions">
               <div class="book-bar">
                 <h2>Giao dịch · {{ book.count }}</h2>
-                <div v-if="owner && book.count">
-                  <v-btn
-                    variant="text"
-                    :disabled="busy"
-                    @click="download('csv')"
-                    >Xuất CSV</v-btn
-                  ><v-btn
-                    variant="text"
-                    :disabled="busy"
-                    @click="download('xlsx')"
-                    >Xuất XLSX</v-btn
-                  >
-                </div>
+                <v-menu v-if="owner && book.count" location="bottom end"><template #activator="{ props: menuProps }"><v-btn v-bind="menuProps" variant="text" :icon="mdiDownload" :disabled="busy" aria-label="Xuất giao dịch trong khoảng ngày đã áp dụng" title="Xuất giao dịch" /></template><v-list density="compact"><v-list-item title="Xuất CSV" @click="download('csv')" /><v-list-item title="Xuất XLSX" @click="download('xlsx')" /></v-list></v-menu>
               </div>
+              <form class="period book-transaction-filter" @submit.prevent="filter()">
+                <DateField v-model="start" label="Từ ngày" :disabled="busy" /><DateField v-model="end" label="Đến ngày" :disabled="busy" />
+                <div class="book-filter-actions"><v-btn type="submit" color="primary" variant="tonal" :disabled="busy || !!periodError">Tìm giao dịch</v-btn><v-btn variant="text" :disabled="busy" @click="filter(true)">Tháng này</v-btn></div>
+              </form>
+              <p v-if="periodError" role="alert" class="expense">{{ periodError }}</p>
+              <p class="book-applied-period">{{ viDate(from) }} – {{ viDate(to) }}</p>
+              <div class="book-pagination"><small>{{ firstItem }}–{{ lastItem }} / {{ book.count }} giao dịch</small><div v-if="book.last_page > 1"><v-btn :icon="mdiChevronLeft" variant="text" :disabled="busy || page <= 1" aria-label="Trang giao dịch trước" @click="goPage(page - 1)" /><span>{{ page }} / {{ book.last_page }}</span><v-btn :icon="mdiChevronRight" variant="text" :disabled="busy || page >= book.last_page" aria-label="Trang giao dịch sau" @click="goPage(page + 1)" /></div></div>
               <p v-if="!book.count">Chưa có giao dịch trong khoảng này.</p>
               <article v-for="e in book.items" :key="e.id" class="book-entry">
                 <div class="book-row">
@@ -304,40 +300,45 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
                   {{ viDate(e.occurred_on) }} · {{ e.wallet
                   }}{{ e.destination ? ' → ' + e.destination : ''
                   }}{{ e.rule_id ? ' · Định kỳ' : '' }}
+                  · Người ghi: {{ e.created_by === user ? 'Bạn' : (e.created_by_name || 'Tài khoản trước đây') }}
                 </p>
                 <p v-if="e.note">{{ e.note }}</p>
-                <div v-if="canEdit(e)" class="actions">
+                <div v-if="canEdit(e)" class="actions book-entry-actions">
                   <v-btn
-                    size="small"
                     variant="text"
-                    :prepend-icon="mdiPencilOutline"
+                    color="primary"
+                    :icon="mdiPencilOutline"
+                    :disabled="busy"
+                    :aria-label="'Sửa giao dịch ' + (e.category || kinds[e.kind])"
+                    title="Sửa giao dịch"
                     @click="editor('entry', e)"
-                    >Sửa</v-btn
-                  >
+                  />
                   <v-btn
-                    size="small"
                     variant="text"
                     color="error"
+                    :icon="mdiTrashCanOutline"
                     :disabled="busy"
+                    :aria-label="'Xóa giao dịch ' + (e.category || kinds[e.kind])"
+                    title="Xóa giao dịch"
                     @click="remove(e)"
-                    >Xóa</v-btn
-                  >
+                  />
                 </div>
               </article>
-              <div v-if="book.last_page > 1" class="actions">
-                <v-btn :disabled="busy || page === 1" @click="load(page - 1)"
+              <div v-if="book.last_page > 1" class="book-pagination book-pagination-bottom">
+                <v-btn variant="tonal" :disabled="busy || page === 1" @click="goPage(page - 1)"
                   >Trước</v-btn
                 >{{ page }} / {{ book.last_page }}
                 <v-btn
                   :disabled="busy || page === book.last_page"
-                  @click="load(page + 1)"
+                  variant="tonal"
+                  @click="goPage(page + 1)"
                   >Sau</v-btn
                 >
               </div>
             </section>
           </div>
           <div>
-            <section class="wallets">
+            <details class="book-secondary book-secondary-wallets" :open="mdAndUp"><summary><span>Ví · {{ book.wallets.length }}</span><v-icon :icon="mdiChevronDown" size="20" /></summary><section class="wallets">
               <h2><v-icon :icon="mdiWalletOutline" /> Số dư hiện tại</h2>
               <div v-for="w in book.wallets" :key="w.id" class="book-row">
                 <span
@@ -347,8 +348,8 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
                   }}</small></span
                 ><strong>{{ money(w.balance) }}</strong>
               </div>
-            </section>
-            <section class="book-limit">
+            </section></details>
+            <details class="book-secondary" :open="mdAndUp"><summary><span>Ngân sách · {{ viDate(book.month).slice(3) }}</span><small v-if="book.budget && BigInt(book.spent) > BigInt(book.budget)" class="expense">Vượt hạn mức</small><v-icon :icon="mdiChevronDown" size="20" /></summary><section class="book-limit">
               <h2>Ngân sách · {{ viDate(book.month).slice(3) }}</h2>
               <p>Đã chi cả tháng {{ money(book.spent) }}</p>
               <template v-if="book.budget">
@@ -384,12 +385,12 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
                   >{{ book.budget ? 'Sửa ngân sách' : 'Đặt ngân sách' }}</v-btn
                 >
               </div>
-            </section>
-            <section v-if="book.breakdown.length">
+            </section></details>
+            <details v-if="book.breakdown.length" class="book-secondary" :open="mdAndUp" @toggle="chartOpen = ($event.target as HTMLDetailsElement).open"><summary><span>Chi theo danh mục</span><v-icon :icon="mdiChevronDown" size="20" /></summary><section>
               <h2>Chi theo danh mục</h2>
-              <ExpenseChart :report="book" />
-            </section>
-            <section v-if="book.rules.length">
+              <ExpenseChart v-if="mdAndUp || chartOpen" :report="book" />
+            </section></details>
+            <details v-if="book.rules.length" class="book-secondary" :open="mdAndUp"><summary><span>Định kỳ · {{ book.rules.length }}</span><v-icon :icon="mdiChevronDown" size="20" /></summary><section>
               <h2>Định kỳ hằng tháng</h2>
               <article v-for="rule in book.rules" :key="rule.id">
                 <strong
@@ -412,12 +413,13 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
                   >Dừng lặp</v-btn
                 >
               </article>
-            </section>
+            </section></details>
           </div>
         </div></template
       >
       <v-btn
         v-if="owner"
+        class="book-desktop-only"
         variant="text"
         color="error"
         :disabled="busy"
@@ -620,4 +622,62 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
   }
 }
+.ledger .book-mobile-only { display: none !important; }
+.ledger .book-transactions { scroll-margin-top: 88px; min-width: 0; }
+.ledger .book-transaction-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; margin: 16px 0 8px; }
+.ledger .book-filter-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ledger .book-filter-actions .v-btn { height: 44px; min-width: 0; }
+.ledger .book-applied-period { font-size: 12px; margin: 8px 0; line-height: 1.5; }
+.ledger .book-pagination { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; color: var(--muted); }
+.ledger .book-pagination > div { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.ledger .book-pagination .v-btn { min-height: 44px; height: 44px; }
+.ledger .book-pagination .v-btn--icon { width: 44px; }
+.ledger .book-pagination-bottom { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; }
+.ledger .book-entry .book-entry-actions .v-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.ledger .book-entry-actions .v-icon { font-size: 18px; }
+.ledger .book-secondary { min-width: 0; margin: 0; }
+.ledger .book-secondary > summary { display: none; }
+@media (max-width: 959px) {
+  .ledger .book-mobile-only { display: inline-flex !important; }
+  .ledger .book-desktop-only, .ledger .book-context-label { display: none !important; }
+  .ledger .book-commandbar { margin-bottom: 12px; }
+  .ledger .book-commandbar > .actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; margin: 0; }
+  .ledger .book-commandbar > .book-actions-single { grid-template-columns: minmax(0, 1fr); }
+  .ledger .book-commandbar > .actions > .v-btn { min-height: 44px; font-size: 13px; }
+  .ledger .book-commandbar > .actions > .v-btn:only-child { grid-column: 1 / -1; }
+  .ledger .book-overview, .ledger .book-transactions { padding: 14px; margin: 0 0 12px; }
+  .ledger .book-overview h2, .ledger .book-transactions h2 { font-size: 16px; margin: 0; }
+  .ledger .book-overview .book-applied-period { margin-block: 6px 10px; }
+  .ledger .book-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; gap: 8px; }
+  .ledger .book-stats > div { display: block; padding: 10px; min-width: 0; }
+  .ledger .book-stats span { font-size: 12px; }
+  .ledger .book-stats b { font-size: 15px; margin: 5px 0 0; overflow-wrap: anywhere; }
+  .ledger .book-stats > div:last-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ledger .book-stats > div:last-child b { margin: 0; }
+  .ledger .book-transactions > .book-bar { margin-bottom: 4px; }
+  .ledger .book-entry .book-row { align-items: baseline; gap: 4px 8px; font-size: 13px; }
+  .ledger .book-entry .book-row > span { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 100px; overflow-wrap: anywhere; }
+  .ledger .book-entry .book-row > span .v-icon { font-size: 18px; flex-shrink: 0; }
+  .ledger .book-entry .book-row > strong { font-size: 14px; overflow-wrap: anywhere; }
+  .ledger article.book-entry { padding-block: 10px; gap: 4px 8px; }
+  .ledger .book-entry > p { font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+  .ledger .book-secondary { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+  .ledger .book-secondary-wallets { order: -1; }
+  .ledger .book-secondary > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; padding: 12px 14px; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+  .ledger .book-secondary > summary::-webkit-details-marker { display: none; }
+  .ledger .book-secondary > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .ledger .book-secondary > summary .v-icon { transition: transform 180ms ease; }
+  .ledger .book-secondary[open] > summary .v-icon { transform: rotate(180deg); }
+  .ledger .book-secondary > section { padding: 12px 14px; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .ledger .book-secondary > section h2 { display: none; }
+  .ledger .book-secondary .book-row { font-size: 13px; }
+  .ledger .category-manager { padding: 14px; margin-bottom: 12px; }
+  .ledger .category-manager h2 { font-size: 16px; }
+  .ledger .period .v-field__input { font-size: 16px; }
+}
+@media (min-width: 1350px) {
+  .ledger .book-transaction-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .ledger .book-filter-actions { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ledger .book-secondary > summary .v-icon { transition: none; } }
 </style>

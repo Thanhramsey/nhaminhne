@@ -38,7 +38,9 @@ final class Report
             })->join('wallets as w', 'w.id', '=', 'transactions.wallet_id')
             ->leftJoin('wallets as dest', 'dest.id', '=', 'target.wallet_id')
             ->leftJoin('expense_categories as c', 'c.id', '=', 'transactions.category_id')
+            ->leftJoin('users as author', 'author.id', '=', 'transactions.created_by')
             ->select('transactions.id', 'transactions.wallet_id', 'transactions.category_id', 'transactions.amount', 'transactions.kind', 'transactions.note', 'transactions.occurred_on', 'transactions.created_by', 'transactions.version', 'transactions.rule_id', 'w.name as wallet', 'c.name as category', 'target.wallet_id as to_wallet_id', 'dest.name as destination')
+            ->addSelect('author.name as created_by_name')
             ->orderByDesc('transactions.occurred_on')->orderByDesc('transactions.id');
     }
 
@@ -95,10 +97,10 @@ final class Report
         abort_if(! $path, 500);
         try {
             $writer->openToFile($path);
-            $writer->addRow(Row::fromValues(['Ngày', 'Loại', 'Ví', 'Ví nhận', 'Danh mục', 'Số tiền (VND)', 'Ghi chú']));
+            $writer->addRow(Row::fromValues(['Ngày', 'Loại', 'Ví', 'Ví nhận', 'Danh mục', 'Số tiền (VND)', 'Ghi chú', 'Người ghi']));
             $types = ['income' => 'Thu', 'expense' => 'Chi', 'transfer' => 'Chuyển ví'];
             foreach ($this->entries()->lazy(1000) as $row) {
-                $writer->addRow(Row::fromValues([$row->occurred_on, $types[$row->kind], self::safe($row->wallet), self::safe($row->destination), self::safe($row->category), (int) $row->amount, self::safe($row->note)]));
+                $writer->addRow(Row::fromValues([$row->occurred_on, $types[$row->kind], self::safe($row->wallet), self::safe($row->destination), self::safe($row->category), (int) $row->amount, self::safe($row->note), self::safe($row->created_by_name)]));
             }
             $writer->close();
             $this->book->audit('export.'.$format);

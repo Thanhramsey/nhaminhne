@@ -1,5 +1,38 @@
 # Tiến độ Nhà Mình Nè!
 
+## Thu chi mobile và lọc/phân trang giao dịch · 18/12/2026
+- BookView: mobile ưu tiên Ghi nhanh, menu Quản lý gom chức năng owner; tổng quan gọn, ví/ngân sách/biểu đồ/định kỳ thu-mở, chart chỉ mount khi mở. Desktop giữ hai cột và các khối mở; cảnh báo vượt ngân sách hiện ngay summary.
+- Đưa bộ lọc DateField từ/đến vào đầu giao dịch, chặn trống/ngược, Tìm giao dịch/Tháng này, áp dụng về trang1. Giữ Report API và20mục/trang server; pager trên/dưới, vị trí mục/tổng, cuộn lên danh sách khi chuyển trang. ledger.ts nạp lại trang cuối khi trang vượt phạm vi sau thay đổi dữ liệu. Không đổi quy tắc tiền hoặc request tài chính ghi hiện có.
+- Sửa/xóa giao dịch là icon44px bên phải, giữ Người ghi/ghi chú đầy đủ; menu xuất CSV/XLSX và chuyển gợi ý danh mục vào quản lý, giữ mọi chức năng/quyền. File: frontend/src/finance/BookView.vue, ledger.ts; docs/FINANCE_MOBILE.md.
+- vue-tsc và build web/PWA85precache thành công; main581.88KB/PDF865.90KB còn cảnh báo kích thước. Không test/lint/E2E/UAT thiết bị hoặc truy cập dữ liệu thật, không đổi backend/DB/commit/deploy. Giữ thay đổi nhiệm vụ trước.
+
+
+## Push mùng 1/rằm · 18/12/2026
+- Bản cuối: vue-tsc và PHP syntax đạt; build frontend/PWA85precache thành công, main581.86KB/PDF865.90KB (còn cảnh báo chunk>500KB). API trả push_ready để báo thiếu cấu hình/heartbeat; không chạy worker/gửi thử hoặc nghiệm thu thiết bị.
+- Migration000044 settings+event mapping đã áp dụng local. LunarReminders dùng bảng Recurrence cũ, tự sinh event personal ngày âm1/15 trong60ngày, cả tháng nhuận; user active, unique occurrence, cleanup30d. Batch sync trước candidate, giữ Inbox/delivery/worker cũ, payloadkind lunar không dữ liệu riêng. Tắt/đổi cấu hình hủy các autoevent/state/jobs, không sự kiện tự tạo. Không chạy worker/gửi thử/tạo cấu hình thật.
+- GET/PUT me/lunar-reminders self-only/version/transaction; default3ngày08:00,0–30 và giờ, server-ready bool. Front đồng bộ tài khoản, nhập local cũ một lần giữ opt-out, dedupe GET/focus, lỗi không báo lưu thành công. Xem ngày có giờ/lưu trạng thái/cảnh báo chưa kích hoạt; chỉnh grid tránh lệch select.
+- Inbox mọi scope thêm duy nhất autoevent của auth, đánh dấu personal_lunar; calendar chặn sửa autoevent. Không lộ personal events khác/tài chính sang hộ/family. Cần cập nhật/mở app mới một lần và thiết bị opt-in mới nhận nền, không khẳng định điện thoại đã nhận.
+- File: migration000044, LunarReminders/LunarReminderController, Batch/Push/InboxController/CalendarController/routes, lunarObservances/DayView/almanac.css/CalendarShell/inbox/NoticePanel/SW. Tài liệu LUNAR_PUSH/CALENDAR/PUSH/API/DB.
+- TypeScript/cú pháp PHP/routes và build đầu85precache đạt (main581.79KB/PDF865.90KB; cảnh báo chunk>500KB). Không test/lint/thiết bị/hosting hoặc dữ liệu thật, giữ thay đổi trước, không commit/deploy. Cần UAT ngày0/3/30, UTC+7/tháng nhuận/cuối2099, hai tài khoản/máy/stale/offline/disable và dedup/read/closed PWA.
+
+
+## Người ghi thu chi, thông báo Bé và rà nhắc âm lịch · 18/12/2026
+- Report joins tên user qua transactions.created_by đã có, trong Book đã kiểm quyền; DTO thêm created_by_name, giao dịch hiện Người ghi (Bạn/tên người khác), CSV/XLSX thêm cột tên có safe escaping. Giữ tác giả gốc khi sửa, khoản định kỳ ghi theo người tạo quy tắc; không đổi số tiền/tổng/ví/quyền hoặc expose liên hệ.
+- Migration000043 notice/delivery riêng đã áp dụng local. ChildController tạo notice chỉ record mới có family-share, loại actor/account xóa mềm; không notify sửa/media/hồi tố share. ChildNotices kiểm quyền hiện hành feed/queue/send, Batch CLI cũ xử lý tối đa5job, retry/dedup/TTL24h/retention30d. Push chung không tên/nội dung, không HTTP gửi thật. Không tạo bản ghi/gửi thử/chạy worker.
+- Feed nhật ký global theo recipient còn quyền,12/trang/đã đọc/badge, focus/visible60s. Mở đại gia đình qua account.select rồi xem hồ sơ/nhật ký. Bỏ chặn nhầm children ở shellHistory group. File chính: Report/ledger/BookView, ChildNotices/ChildNoticeController/ChildController, migration/routes, Push/Batch/SW, childNotices/ChildNoticeList/NoticePanel/CalendarShell.
+- Rằm/mùng1: xác nhận code local mặc định3ngày0–30/kỳ gần nhất/cả tháng nhuận; không Push nền, lưu thiết bị. Sửa DayView computed không tự đổi ngày; useVietnamToday và Shell refresh mỗi phút/focus/visibility, không đổi thuật toán lịch.
+- Cú pháp PHP7file + migration, vue-tsc, route:list và build PWA85precache đạt (main580.03KB, PDF865.90KB; cảnh báo chunk>500KB). Không chạy test/lint theo yêu cầu, không UAT/thiết bị/SQL tài chính thật. Chưa nghiệm thu chéo tenant/delivery/ngày đổi thực tế. Tài liệu CHILD_NOTIFICATIONS/CHILDREN/PUSH/CALENDAR/API/DB đã cập nhật; giữ thay đổi trước, không commit/deploy.
+
+
+## Nhắc giấy tờ và PDF nhật ký bé · 18/12/2026
+- Bản cuối đã build frontend/PWA thành công85precache sau chỉnh toolbar và kiểm quyền/version; migration000042 và routes mới đã xác nhận local. TypeScript/cú pháp PHP đạt; chưa kiểm tương tác/PDF/thiết bị theo yêu cầu không chạy test/lint.
+- Tiện ích/menu thêm Giấy tờ & hạn nhắc cho personal/household; danh sách thẻ/list, tìm tên/lọc loại/hạn,12mục/trang, form DateField/VSelect/VDialog. Owner/member theo creator, viewer chỉ đọc. Mặc định30/7/0ngày08:00, chọn tối đa8mốc0–30 và giờ15phút, tắt bằng bỏ hết mốc. Dùng event/Inbox/Push hiện có; Calendar chặn sửa event quản lý, nhưng vẫn cho hoàn thành/hoãn từng mốc. Transaction/version/lock, sửa ghi chú giữ state, đổi lịch reset, xóa có confirm/cascade.
+- Migration000042 hai bảng mới đã áp dụng local, không sửa registry/seed/reset hoặc tạo giấy tờ thật. API/ERD tại docs/DOCUMENTS.md và DATABASE_DESIGN.md.
+- Bé có Xuất nhật ký PDF theo năm/khoảng ngày, kèm ảnh tùy chọn, chronological/months/bìa/trang A4 và font Be Vietnam Pro. Video chỉ số lượng. API export dùng readable hiện có/no-store; mỗi ảnh private kiểm quyền, kiểm lại quyền/version sau dàn trang. pdfmake0.3.16 lazy-load/self-host, font TTF+OFL public; ảnh/blob chỉ RAM, tải/mở-in/share tùy thiết bị. Tối đa600nhật ký/200ảnh, không âm thầm bỏ bớt. Xem docs/JOURNAL_PDF.md.
+- File chính: DocumentDeadlineController, migration000042, routes/api/children, CalendarController/ChildController, DocumentView, CalendarShell/UtilityHub/SideNavigation/shellHistory, ChildrenView/JournalExportDialog/journalPdf, package/lock và public/fonts/pdf.
+- Cú pháp PHP6file, vue-tsc, route:list và build frontend/PWA đã qua ở bản đầu (85precache, engine PDF riêng865.90KB, main575.87KB; cảnh báo chunk>500KB). Không chạy test/lint, không gửi Push/thao tác dữ liệu thật hoặc render PDF mẫu, chưa UAT layout/thiết bị/hosting/quyền chéo tenant. Không commit/deploy.
+
+
 ### Căn thanh tìm kiếm Tiết kiệm · 18/12/2026
 - Build frontend/PWA thành công79precache; còn cảnh báo chunk chính >500KB.
 - SavingsView gom ô tìm và nút icon kính lúp thành một hàng; Tạo quỹ/Làm mới cùng chiều cao44px, có icon và chia đều hai cột mobile. Desktop cùng một hàng, CSS chỉ phạm vi tiết kiệm, không đổi UtilityToolbar dùng chung. Viewer chỉ có Làm mới dùng hết hàng tác vụ.

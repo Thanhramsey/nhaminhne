@@ -11,14 +11,18 @@ self.addEventListener('message', (e) => {
 self.addEventListener('push', (e) => {
   let tag = 'nhaminh-reminder'
   let test = false
+  let child = false
+  let lunar = false
   try {
     const payload = e.data?.json()
     if (typeof payload?.tag === 'string' && /^[a-f0-9]{64}$/.test(payload.tag)) tag = payload.tag
     test = payload?.kind === 'test'
+    child = payload?.kind === 'child'
+    lunar = payload?.kind === 'lunar'
   } catch { /* A push must still show a generic notification. */ }
   e.waitUntil(
     self.registration.showNotification('Nhà Mình Nè!', {
-      body: test ? 'Thông báo thử đã đến thiết bị này.' : 'Bạn có lời nhắc mới. Mở ứng dụng để xem lịch.',
+      body: test ? 'Thông báo thử đã đến thiết bị này.' : child ? 'Có nhật ký bé mới được chia sẻ. Mở ứng dụng để xem.' : lunar ? 'Nhắc chuẩn bị mùng 1/rằm. Mở ứng dụng để xem ngày.' : 'Bạn có lời nhắc mới. Mở ứng dụng để xem lịch.',
       tag,
       icon: '/icon-192.png',
       badge: '/notification-badge.png',

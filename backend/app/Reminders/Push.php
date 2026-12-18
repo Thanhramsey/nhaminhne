@@ -26,10 +26,25 @@ class Push
 
     public function send(string $encrypted, int $id, bool $test = false): int
     {
+        return $this->transmit($encrypted, $id, $test ? 'test' : 'reminder');
+    }
+
+    public function sendChild(string $encrypted, int $id): int
+    {
+        return $this->transmit($encrypted, $id, 'child');
+    }
+
+    public function sendLunar(string $encrypted, int $id): int
+    {
+        return $this->transmit($encrypted, $id, 'lunar');
+    }
+
+    private function transmit(string $encrypted, int $id, string $kind): int
+    {
         self::prepareCrypto();
         $web = new WebPush(['VAPID' => ['subject' => config('reminders.subject'), 'publicKey' => config('reminders.public'), 'privateKey' => config('reminders.private')]], ['TTL' => 1800], new Client(($this->options ?? []) + ['timeout' => 5, 'allow_redirects' => false]));
         $sub = json_decode(Crypt::decryptString($encrypted), true, flags: JSON_THROW_ON_ERROR);
-        $report = $web->sendOneNotification(Subscription::create($sub + ['contentEncoding' => 'aes128gcm']), json_encode(['tag' => hash('sha256', ($test ? 'test-' : 'notice-').$id), 'kind' => $test ? 'test' : 'reminder']));
+        $report = $web->sendOneNotification(Subscription::create($sub + ['contentEncoding' => 'aes128gcm']), json_encode(['tag' => hash('sha256', ($kind === 'reminder' ? 'notice-' : $kind.'-').$id), 'kind' => $kind]));
 
         return $report->getResponse()?->getStatusCode() ?? 0;
     }

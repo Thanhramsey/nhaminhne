@@ -1,5 +1,13 @@
 # Lịch gia đình M2
 
+## Push mùng 1/rằm đã bổ sung · 18/12/2026
+Thiết lập Xem ngày nay lưu server theo tài khoản, nhắc nền default3ngày08:00,0–30ngày/giờ tùy chọn và đồng bộ thiết bị. Dùng bảng âm lịch backend cũ, tự sinh trước60ngày, cả tháng nhuận, qua Batch/Inbox/Push hiện có. Mở app mới một lần để nhập thiết lập local cũ; mỗi máy cần bật thông báo. Không tự gửi thử/nghiệm thu điện thoại. Chi tiết [LUNAR_PUSH.md](LUNAR_PUSH.md); mục rà code bên dưới ghi trạng thái trước khi bổ sung Push.
+
+## Rà nhắc mùng 1 và rằm · 18/12/2026
+Đọc luồng lunarObservances: mặc định bật/trước3ngày,0–30ngày, lấy kỳ gần nhất (cả tháng nhuận), hiện từ ngày nhắc đến đúng ngày, tắt thì không hiện. Thiết lập theo tài khoản trên thiết bị, không đồng bộ server, **không Push nền**. Không thay thuật toán âm dương.
+
+Sửa DayView computed gọi today() không có phụ thuộc thời gian nên có thể giữ kỳ cũ qua nửa đêm: dùng useVietnamToday phản ứng mỗi60giây và focus/visibility. Trang chủ cũng cập nhật ngay khi quay lại app. Chỉ rà code/typecheck/build, không chạy test/lint hoặc kiểm ngày/tháng nhuận trên thiết bị theo yêu cầu; chưa tuyên bố UAT đạt. Nhắc lịch sự kiện/giấy tờ qua server Push là luồng riêng.
+
 ## Phạm vi
 Dùng ngày dân sự 01/01/2000–31/12/2099, giờ Việt Nam UTC+7. Lưu DATE của ngày bắt đầu, không chuyển ngày cả ngày thành timestamp theo múi giờ máy. Chọn Lịch để xem tháng. Chọn ngày mở trang chi tiết trên điện thoại hoặc panel bên phải từ 960px. Viền xanh là hôm nay, nền xanh là ngày chọn, chữ N là tháng nhuận, dấu thoi vàng là ngày lễ, chấm tròn là sự kiện. Danh sách lễ phổ biến trong dates.ts chỉ ghi tên, không xác định lịch nghỉ bù.
 

@@ -27,6 +27,8 @@ final class CalendarController
             $q->where('recurrence', '!=', 'once')->orWhere('starts_on', '>=', $from->subDays(30)->toDateString());
         })->orderBy('id')->paginate(50);
         $states = DB::table('reminder_states')->where('user_id', auth()->id())->whereIn('event_id', $events->pluck('id'))->whereBetween('occurrence', [$from->subDays(30)->toDateString(), $end->toDateString()])->get()->keyBy(fn ($s) => $s->event_id.':'.$s->occurrence);
+        $documentEvents = DB::table('document_deadline_events')->whereIn('event_id', $events->pluck('id'))->pluck('event_id')->all();
+        $lunarEvents = DB::table('lunar_reminder_events')->where('user_id', auth()->id())->whereIn('event_id', $events->pluck('id'))->pluck('event_id')->all();
         $items = [];
         foreach ($events as $event) {
             $occurrences = [];
@@ -40,7 +42,7 @@ final class CalendarController
                 $occurrences[] = ['date' => $date, 'remind' => $remind, 'done' => (bool) $state?->done];
             }
             if ($occurrences) {
-                $event->editable = Gate::allows('write-event', [$tenant->role, $event->created_by]);
+                $event->editable = Gate::allows('write-event', [$tenant->role, $event->created_by]) && !in_array($event->id, $documentEvents) && !in_array($event->id, $lunarEvents);
                 $event->occurrences = $occurrences;
                 $items[] = $event;
             }
@@ -56,6 +58,8 @@ final class CalendarController
             $row = $event ? $tenant->events()->where('id', $event)->lockForUpdate()->first() : null;
             abort_if($event && ! $row, 404);
             $tenant->authorize($row);
+            abort_if($event && DB::table('document_deadline_events')->where('event_id', $event)->exists(), 422, 'Sửa lịch nhắc tại Giấy tờ & hạn nhắc.');
+            abort_if($event && DB::table('lunar_reminder_events')->where('event_id', $event)->exists(), 422, 'Sửa nhắc mùng 1/rằm tại Lịch → Xem ngày.');
             if ($r->isMethod('delete')) {
                 $tenant->events()->where('id', $event)->delete();
 

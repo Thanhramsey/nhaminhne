@@ -1,5 +1,9 @@
 # Bé nhà mình · chia sẻ hồ sơ và liên kết tài khoản
 
+Nhật ký mới của hồ sơ chia sẻ đại gia đình có thông báo trong app và Push cho subscription đã bật; không gửi khi sửa/thêm media hoặc cho chính người tạo. Xem [CHILD_NOTIFICATIONS.md](CHILD_NOTIFICATIONS.md) về quyền hiện tại và feed toàn tài khoản.
+
+Xuất PDF theo năm/khoảng ngày, ảnh và quyền: xem [JOURNAL_PDF.md](JOURNAL_PDF.md). Nút Xuất nhật ký PDF trong chi tiết bé dành cho người có quyền đọc hiện hành; tệp tạo phía trình duyệt, không lưu server.
+
 ### Sửa danh sách liên kết tài khoản · 18/12/2026
 Tài khoản đích có role viewer trong hộ/đại gia đình cũng có thể liên kết hồ sơ bé; trước đây bị loại nhầm ở cả danh sách và validation ghi. Người tạo vẫn phải là owner/member trong không gian chung với đích. Không nâng quyền viewer hay quyền sửa nhật ký; mỗi tài khoản tối đa một hồ sơ như cũ. Danh sách không lấy tài khoản đã xóa mềm, có tên đăng nhập và tìm không dấu; liên kết hiện hữu được giữ khi xóa mềm, cho phép gỡ hoặc khôi phục. Tài khoản đã liên kết hồ sơ khác báo lỗi rõ khi lưu. Không tự gán theo tên hoặc sửa tài khoản/hồ sơ thật. Chưa UAT người dùng/thiết bị, không chạy test/lint.
 

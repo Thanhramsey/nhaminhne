@@ -1,5 +1,14 @@
 # Thiết kế dữ liệu
 
+Migration000044 (18/12/2026): lunar_reminder_settings PK/FK user_id, enabled(defaulttrue),days_before(default3),reminder_time(default08:00),version,timestamps; lunar_reminder_events PK(user_id,occurrence), FK user/event, event_id unique. Events personal được sinh trước60ngày bằng bảng lunar-months cũ, chỉ của user đã đồng bộ cấu hình. Thay/tắt xóa event/state/delivery quản lý, không sự kiện tự tạo; unique event/inbox/device chống trùng. Không schema reset/backfill người dùng. Xem docs/LUNAR_PUSH.md.
+
+
+Migration000043 (18/12/2026): child_record_notices FK record/family/user, read_at/timestamps, unique(record,user), index(user,created_at); child_notice_deliveries FK notice/subscription, status/attempts/http_status/available_at/timestamps, unique(notice,device), index(status,available_at). Không sao chép nội dung/tên bé, không sửa inbox lịch. Notice cùng transaction record-create có share family; rollback chặn khi còn notice. Thu chi dùng created_by cũ, không đổi schema/số tiền.
+
+
+Migration000042 (18/12/2026): document_deadlines(id,owner_user_id?,household_id?,created_by,name,category,expires_on,reminder_time,lead_days JSON,note,version,timestamps), đúng một tenant, index tenant+expiry+id. document_deadline_events PK(deadline,event), event_id unique; FK cascade tới deadline/event. Mỗi mốc nhắc ánh xạ event riêng trong cùng tenant. Sửa lịch thay event, sửa nội dung giữ event/state. Không sửa enum/bảng registry; không lưu file giấy tờ. PDF không thêm bảng hoặc tệp server. Chi tiết [docs/DOCUMENTS.md](docs/DOCUMENTS.md), [docs/JOURNAL_PDF.md](docs/JOURNAL_PDF.md).
+
+
 Migration000041 (18/12/2026): users thêm deleted_at nullable/index, deleted_in_family_id nullable FK→family_groups restrict và account_session_version unsigned default0. Xóa mềm giữ toàn bộ FK, nội dung và unique username/email; epoch chặn session cũ sau khôi phục. Không dùng SoftDeletes global scope vì các DTO lịch sử cần tác giả còn tồn tại. Rollback chặn khi đã có dữ liệu vòng đời. Đã áp dụng local, không reset/seed.
 
 ```mermaid

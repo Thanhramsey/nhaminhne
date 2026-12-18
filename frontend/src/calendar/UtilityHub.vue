@@ -7,6 +7,7 @@ const props = defineProps<{
 const emit = defineEmits<{ navigate: [key: string] }>()
 const cards = computed(() =>
   [
+    { key: 'documents', icon: '📄', title: 'Giấy tờ & hạn nhắc', text: 'Bảo hiểm, đăng kiểm, hộ chiếu và nhiều mốc nhắc trước.', show: props.scope !== 'family_group' },
     {
       key: 'readiness',
       icon: '🛡️',

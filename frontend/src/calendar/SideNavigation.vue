@@ -129,6 +129,7 @@ const navGroups = computed<NavGroup[]>(() => {
       id: 'tools',
       title: 'Công cụ',
       items: [
+        ...(!family ? [link('documents', 'Giấy tờ & hạn nhắc', mdiShieldCheckOutline)] : []),
         link('tools', 'Tiện ích', mdiSwapHorizontal),
         link('calculator', 'Bộ tính toán', mdiCalculatorVariantOutline),
         link('readiness', 'Kiểm tra ứng dụng', mdiShieldCheckOutline),

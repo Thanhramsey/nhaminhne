@@ -4,7 +4,7 @@ import { mdiPencilOutline, mdiTrashCanOutline, mdiChevronDown } from '@mdi/js'
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from '../shared/UtilityToolbar.vue'
 import RecordView from '../shared/RecordView.vue'
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
 import { VDialog, VTextarea, VFileInput, VCard, VCardActions, VExpandTransition } from 'vuetify/components'
 import axios from 'axios'
 import BiggerPicture from '@twistedandy/bigger-picture'
@@ -59,6 +59,8 @@ const journalQuery = ref('')
 const filterKind = ref<string | null>(null)
 const recordCount = ref(0)
 const expandedRecords = ref<number[]>([])
+const JournalExportDialog = defineAsyncComponent(() => import('./JournalExportDialog.vue'))
+const exportChild = ref<Child | null>(null)
 const timelineTop = ref<HTMLElement>()
 const sortOrder = ref('desc')
 const periods = ref<{ year: number; month: number; count: number }[]>([])
@@ -530,6 +532,7 @@ load()
         </RecordView>
       </section>
       <section v-if="child" class="child-detail utility-controls-panel">
+        <JournalExportDialog v-if="exportChild" :child="exportChild" :context="context" @close="exportChild = null" />
         <h2 class="child-detail-title">
           <img
             v-if="child.linked_account_avatar_url"
@@ -564,6 +567,7 @@ load()
           >
         </div>
         <div ref="timelineTop" class="child-journal-top"></div>
+        <div class="d-flex justify-end my-3"><v-btn variant="tonal" color="primary" :disabled="busy" @click="exportChild = child">Xuất nhật ký PDF</v-btn></div>
         <HistoryControls v-model:query="journalQuery" :page="page" :last="last" :count="recordCount" :busy="busy" label="Tìm tiêu đề, ghi chú nhật ký" @search="pick(child.id)" @page="pick(child.id, $event)" />
         <UtilityToolbar><div class="utility-toolbar-fields child-journal-filters">
           <v-select v-model="filterKind" label="Nhóm nhật ký" :disabled="busy" :items="[{ title: 'Tất cả nhóm', value: null }, ...kinds]" @update:model-value="pick(child.id)" hide-details />
@@ -756,6 +760,8 @@ load()
                 v-model="kind"
                 :items="kinds" /><v-text-field
                 label="Tiêu đề nhật ký bé"
+                :hint="!editingRecord ? 'Nếu hồ sơ chia sẻ với đại gia đình, nhật ký mới sẽ báo cho các thành viên khác.' : undefined"
+                :persistent-hint="!editingRecord"
                 v-model.trim="title"
                 required
                 maxlength="100" /><DateField

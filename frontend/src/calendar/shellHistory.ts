@@ -32,7 +32,6 @@ export function useShellHistory(
       !(
         scope === 'family_group' &&
         [
-          'children',
           'finance',
           'savings',
           'installments',
@@ -42,6 +41,7 @@ export function useShellHistory(
           'contacts',
           'trips',
           'countdowns',
+          'documents',
         ].includes(s)
       ) &&
       !(scope !== 'family_group' && s === 'activities') &&

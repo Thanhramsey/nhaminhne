@@ -20,6 +20,7 @@ export type WalletMeta = {
 export type Wallet = WalletMeta & { balance: string }
 export type ArchivedWallet = WalletMeta & { balance: string }
 export type Entry = {
+  created_by_name?: string | null
   id: number
   created_by: number
   version: number
@@ -126,6 +127,10 @@ export function useLedger() {
       while ((await api.post(base + '/sync', {}, { signal })).data.more) {
         if (signal.aborted) return
       }
+      result = await get()
+    }
+    if (result.enabled && n > result.last_page) {
+      n = Math.max(1, result.last_page)
       result = await get()
     }
     data.value = result

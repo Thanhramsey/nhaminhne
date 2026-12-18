@@ -9,17 +9,23 @@ import { lunar, lunarLabel, viDate, weekday, today } from '../dates'
 import { readDay, hourRange, matches } from './calculate'
 import { purposes } from './culture'
 import { nextLunarObservance, useLunarReminder } from '../lunarObservances'
+import { useVietnamToday } from '../useVietnamToday'
 const date = defineModel<string>('date', { required: true })
 const emit = defineEmits<{ pick: [date: string] }>()
 const account = useAccount()
 const sheetMode = ref(true)
 const reminder = useLunarReminder(account.profile!.user.id)
-const nextObservance = computed(() => nextLunarObservance(today()))
-const reminderDue = computed(() => reminder.due(today()))
+const vietnamToday = useVietnamToday()
+const nextObservance = computed(() => nextLunarObservance(vietnamToday.value))
+const reminderDue = computed(() => reminder.due(vietnamToday.value))
 const reminderDays = Array.from({ length: 31 }, (_, value) => ({
   value,
   title: value === 0 ? 'Đúng ngày' : `Trước ${value} ngày`,
 }))
+const reminderHours = Array.from({ length: 96 }, (_, i) => {
+  const value = `${String(Math.floor(i / 4)).padStart(2, '0')}:${String(i % 4 * 15).padStart(2, '0')}`
+  return { value, title: value }
+})
 function setReminderEnabled(value: unknown) {
   if (typeof value === 'boolean') reminder.update({ enabled: value })
 }
@@ -303,29 +309,35 @@ function choose(d: string) {
       </section>
     </div>
     <section class="lunar-reminder-settings">
-      <div>
+      <div class="lunar-reminder-copy">
         <h3>Nhắc mua đồ thắp hương</h3>
         <p v-if="nextObservance">
           Kỳ gần nhất: {{ nextObservance.label }} · {{ viDate(nextObservance.date) }}.
           <span v-if="reminderDue">Đang trong thời gian nhắc.</span>
         </p>
-        <p class="note">Lời nhắc hiện trong ứng dụng khi bạn mở Trang chủ; thiết lập này lưu trên thiết bị và không đồng bộ sang máy khác.</p>
+        <p class="note">Nhắc trong app và Push khi đóng PWA, theo giờ Việt Nam. Thiết lập đồng bộ theo tài khoản; thiết bị cần bật thông báo ở mục Thông báo → Trên thiết bị này.</p>
+        <p class="note">Đổi ngày/giờ nhắc sẽ đặt lại các lời nhắc mùng 1/rằm tự động của bạn.</p>
+        <v-alert v-if="reminder.config.value.enabled && reminder.status.pushReady === false" type="warning" variant="tonal" class="my-3">Push nền chưa được kích hoạt đầy đủ trên máy chủ hoặc lịch chạy đang gián đoạn. Lời nhắc trong app vẫn hoạt động.</v-alert>
+        <v-alert v-if="reminder.status.error" type="warning" variant="tonal" class="my-3">{{ reminder.status.error }} <v-btn variant="text" :disabled="reminder.status.loading || reminder.status.saving" @click="reminder.load()">Tải lại thiết lập</v-btn></v-alert>
       </div>
       <v-switch
         :model-value="reminder.config.value.enabled"
         label="Bật nhắc rằm và mùng 1"
         color="primary"
         hide-details
+        :disabled="reminder.status.loading || reminder.status.saving"
+        :loading="reminder.status.loading || reminder.status.saving"
         @update:model-value="setReminderEnabled"
       />
       <v-select
         :model-value="reminder.config.value.daysBefore"
         label="Nhắc trước"
         :items="reminderDays"
-        :disabled="!reminder.config.value.enabled"
+        :disabled="!reminder.config.value.enabled || reminder.status.loading || reminder.status.saving"
         hide-details
         @update:model-value="setReminderDays"
       />
+      <v-select :model-value="reminder.config.value.reminderTime" label="Giờ nhắc (Việt Nam)" :items="reminderHours" :disabled="!reminder.config.value.enabled || reminder.status.loading || reminder.status.saving" hide-details @update:model-value="value => { if (typeof value === 'string') reminder.update({ reminderTime: value }) }" />
     </section>
     <CalendarFacts v-if="info" :date="date" @pick="choose" />
   </div>

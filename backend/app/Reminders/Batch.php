@@ -17,6 +17,7 @@ final class Batch
         Cache::lock('reminders:batch', 240)->get(function () {
             $users = DB::table('users')->whereNull('deleted_at')->where('id', '>', Cache::get('reminders:user', 0))->orderBy('id')->limit(10)->pluck('id');
             foreach ($users as $user) {
+                LunarReminders::sync((int) $user);
                 $cursor = 'reminders:events:'.$user;
                 $ids = Inbox::candidates($user)->where('id', '>', Cache::get($cursor, 0))->orderBy('id')->limit(25)->pluck('id');
                 foreach ($ids as $id) {
@@ -27,6 +28,7 @@ final class Batch
             Cache::put('reminders:user', $users->count() === 10 ? $users->last() : 0, 86400);
             $old = DB::table('inbox_items')->where('due_on', '<', Inbox::today()->subDays(29)->toDateString())->limit(200)->pluck('id');
             DB::table('inbox_items')->whereIn('id', $old)->delete();
+            ChildNotices::dispatch($this->push);
             if (! Push::enabled()) {
                 Cache::put('reminders:last_run', now()->timestamp, 86400);
                 return;
@@ -63,7 +65,8 @@ final class Batch
             return;
         }
         try {
-            $code = $this->push->send($device->encrypted_subscription, $job->inbox_item_id);
+            $lunar = DB::table('lunar_reminder_events')->where(['event_id' => $item->event_id, 'user_id' => $device->user_id])->exists();
+            $code = $lunar ? $this->push->sendLunar($device->encrypted_subscription, $job->inbox_item_id) : $this->push->send($device->encrypted_subscription, $job->inbox_item_id);
         } catch (\Throwable) {
             $code = 0;
         }

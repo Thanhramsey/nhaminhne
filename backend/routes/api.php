@@ -43,6 +43,8 @@ Route::prefix('v1')->middleware('web')->group(function () {
         require __DIR__.'/contacts.php';
         require __DIR__.'/trips.php';
         require __DIR__.'/countdowns.php';
+        Route::match(['get', 'post'], 'documents/{scope}/{space}', \App\Http\Controllers\DocumentDeadlineController::class)->whereNumber('space')->middleware('throttle:60,1');
+        Route::match(['put', 'delete'], 'documents/{scope}/{space}/{id}', \App\Http\Controllers\DocumentDeadlineController::class)->whereNumber(['space', 'id'])->middleware('throttle:20,1');
         require __DIR__.'/savings.php';
         require __DIR__.'/debts.php';
         require __DIR__.'/children.php';
@@ -50,10 +52,13 @@ Route::prefix('v1')->middleware('web')->group(function () {
         Route::post('calendar/{scope}/{space}/notifications', [InboxController::class, 'sync'])->whereNumber('space');
         Route::put('calendar/{scope}/{space}/notifications/{item}', [InboxController::class, 'read'])->whereNumber(['space', 'item']);
         Route::get('push-subscriptions', [PushController::class, 'index']);
+        Route::get('child-notifications', [\App\Http\Controllers\ChildNoticeController::class, 'index']);
+        Route::put('child-notifications/{id}', [\App\Http\Controllers\ChildNoticeController::class, 'read'])->whereNumber('id')->middleware('throttle:60,1');
         Route::post('push-subscriptions', [PushController::class, 'store'])->middleware('throttle:10,1');
         Route::post('push-subscriptions/test', [PushController::class, 'test'])->middleware('throttle:3,1');
         Route::delete('push-subscriptions', [PushController::class, 'destroy']);
         Route::get('me', [AccountController::class, 'me']);
+        Route::match(['get', 'put'], 'me/lunar-reminders', \App\Http\Controllers\LunarReminderController::class)->middleware('throttle:30,1');
         Route::get('me/avatar', [ProfileMediaController::class, 'avatar']);
         Route::post('me/avatar', [ProfileMediaController::class, 'avatar'])->middleware('throttle:10,1');
         Route::delete('me/avatar', [ProfileMediaController::class, 'avatar'])->middleware('throttle:10,1');

@@ -1,5 +1,9 @@
 # Nhắc Push khi đóng PWA
 
+18/12/2026: đã thêm Push mùng1/rằm theo tài khoản, default trước3ngày08:00, cấu hình ở Xem ngày. Không còn chỉ nhắc local; cần mở app mới để đồng bộ ban đầu và bật Push thiết bị. Tự tạo lịch personal bằng dữ liệu âm lịch sẵn có, unique/chống trùng qua pipeline cũ. Xem [LUNAR_PUSH.md](LUNAR_PUSH.md). Chưa chạy worker/gửi thử/UAT thiết bị.
+
+18/12/2026: thêm Push nhật ký bé mới, qua cùng CLI Batch/VAPID/opt-in nhưng notice/delivery riêng, không giả thành sự kiện lịch. Kiểm share/membership hiện tại trước gửi, payload chung không tên/nội dung, không tự phát khi sửa/media; xem [CHILD_NOTIFICATIONS.md](CHILD_NOTIFICATIONS.md). Chưa gửi thử/nghiệm thu điện thoại trong lần thay đổi. Bước rà mùng1/rằm ban đầu chỉ local; phần Push đã được bổ sung sau đó theo LUNAR_PUSH.md.
+
 ## Cập nhật000040 · giờ riêng và nhắc lại
 
 Sự kiện có `reminder_time` HH:mm (mặc định08:00) và `reminder_repeat_days` 0/1/3/7 (mặc định0). Giờ Việt Nam, scheduler xử lý5phút nên có thể trễ. Không còn mốc08:00 chung bắt buộc; inbox/dispatch kiểm giờ từng sự kiện. Nhắc lặp dừng khi hoàn thành, tối đa7ngày sau sự kiện và trước mốc nhắc kỳ kế; đọc không phải hoàn thành. Xem [HOME_FEATURES.md](HOME_FEATURES.md) cho ranh giới, reset và quyền. Các trường cũ/client cũ giữ mặc định; payload thông báo vẫn chung, không chứa nội dung sự kiện.

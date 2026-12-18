@@ -156,15 +156,15 @@
 .lunar-reminder-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);
-  gap: 8px 18px;
+  gap: 16px 18px;
   align-items: center;
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--card);
 }
-.lunar-reminder-settings > div {
-  grid-row: span 2;
+.lunar-reminder-settings > .lunar-reminder-copy {
+  grid-row: span 3;
 }
 .lunar-reminder-settings h3 {
   margin: 0 0 6px;
@@ -288,9 +288,9 @@
   }
   .lunar-reminder-settings {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 16px;
   }
-  .lunar-reminder-settings > div {
+  .lunar-reminder-settings > .lunar-reminder-copy {
     grid-row: auto;
   }
 }

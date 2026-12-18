@@ -40,6 +40,7 @@ import {
 } from '@mdi/js'
 import { useAccount, scopes, roles } from '../account/store'
 import { useInbox } from '../reminders/inbox'
+import { useChildNotices } from '../reminders/childNotices'
 import NoticePanel from '../reminders/NoticePanel.vue'
 import { useLunarReminder } from './lunarObservances'
 import UserMenu from '../account/UserMenu.vue'
@@ -114,11 +115,13 @@ const ContactsView = defineAsyncComponent(
 )
 const ItemsView = defineAsyncComponent(() => import('../items/ItemsView.vue'))
 const ToolsView = defineAsyncComponent(() => import('../tools/ToolsView.vue'))
+const DocumentView = defineAsyncComponent(() => import('../documents/DocumentView.vue'))
 const Calculators = defineAsyncComponent(
   () => import('../tools/Calculators.vue'),
 )
 const BookView = defineAsyncComponent(() => import('../finance/BookView.vue'))
 const titles: Record<string, string> = {
+  documents: 'Giấy tờ & hạn nhắc',
   inbox: 'Thông báo',
   kitchen: 'Căn bếp',
   contacts: 'Sổ tay gia đình',
@@ -282,11 +285,19 @@ const lunarReminderDue = computed(() => lunarReminder.due(now.value))
 const lookupDate = ref(selected.value)
 watch(selected, (day) => (lookupDate.value = day))
 const reminderClock = ref(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()))
-const timer = setInterval(() => {
+function refreshReminderClock() {
   now.value = today()
   reminderClock.value = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())
-}, 60000)
-onUnmounted(() => clearInterval(timer))
+}
+const timer = setInterval(refreshReminderClock, 60000)
+const refreshOnVisible = () => { if (!document.hidden) refreshReminderClock() }
+window.addEventListener('focus', refreshReminderClock)
+document.addEventListener('visibilitychange', refreshOnVisible)
+onUnmounted(() => {
+  clearInterval(timer)
+  window.removeEventListener('focus', refreshReminderClock)
+  document.removeEventListener('visibilitychange', refreshOnVisible)
+})
 const showDay = ref(false)
 const registryModule = ref<import('../tools/config').Module>()
 const registryVisit = ref(0)
@@ -361,6 +372,10 @@ function dayLabel(date: string, holidayName: string) {
     .join('. ')
 }
 const inbox = useInbox(path.value.replace('/events', '/notifications'))
+const childNotices = useChildNotices()
+const refreshLunarCalendar = () => load()
+window.addEventListener('nhaminh:lunar-updated', refreshLunarCalendar)
+onUnmounted(() => window.removeEventListener('nhaminh:lunar-updated', refreshLunarCalendar))
 watch([loading, now], () => {
   if (!loading.value) inbox.sync()
 })
@@ -464,7 +479,7 @@ function go(key: string) {
     }
     tab.value = key
   }
-  if (key === 'inbox' && !inbox.busy.value) inbox.sync()
+  if (key === 'inbox' && !inbox.busy.value) { inbox.sync(); childNotices.sync() }
   if (key === 'home' && !loading.value) load()
   window.scrollTo(0, 0)
 }
@@ -584,8 +599,8 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
         title="Thông báo"
         @click="go('inbox')"
       >
-        <v-icon :icon="mdiBellOutline" /><span v-if="inbox.unread.value">{{
-          Math.min(99, inbox.unread.value)
+        <v-icon :icon="mdiBellOutline" /><span v-if="inbox.unread.value + childNotices.unread.value">{{
+          Math.min(99, inbox.unread.value + childNotices.unread.value)
         }}</span>
       </button>
       <UserMenu @navigate="go" />
@@ -737,6 +752,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
         v-else-if="tab === 'kitchen' && active.type === 'household'"
       />
       <ReadinessView v-else-if="tab === 'readiness'" />
+      <DocumentView v-else-if="tab === 'documents' && active.type !== 'family_group'" />
       <ChildrenView
         v-else-if="tab === 'children'"
         :initial-selection="memorySelection"
@@ -772,7 +788,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
         v-else-if="tab === 'finance' && active.type !== 'family_group'"
         :space="label"
       />
-      <NoticePanel v-else-if="tab === 'inbox'" :inbox="inbox" @pick="pick" />
+      <NoticePanel v-else-if="tab === 'inbox'" :inbox="inbox" :child-notices="childNotices" @pick="pick" @child="openMemory" />
       <DayView
         v-else-if="viewing && view === 'day'"
         v-model:date="lookupDate"
