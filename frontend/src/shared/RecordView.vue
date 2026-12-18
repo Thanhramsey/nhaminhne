@@ -467,4 +467,58 @@ function select(value: "cards" | "list") {
     min-height: 88px;
   }
 }
+/* Registry rows keep their actions beside the content at every width. */
+.record-view-list :deep(.tool-record-list[data-records]) {
+  gap: 8px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.record-view :deep(.tool-record-list > .registry-record) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.record-view :deep(.tool-record-list > .registry-record.is-selected) {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: color-mix(in srgb, var(--accent) 4%, var(--card));
+}
+.record-view :deep(.tool-record-list .registry-record-actions) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.record-view :deep(.tool-record-list .registry-record-actions .v-btn) {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 10px;
+}
+.record-view :deep(.registry-action-label) { margin-left: 6px; }
+@container (max-width: 650px) {
+  .record-view :deep(.tool-record-list .registry-action-label) { display: none; }
+  .record-view :deep(.tool-record-list .registry-record-actions .v-btn) {
+    width: 44px;
+    padding: 0;
+  }
+  .record-view :deep(.tool-record-list > .registry-record) { gap: 6px; padding: 10px; }
+  .record-view :deep(.tool-record-list .tool-person) {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 9px;
+  }
+  .record-view :deep(.tool-record-list .registry-record-arrow) { display: none; }
+  .record-view :deep(.tool-record-list .registry-record-icon) { width: 34px; height: 34px; border-radius: 10px; }
+  .record-view :deep(.tool-record-list .registry-record-copy) { gap: 3px; }
+  .record-view :deep(.tool-record-list .registry-record-copy strong) { font-size: 14px; }
+  .record-view :deep(.tool-record-list .registry-record-copy small) { font-size: 11px; }
+}
 </style>

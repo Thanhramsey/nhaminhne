@@ -2,10 +2,12 @@
 import { ref, onMounted, onUnmounted, shallowRef } from 'vue'
 import { useHealth } from '../health'
 import InstallPrompt from './InstallPrompt.vue'
+import { VDialog } from 'vuetify/components'
 const health = useHealth()
 const offline = ref(!navigator.onLine)
 const waiting = shallowRef<ServiceWorker>()
 const failed = ref(false)
+const confirmUpdate = ref(false)
 function network() {
   offline.value = !navigator.onLine
   if (!offline.value) health.check()
@@ -31,12 +33,8 @@ async function register() {
   }
 }
 function refresh() {
-  if (
-    !confirm(
-      'Hãy lưu nội dung đang nhập trước khi cập nhật. Tải lại trang ngay?',
-    )
-  )
-    return
+  if (!waiting.value) return
+  confirmUpdate.value = false
   if (waiting.value?.state === 'activated') {
     location.reload()
     return
@@ -75,18 +73,28 @@ onUnmounted(() => {
       >Chưa cài được chế độ ngoại tuyến. Thử lại khi có mạng.</span
     >
     <template v-else
-      >Có bản mới. <v-btn variant="text" @click="refresh">Cập nhật</v-btn
+      >Có bản mới. <v-btn variant="text" @click="confirmUpdate = true">Cập nhật</v-btn
       ><v-btn variant="text" @click="waiting = undefined"
         >Để sau</v-btn
       ></template
     >
   </div>
+  <v-dialog v-model="confirmUpdate" max-width="420" aria-label="Cập nhật ứng dụng">
+    <section>
+      <h2>Cập nhật ứng dụng?</h2>
+      <p>Hãy lưu nội dung đang nhập trước. Ứng dụng sẽ tải lại để mở phiên bản mới.</p>
+      <div class="update-actions">
+        <v-btn variant="text" @click="confirmUpdate = false">Để sau</v-btn>
+        <v-btn color="primary" @click="refresh">Cập nhật ngay</v-btn>
+      </div>
+    </section>
+  </v-dialog>
 </template>
 <style scoped>
 .pwa-status {
   position: fixed;
   z-index: 1000;
-  bottom: 90px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 16px;
@@ -96,5 +104,18 @@ onUnmounted(() => {
   width: max-content;
   max-width: 94vw;
   box-shadow: 0 6px 20px #0002;
+}
+.update-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+@media (max-width: 959px) {
+  .pwa-status {
+    font-size: 13px;
+    padding: 8px 12px;
+    line-height: 1.5;
+  }
 }
 </style>

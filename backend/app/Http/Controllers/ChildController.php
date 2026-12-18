@@ -156,12 +156,14 @@ final class ChildController
 
                         return response()->json(['items' => $items->map(fn ($p) => $this->describe($p, $user, $shares->get($p->id), $familyShares->get($p->id), $editors->get($p->id, collect()), $contextScope, $contextSpace)), 'households' => $households, 'family_groups' => $familyGroups, 'link_accounts' => $linkAccounts, 'media_limits' => ChildPhoto::limits()]);
                     }
-                    $filters = $r->validate(['year' => 'nullable|integer|min:2000|max:2099', 'month' => 'nullable|integer|min:1|max:12', 'order' => 'nullable|in:asc,desc']);
+                    $filters = $r->validate(['q' => 'nullable|string|max:100', 'year' => 'nullable|integer|min:2000|max:2099', 'month' => 'nullable|integer|min:1|max:12', 'order' => 'nullable|in:asc,desc', 'kind' => 'nullable|in:milestone,growth,school,vaccine,memory,outing,birthday,daily,other']);
+                    if (!empty($filters['q'])) $records->where(fn ($q) => $q->where('title', 'like', '%'.$filters['q'].'%')->orWhere('note', 'like', '%'.$filters['q'].'%'));
+                    if (!empty($filters['kind'])) $records->where('kind', $filters['kind']);
                     $periods = (clone $records)->orderByDesc('recorded_on')->pluck('recorded_on')->groupBy(fn ($date) => substr($date, 0, 7))->map(fn ($dates, $period) => ['year' => (int) substr($period, 0, 4), 'month' => (int) substr($period, 5, 2), 'count' => $dates->count()])->values();
                     if (!empty($filters['year'])) $records->whereYear('recorded_on', $filters['year']);
                     if (!empty($filters['month'])) $records->whereMonth('recorded_on', $filters['month']);
                     $order = $filters['order'] ?? 'desc';
-                    $page = $records->orderBy('recorded_on', $order)->orderBy('id', $order)->paginate(24);
+                    $page = $records->orderBy('recorded_on', $order)->orderBy('id', $order)->paginate(12);
                     $photos = DB::table('child_record_photos')->whereIn('child_record_id', collect($page->items())->pluck('id'))->orderBy('id')->get(['id', 'child_record_id', 'mime'])->groupBy('child_record_id');
                     $photoQuery = $contextScope ? '?'.$contextScope.'='.$contextSpace : '';
                     foreach ($page as $item) {

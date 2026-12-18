@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HistoryControls from "../shared/HistoryControls.vue"
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
@@ -53,6 +54,8 @@ const open = ref(false),
   kind = ref("deposit"),
   amount = ref(""),
   request = ref("");
+const historyQuery = ref("")
+const historyCount = ref(0)
 const historyOpen = ref(false),
   historyGoal = ref<Goal>(),
   entries = ref<Entry[]>([]),
@@ -193,7 +196,7 @@ function remove(row: Goal) {
 }
 async function fetchHistory(row: Goal, n = 1) {
   const { data } = await api.get(root + "/" + row.id + "/entries", {
-    params: { page: n },
+    params: { page: n, q: historyQuery.value || undefined },
     signal,
   });
   if (!data.enabled) {
@@ -204,9 +207,11 @@ async function fetchHistory(row: Goal, n = 1) {
   entries.value = data.items;
   historyPage.value = n;
   historyLast.value = data.last_page;
+  historyCount.value = data.count;
   historyOpen.value = true;
 }
 function history(row: Goal, n = 1) {
+  if (!historyOpen.value || historyGoal.value?.id !== row.id) historyQuery.value = "";
   run(() => fetchHistory(row, n));
 }
 load();
@@ -438,8 +443,10 @@ load();
     >
       <section>
         <h2>Lịch sử · {{ historyGoal?.name }}</h2>
+        <div v-if="historyGoal && !historyGoal.closed && space.role !== 'viewer'" class="history-top-actions"><v-btn color="primary" :disabled="busy" @click="entry(historyGoal); historyOpen = false">Ghi góp / rút</v-btn></div>
+        <HistoryControls v-model:query="historyQuery" :page="historyPage" :last="historyLast" :count="historyCount" :busy="busy" label="Tìm ghi chú góp / rút" @search="history(historyGoal!)" @page="history(historyGoal!, $event)" />
         <p v-if="!entries.length">Chưa có khoản ghi.</p>
-        <article class="savings-entry" v-for="r in entries" :key="r.id">
+        <article class="savings-entry compact-history-row" v-for="r in entries" :key="r.id">
           <strong
             >{{ r.kind === "deposit" ? "＋ Góp" : "− Rút" }}
             {{ money(r.amount) }}</strong

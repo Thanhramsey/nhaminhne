@@ -773,3 +773,47 @@ Hạn chế: avatar nguồn phải tự thu nhỏ nếu >2MB/2048px, chưa crop 
 ### Căn nút chọn nhiều và bỏ viền đỏ trả góp · 18/12/2026
 - Gom xác nhận/bỏ chọn thành nhóm bên phải, thông tin chọn bên trái; mobile xuống dòng gọn. Thẻ/list dùng viền trung tính kể cả quá hạn, giữ cảnh báo chữ và nhãn màu.
 - Build frontend/PWA thành công; không chạy test/lint, chưa thử thiết bị.
+
+## Tối ưu khung PWA cho iPhone · 18/12/2026
+- Bật viewport-fit=cover và metadata standalone iOS; chừa vùng tai thỏ/thanh Home ở header, điều hướng và vùng nội dung, cả chiều ngang.
+- Theo dõi VisualViewport/focus để dialog co theo vùng nhìn còn lại khi bàn phím mở; tạm ẩn thanh điều hướng dưới lúc nhập, ô nhập giữ 16px để tránh iOS tự zoom. Không khóa pinch zoom của trình duyệt.
+- Điều hướng sang màn/module mới cuộn về đầu; Back/Forward dùng savedPosition của Vue Router. Việc khôi phục chính xác sau khi nội dung API tải chậm còn cần UAT, không lưu nội dung riêng hay cache API.
+- Cập nhật PWA hỏi xác nhận bằng VDialog, banner nhỏ hơn và tránh thanh Home. Chỉ reload khi người dùng xác nhận.
+- Build frontend/PWA thành công, 69 mục precache; cảnh báo chunk chính >500KB còn. Không chạy test/lint theo yêu cầu, chưa xác nhận iPhone/Android thật. Cần tự kiểm: mở từ Home Screen, xoay ngang, nhập form dài/dialog + bàn phím, Back/Forward, cập nhật khi đang có nội dung chưa lưu.
+
+### Trang chủ mobile/PWA ưu tiên lời nhắc · 18/12/2026
+- Đưa nhóm Cần nhớ/30 ngày tới lên trước nội dung lịch và tiện ích. Thu gọn thẻ ngày hôm nay thành dải ngày + nút mở lịch, bỏ hình trang trí và ẩn tờ lịch lớn riêng trên mobile.
+- Truy cập nhanh mobile chỉ hiện bốn lối tắt đầu theo phạm vi và nút Tất cả tiện ích; desktop giữ đầy đủ. Giảm padding, chữ phụ và khoảng cách trong lời nhắc/lịch sắp tới, giữ nút hoàn thành/hoãn.
+- Build frontend/PWA thành công 69 precache; không chạy test/lint, chưa thử thiết bị thật. Không đổi nghiệp vụ nhắc hoặc dữ liệu.
+
+### Nhập lịch sử tiêm chủng từ ảnh theo yêu cầu · 18/12/2026
+- Đã nhập các dòng đọc rõ vào hồ sơ local được chỉ định, dùng ChildController và transaction, kiểm trùng trước ghi; không đổi cấu trúc hay mã nguồn.
+- Đối chiếu sau lưu: 24 bản ghi tiêm chủng; nhật ký khác và metadata tệp giữ nguyên trong lần nhập. Những dòng sửa đè/không rõ và ngày hẹn tương lai chưa nhập.
+- Script chứa dữ liệu riêng chỉ nằm trong .local đã ignore; không đưa tên, ngày tiêm hoặc ảnh vào Git. Không chạy test/lint, không triển khai production.
+
+### Nhật ký Bé gọn và lọc nhóm · 18/12/2026
+- ChildrenView dùng dòng thu/mở chi tiết, nạp media khi mở, lọc nhóm kết hợp năm/tháng/thứ tự. API kiểm kind sau quyền hồ sơ và phân trang 12 mục; có điều hướng trên/dưới, cuộn về bộ lọc khi chuyển trang.
+- Đã build frontend/PWA local; còn cảnh báo chunk chính >500KB. Không chạy test/lint theo yêu cầu; chưa UAT web/mobile/thiết bị. Không đổi DB/dữ liệu hoặc triển khai production. File: ChildrenView.vue, ChildController.php, docs/CHILDREN.md.
+
+### Danh sách hồ sơ tiện ích gọn hơn · 18/12/2026
+- Xe cộ/đồ đạc/khoản phí: gom sửa/xóa cùng hàng thông tin, bỏ hàng tác vụ và đường ngăn thừa. Danh sách có khoảng cách và viền riêng từng mục; vùng hẹp dùng icon sửa/xóa 44px kèm aria-label/title, bỏ mũi tên phụ để chừa chỗ tên hồ sơ.
+- File: frontend/src/tools/ToolsView.vue, frontend/src/shared/RecordView.vue. Build frontend/PWA local thành công; còn cảnh báo chunk chính >500KB. Không chạy test/lint theo yêu cầu, chưa UAT thiết bị. Không thay nghiệp vụ/API/dữ liệu.
+
+### Chi tiết xe gọn trên web/mobile · 18/12/2026
+- Thu gọn tổng quan biển số/km và tổng phí thành hai cột mobile, bỏ dòng km lặp. Bộ lọc nằm cùng hàng lịch sử; chỉ hiện tiêu hao khi đã tính được. Khoản lịch sử có sửa/xóa icon cùng hàng tiêu đề, ngày/km và ghi chú bên dưới; bỏ hàng nút riêng.
+- File: frontend/src/tools/ToolsView.vue. Build frontend/PWA local thành công, còn cảnh báo chunk chính >500KB. Không chạy test/lint theo yêu cầu, chưa UAT thiết bị. Không đổi API/dữ liệu/quyền.
+
+### Đặt tác vụ nhật ký ở đầu chi tiết · 18/12/2026
+- Đưa Ghi nhật ký xe/Ghi nhận thanh toán lên trước lịch sử. Sửa CSS grid cũ trong ToolRecordDetail làm ngày/km chen ngang hàng tiêu đề; nhóm sửa/xóa nằm sát phải, ngày/km ở dòng dưới cho cả web/mobile.
+- File: ToolsView.vue, ToolRecordDetail.vue. Build frontend/PWA local thành công; không chạy test/lint hoặc UAT thiết bị, còn cảnh báo chunk >500KB. Không đổi dữ liệu/API.
+
+### Đồng bộ danh sách/lịch sử gọn · 18/12/2026
+- Thêm HistoryControls dùng chung, tìm kiếm phía server và 12 mục/trang cho lịch sử xe/khoản phí, quỹ, sổ nợ, trả góp và Bé; giữ bộ lọc hiện có. Nhật ký Bé có icon sửa/xóa sát phải ngoài phần thu/mở, quỹ/nợ có nút ghi mới phía trên. Tổng tiền/tiến độ vẫn toàn bộ dữ liệu; history_count trả góp không bị bộ lọc làm thay đổi.
+- Lịch kỳ trả góp có tìm kỳ/ngày/ghi chú, lọc đã/chưa đóng và phân trang hiển thị. Chuyến đi thu checklist, tìm việc/phân trang và sửa/xóa cùng hàng tiêu đề. Nhóm chia tiền dùng PagedHistory cho khoản chi/thanh toán; API M5 vẫn trả đầy đủ, phân trang chỉ ở UI.
+- File chính: năm controller Child/Debt/Installment/Savings/Tool, các view tương ứng, GroupView, TripView, HistoryControls.vue, PagedHistory.vue, TripTasks.vue. Chi tiết API và giới hạn: docs/HISTORY_LISTS.md.
+- vue-tsc --noEmit và syntax PHP năm controller đạt; build frontend/PWA thành công, còn cảnh báo chunk chính >500KB. Lần gọi vue-tsc đầu ở root sai thư mục nên chỉ hiện trợ giúp; đã chạy lại đúng frontend thành công. Không chạy test/lint, chưa UAT desktop/mobile. Không thay DB/dữ liệu, không commit/deploy.
+
+### Kiểm tra Push và favicon web · 18/12/2026
+- push:status local: configured/enabled/automationEnabled/schedulerActive đều true, giờ gửi 08:00 Việt Nam. Kiểm tra chỉ đọc: 0 subscription, không delivery trong 24 giờ và không job pending đến hạn. TLS CA đọc được/OpenSSL có. Đây chưa phải bằng chứng điện thoại nhận thông báo; cần mở đúng origin PWA, đăng nhập và Bật thông báo rồi người dùng tự Gửi thử. Không chạy worker/gửi thử hay tạo sự kiện thay người dùng.
+- index.html thêm rel=icon PNG dùng logo icon-192 hiện có; giữ apple-touch-icon. HTTP local5173 trả favicon khai báo đúng và PNG200. DeviceSettings báo rõ chưa đăng ký thiết bị khi thiếu subscription của auth.
+- Build frontend/PWA thành công 73 precache; cảnh báo chunk chính >500KB còn. Không chạy test/lint hoặc nghiệm thu điện thoại. File: frontend/index.html, frontend/src/reminders/DeviceSettings.vue; script chẩn đoán chỉ đọc trong .local ignored. Không thay khóa/env/cấu hình scheduler/dữ liệu.

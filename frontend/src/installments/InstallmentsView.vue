@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import HistoryControls from "../shared/HistoryControls.vue"
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
-import { ref, computed, onUnmounted } from "vue";
+import { ref, computed, onUnmounted, watch } from "vue";
 import {
   VDialog,
   VTextarea,
@@ -110,6 +111,16 @@ const open = ref(false),
   request = ref(""),
   payRecordExpense = ref(false),
   payFinanceRequest = ref("");
+const historyQuery = ref("")
+const periodQuery = ref("")
+const periodPage = ref(1)
+const periodStatus = ref("all")
+const matchingPeriods = computed(() => (detail.value?.periods ?? []).filter((p) =>
+  (periodStatus.value === "all" || (periodStatus.value === "paid" ? !!p.payment_id : !p.payment_id)) &&
+  (!periodQuery.value.trim() || [String(p.sequence), viDate(p.due_on), p.payment_note ?? ""].some((v) => v.toLocaleLowerCase("vi").includes(periodQuery.value.trim().toLocaleLowerCase("vi"))))))
+const periodLast = computed(() => Math.max(1, Math.ceil(matchingPeriods.value.length / 12)))
+const visiblePeriods = computed(() => matchingPeriods.value.slice((periodPage.value - 1) * 12, periodPage.value * 12))
+watch([periodQuery, periodStatus], () => { periodPage.value = 1 })
 const detailOpen = ref(false),
   detail = ref<Detail>();
 const batchMode = ref(false),
@@ -347,12 +358,13 @@ async function fetch() {
   shownMonth.value = data.month;
 }
 async function fetchDetail(id: number, page = 1) {
-  const { data } = await api.get(root + "/" + id, { params: { page }, signal });
+  const { data } = await api.get(root + "/" + id, { params: { page, q: historyQuery.value || undefined }, signal });
   if (!data.enabled) {
     disabled();
     return;
   }
   detail.value = data;
+  periodPage.value = Math.min(periodPage.value, periodLast.value);
 }
 async function refresh() {
   await fetch();
@@ -448,6 +460,7 @@ async function togglePayExpense(value: boolean | null) {
   }
 }
 async function show(r: Contract, page = 1) {
+  if (!detailOpen.value || detail.value?.contract.id !== r.id) { historyQuery.value = ""; periodQuery.value = ""; periodStatus.value = "all"; periodPage.value = 1; }
   await run(async () => {
     await fetchDetail(r.id, page);
     if (detail.value) detailOpen.value = true;
@@ -841,8 +854,11 @@ load();
           >
         </div>
         <div class="installment-timeline">
+          <HistoryControls v-model:query="periodQuery" :page="periodPage" :last="periodLast" :count="matchingPeriods.length" :busy="busy" label="Tìm kỳ, ngày hạn, ghi chú" @search="periodPage = 1" @page="periodPage = $event">
+            <v-select v-model="periodStatus" label="Trạng thái kỳ" density="compact" hide-details :disabled="busy" :items="[{ title: 'Tất cả kỳ', value: 'all' }, { title: 'Đã đóng', value: 'paid' }, { title: 'Chưa đóng', value: 'unpaid' }]" @update:model-value="periodPage = 1" />
+          </HistoryControls>
           <div
-            v-for="p in detail.periods"
+            v-for="p in visiblePeriods"
             :key="p.id"
             class="installment-period-row"
           >
@@ -883,9 +899,10 @@ load();
           </div>
         </div>
         <h3>Lịch sử ghi nhận</h3>
+        <HistoryControls v-model:query="historyQuery" :page="detail.history_page" :last="detail.history_last_page" :busy="busy" label="Tìm ghi chú đóng kỳ" @search="show(detail.contract)" @page="show(detail.contract, $event)" />
         <p v-if="!detail.history.length">Chưa có lịch sử.</p>
         <article
-          class="installment-history"
+          class="installment-history compact-history-row"
           v-for="h in detail.history"
           :key="h.id"
         >

@@ -1,5 +1,8 @@
 # Bé nhà mình · chia sẻ hồ sơ và liên kết tài khoản
 
+## Nhật ký gọn và lọc nhóm · 18/12/2026
+GET records nhận `kind` (các nhóm nhật ký hiện hành), kết hợp năm/tháng/thứ tự và phân trang 12 mục. Bộ lọc luôn áp dụng sau kiểm quyền hồ sơ; periods phản ánh nhóm đã chọn. UI web/mobile dùng dòng ngày, tiêu đề, nhóm, số tệp; mở từng dòng để xem ghi chú, ảnh/video và sửa/xóa. Media chỉ dựng khi mở. Có chuyển trang trên/dưới; chuyển trang cuộn về bộ lọc. Không đổi dữ liệu hay quyền chia sẻ.
+
 ## Nhóm nhật ký · cập nhật 000035
 Giữ milestone/growth/school/vaccine và bổ sung memory (Kỷ niệm), outing (Đi chơi/du lịch), birthday (Sinh nhật), daily (Sinh hoạt hằng ngày), other (Khác). Nhóm mới chỉ ghi nhận ngày đã qua hoặc hôm nay, không trạng thái dự kiến; chỉ school/vaccine giữ planned. Ảnh/video, quyền xem/ghi, version và timeline áp dụng như trước. Migration chỉ mở rộng enum kind, không đổi bản ghi cũ; down chặn nếu còn nhật ký dùng nhóm mới.
 

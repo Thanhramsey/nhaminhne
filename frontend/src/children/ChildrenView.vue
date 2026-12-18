@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HistoryControls from "../shared/HistoryControls.vue"
+import { mdiPencilOutline, mdiTrashCanOutline } from '@mdi/js'
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from '../shared/UtilityToolbar.vue'
 import RecordView from '../shared/RecordView.vue'
@@ -51,6 +53,11 @@ const account = useAccount(),
   notice = ref('')
 const filterYear = ref<number | null>(null)
 const filterMonth = ref<number | null>(null)
+const journalQuery = ref('')
+const filterKind = ref<string | null>(null)
+const recordCount = ref(0)
+const expandedRecords = ref<number[]>([])
+const timelineTop = ref<HTMLElement>()
 const sortOrder = ref('desc')
 const periods = ref<{ year: number; month: number; count: number }[]>([])
 const yearChoices = computed(() => [...new Set(periods.value.map((p) => p.year))].sort((a, b) => b - a))
@@ -207,11 +214,13 @@ async function list() {
 }
 async function detail(id: number, n = 1) {
   const { data } = await api.get('/children/' + id + '/records', {
-    params: { ...context, page: n, year: filterYear.value, month: filterMonth.value, order: sortOrder.value },
+    params: { ...context, page: n, q: journalQuery.value || undefined, kind: filterKind.value, year: filterYear.value, month: filterMonth.value, order: sortOrder.value },
     signal,
   })
   child.value = data.child
   rows.value = data.items
+  recordCount.value = data.count
+  expandedRecords.value = []
   periods.value = data.periods ?? []
   page.value = n
   last.value = data.last_page
@@ -268,9 +277,14 @@ function load() {
 function pick(id: number, n = 1) {
   if (id !== child.value?.id) {
     filterYear.value = filterMonth.value = null
+    filterKind.value = null
+    journalQuery.value = ''
     photoGallery?.close()
   }
-  run(() => detail(id, n))
+  run(async () => {
+    await detail(id, n)
+    if (n !== 1) timelineTop.value?.scrollIntoView({ block: 'start' })
+  })
 }
 function profile(r?: Child) {
   if (!loaded.value || busy.value) return
@@ -532,22 +546,26 @@ load()
             >Xóa hồ sơ</v-btn
           >
         </div>
-        <UtilityToolbar><div class="utility-toolbar-fields">
+        <div ref="timelineTop" class="child-journal-top"></div>
+        <HistoryControls v-model:query="journalQuery" :page="page" :last="last" :count="recordCount" :busy="busy" label="Tìm tiêu đề, ghi chú nhật ký" @search="pick(child.id)" @page="pick(child.id, $event)" />
+        <UtilityToolbar><div class="utility-toolbar-fields child-journal-filters">
+          <v-select v-model="filterKind" label="Nhóm nhật ký" :disabled="busy" :items="[{ title: 'Tất cả nhóm', value: null }, ...kinds]" @update:model-value="pick(child.id)" hide-details />
           <v-select v-model="filterYear" label="Năm" :disabled="busy" :items="[{ title: 'Tất cả năm', value: null }, ...yearChoices.map((y) => ({ title: String(y), value: y }))]" @update:model-value="pick(child.id)" hide-details />
           <v-select v-model="filterMonth" label="Tháng" :disabled="busy" :items="[{ title: 'Tất cả tháng', value: null }, ...Array.from({ length: 12 }, (_, i) => ({ title: 'Tháng ' + (i + 1), value: i + 1 }))]" @update:model-value="pick(child.id)" hide-details />
           <v-select v-model="sortOrder" label="Thứ tự" :disabled="busy" :items="[{ title: 'Mới nhất trước', value: 'desc' }, { title: 'Từ khi bé còn nhỏ', value: 'asc' }]" @update:model-value="pick(child.id)" hide-details />
         </div></UtilityToolbar>
-        <p v-if="!rows.length">Chưa có nhật ký trong thời gian này.</p>
+        <p v-if="!rows.length">Không có nhật ký phù hợp với bộ lọc.</p>
         <div class="child-timeline">
         <template v-for="(r, index) in rows" :key="r.id">
         <h3 v-if="index === 0 || rows[index - 1]?.recorded_on.slice(0, 7) !== r.recorded_on.slice(0, 7)" class="child-timeline-month">Tháng {{ Number(r.recorded_on.slice(5, 7)) }} · {{ r.recorded_on.slice(0, 4) }}</h3>
-        <article class="child-record">
-          <span
-            >{{ kinds.find((k) => k.value === r.kind)?.title }} ·
-            {{ r.status === 'planned' ? 'Dự kiến' : 'Đã ghi nhận' }}</span
-          >
-          <h3>{{ r.title }}</h3>
-          <p>{{ viDate(r.recorded_on) }}</p>
+        <article class="child-record-shell">
+        <details class="child-record" :open="expandedRecords.includes(r.id)" @toggle="($event.target as HTMLDetailsElement).open ? !expandedRecords.includes(r.id) && expandedRecords.push(r.id) : expandedRecords = expandedRecords.filter((id) => id !== r.id)">
+          <summary class="child-record-summary">
+            <time :datetime="r.recorded_on">{{ viDate(r.recorded_on) }}</time>
+            <span class="child-record-copy"><strong>{{ r.title }}</strong><small>{{ kinds.find((k) => k.value === r.kind)?.title }}<span v-if="r.status === 'planned'"> · Dự kiến</span><span v-if="r.photos?.length"> · {{ r.photos.length }} ảnh/video</span></small></span>
+            <span class="child-record-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div v-if="expandedRecords.includes(r.id)" class="child-record-body">
           <p v-if="r.height_cm || r.weight_kg">
             {{ r.height_cm ? r.height_cm + ' cm' : ''
             }}{{ r.weight_kg ? ' · ' + r.weight_kg + ' kg' : '' }}
@@ -568,20 +586,25 @@ load()
               <span v-if="isVideo(photo.mime)" class="child-video-play" aria-hidden="true">▶</span>
             </a>
           </div>
-          <div v-if="child.can_edit_records && active.type !== 'family_group'" class="actions">
+          </div>
+        </details>
+          <div v-if="child.can_edit_records && active.type !== 'family_group'" class="child-inline-actions">
             <v-btn
+              icon
               variant="text"
+              color="primary"
               :disabled="busy"
               :aria-label="'Sửa nhật ký ' + r.title"
               @click="record(r)"
-              >Sửa</v-btn
+              ><v-icon :icon="mdiPencilOutline" size="18" /></v-btn
             ><v-btn
+              icon
               variant="text"
               color="error"
               :disabled="busy"
               :aria-label="'Xóa nhật ký ' + r.title"
               @click="removeRecord(r)"
-              >Xóa</v-btn
+              ><v-icon :icon="mdiTrashCanOutline" size="18" /></v-btn
             >
           </div>
         </article>
@@ -957,8 +980,31 @@ load()
   margin-top: 18px;
 }
 .child-record {
-  padding: 20px 0;
+  padding: 0;
   border-bottom: 1px solid var(--line);
+}
+.child-record-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; border-bottom: 1px solid var(--line); margin: 0; padding: 0; }
+.child-record-shell > .child-record { min-width: 0; border-bottom: 0; }
+.child-inline-actions { display: flex; align-items: flex-start; padding-top: 6px; }
+.child-inline-actions .v-btn { width: 44px; height: 44px; }
+.child-journal-top { scroll-margin-top: 88px; }
+.child-journal-nav, .child-page-buttons { display: flex; align-items: center; gap: 10px; }
+.child-journal-nav { justify-content: space-between; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+.child-record-summary { display: flex; align-items: center; gap: 16px; padding: 14px 0; cursor: pointer; list-style: none; }
+.child-record-summary::-webkit-details-marker { display: none; }
+.child-record-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.child-record-summary time { font-size: 13px; color: var(--muted); flex: 0 0 86px; }
+.child-record-copy { display: grid; gap: 4px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.child-record-copy small { color: var(--muted); font-size: 12px; }
+.child-record-chevron { color: var(--accent); }
+.child-record[open] .child-record-chevron { transform: rotate(180deg); }
+.child-record-body { padding: 0 0 16px; }
+@media (max-width: 599px) {
+  .child-detail .child-journal-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .child-detail .child-journal-filters > .v-input:first-child { grid-column: 1 / -1; }
+  .child-record-summary { gap: 10px; align-items: flex-start; }
+  .child-record-summary time { flex-basis: 72px; font-size: 12px; }
+  .child-record-copy strong { font-size: 14px; }
 }
 .child-record h3 {
   margin: 12px 0;

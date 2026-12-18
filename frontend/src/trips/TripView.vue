@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TripTasks from "./TripTasks.vue"
+import { mdiPencilOutline, mdiTrashCanOutline } from '@mdi/js'
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
@@ -228,10 +230,14 @@ load();
           <div class="record-heading">
             <div class="trips-row">
               <h3>{{ r.name }}</h3>
+              <div v-if="canEdit(r)" class="trip-inline-actions">
+                <v-btn icon variant="text" color="primary" :disabled="busy" :aria-label="'Sửa ' + r.name" @click="edit(r)"><v-icon :icon="mdiPencilOutline" size="18" /></v-btn>
+                <v-btn icon variant="text" color="error" :disabled="busy" :aria-label="'Xóa ' + r.name" @click="remove(r)"><v-icon :icon="mdiTrashCanOutline" size="18" /></v-btn>
+              </div>
+            </div>
               <span>{{
                 done(r) === r.items.length ? "✅ Sẵn sàng" : "🧳 Đang chuẩn bị"
               }}</span>
-            </div>
           </div>
 
           <div class="record-body">
@@ -247,36 +253,9 @@ load();
               :aria-label="'Tiến độ ' + r.name"
             />
             <p v-if="r.note" class="trip-note">{{ r.note }}</p>
-            <ul class="trip-tasks">
-              <li v-for="item in r.items" :key="item.id">
-                <label
-                  ><input
-                    type="checkbox"
-                    :checked="item.checked"
-                    :disabled="busy || space.role === 'viewer'"
-                    @change="check(r, item)"
-                  /><span :class="{ 'trip-done': item.checked }">{{
-                    item.text
-                  }}</span></label
-                >
-              </li>
-            </ul>
+            <TripTasks :items="r.items" :busy="busy" :readonly="space.role === 'viewer'" @toggle="check(r, $event)" />
           </div>
 
-          <div class="record-actions">
-            <div v-if="canEdit(r)" class="actions">
-              <v-btn variant="text" :disabled="busy" @click="edit(r)"
-                >Sửa chuyến đi</v-btn
-              >
-              <v-btn
-                variant="text"
-                color="error"
-                :disabled="busy"
-                @click="remove(r)"
-                >Xóa chuyến đi</v-btn
-              >
-            </div>
-          </div>
         </section>
       </div>
     </RecordView>
@@ -380,6 +359,8 @@ load();
   </div>
 </template>
 <style>
+.trips-row .trip-inline-actions { display: flex; flex: none; margin-left: auto; }
+.trip-inline-actions .v-btn { width: 44px; height: 44px; }
 .trips-hero {
   display: flex;
   align-items: center;

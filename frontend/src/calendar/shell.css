@@ -1,3 +1,30 @@
+@media (max-width: 959px) {
+  .calendar-shell .topbar {
+    height: calc(var(--bar) + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  .calendar-shell .workspace {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  .calendar-shell:not(.collapsed) nav,
+  .calendar-shell.collapsed nav {
+    padding-left: max(3px, env(safe-area-inset-left, 0px));
+    padding-right: max(3px, env(safe-area-inset-right, 0px));
+  }
+  .app-keyboard-open .calendar-shell nav {
+    display: none;
+  }
+  .calendar-shell .workspace > .page-heading h1 {
+    font-size: 23px;
+    line-height: 1.35;
+  }
+  .calendar-shell nav button:active {
+    opacity: 0.7;
+  }
+}
 .calendar-shell {
   --rail: 248px;
   --bar: 68px;
@@ -894,6 +921,9 @@
 }
 
 /* Compact home shortcuts: keep touch targets while fitting more tools. */
+.shortcuts .home-all-utilities {
+  display: none;
+}
 .shortcut-symbol {
   display: inline-flex;
   align-items: center;
@@ -925,37 +955,81 @@
     margin-bottom: 0;
   }
   .home-grid .sunrise {
-    order: 0;
-    padding: 18px;
+    order: 1;
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
   }
   .home-grid .shortcuts {
-    order: 1;
-    padding: 16px;
+    order: 2;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr auto;
   }
   .home-grid .agenda-panels {
     display: grid;
     grid-template-columns: 1fr;
-    order: 2;
-    gap: 14px;
+    order: 0;
+    gap: 10px;
   }
   .home-grid .mini-month {
-    order: 3;
+    display: none;
   }
-  .sunrise h2 {
-    font-size: 25px;
-    margin: 6px 0;
+  .home-grid .sunrise .landscape {
+    display: none;
   }
-  .sunrise .actions {
-    margin-top: 12px;
+  .home-grid .sunrise > p,
+  .home-grid .sunrise > h2,
+  .home-grid .sunrise > strong {
+    grid-column: 1;
+    margin: 2px 0;
+  }
+  .home-grid .sunrise > p {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .home-grid .sunrise h2 {
+    font-size: 18px;
+  }
+  .home-grid .sunrise .actions {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    margin: 0;
+  }
+  .home-grid .sunrise .v-btn {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .home-grid .lunar-reminder-alert {
+    order: 0;
   }
   .shortcuts h2 {
     font-size: 16px;
     margin-bottom: 14px;
   }
   .shortcut-grid {
+    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px 8px;
+  }
+  .home-grid .shortcuts .shortcut-grid > button:nth-child(n + 5) {
+    display: none;
+  }
+  .home-grid .shortcuts .home-all-utilities {
+    display: inline-flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+    width: auto;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+    color: var(--accent);
+    margin-top: -12px;
   }
   .shortcuts .shortcut-grid button {
     display: flex;
@@ -983,7 +1057,26 @@
     overflow-wrap: normal;
   }
   .agenda-panels section {
-    padding: 16px;
+    padding: 14px;
+    min-height: 0;
+  }
+  .home-grid .agenda-panels article {
+    padding: 10px 0;
+    font-size: 14px;
+  }
+  .home-grid .agenda-panels article p {
+    margin: 3px 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .home-grid .agenda-panels article .actions {
+    margin: 8px 0 0;
+    gap: 8px;
+  }
+  .home-grid .agenda-panels .agenda {
+    padding: 10px 0;
+    gap: 10px;
+    font-size: 13px;
   }
   .agenda-panels h2 {
     font-size: 15px;

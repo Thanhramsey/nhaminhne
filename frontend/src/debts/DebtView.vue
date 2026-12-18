@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HistoryControls from "../shared/HistoryControls.vue"
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
@@ -55,6 +56,8 @@ const open = ref(false),
   amount = ref(""),
   paidOn = ref(today()),
   request = ref("");
+const historyQuery = ref("")
+const historyCount = ref(0)
 const historyOpen = ref(false),
   historyDebt = ref<Debt>(),
   payments = ref<Payment[]>([]),
@@ -185,7 +188,7 @@ function remove(r: Debt) {
 }
 async function fetchHistory(r: Debt, n = 1) {
   const { data } = await api.get("/debts/" + r.id + "/payments", {
-    params: { page: n },
+    params: { page: n, q: historyQuery.value || undefined },
     signal,
   });
   if (!data.enabled) {
@@ -196,10 +199,12 @@ async function fetchHistory(r: Debt, n = 1) {
   payments.value = data.items;
   historyPage.value = n;
   historyLast.value = data.last_page;
+  historyCount.value = data.count;
   historyVersion.value = data.version;
   historyOpen.value = true;
 }
 function history(r: Debt, n = 1) {
+  if (!historyOpen.value || historyDebt.value?.id !== r.id) historyQuery.value = "";
   run(() => fetchHistory(r, n));
 }
 function voidPayment(p: Payment) {
@@ -216,6 +221,7 @@ function voidPayment(p: Payment) {
     });
     await fetchHistory(historyDebt.value!, historyPage.value);
     await fetch();
+    historyDebt.value = rows.value.find((r) => r.id === historyDebt.value?.id) ?? historyDebt.value;
     notice.value = "Đã hủy khoản trả.";
   });
 }
@@ -440,8 +446,10 @@ load();
       aria-label="Lịch sử sổ nợ"
       ><section>
         <h2>Lịch sử · {{ historyDebt?.counterparty }}</h2>
+        <div v-if="historyDebt && !historyDebt.closed && Number(historyDebt.remaining) > 0" class="history-top-actions"><v-btn color="primary" :disabled="busy" @click="pay(historyDebt); historyOpen = false">Ghi khoản trả</v-btn></div>
+        <HistoryControls v-model:query="historyQuery" :page="historyPage" :last="historyLast" :count="historyCount" :busy="busy" label="Tìm ghi chú khoản trả" @search="history(historyDebt!)" @page="history(historyDebt!, $event)" />
         <p v-if="!payments.length">Chưa ghi khoản trả.</p>
-        <article class="debt-payment" v-for="p in payments" :key="p.id">
+        <article class="debt-payment compact-history-row" v-for="p in payments" :key="p.id">
           <strong
             >{{ money(p.amount) }} ·
             {{ p.voided_at ? "Đã hủy" : "Đã ghi trả" }}</strong

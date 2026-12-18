@@ -713,6 +713,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
             <MiniCalendar :now="now" @pick="pick" />
             <section class="shortcuts">
               <h2>Truy cập nhanh</h2>
+              <button class="home-all-utilities" @click="go('tools')">Tất cả tiện ích <v-icon :icon="mdiChevronRight" size="18" /></button>
               <div class="shortcut-grid">
                 <button
                   v-for="action in quickActions"

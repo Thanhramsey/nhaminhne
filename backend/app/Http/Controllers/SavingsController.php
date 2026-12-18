@@ -30,7 +30,9 @@ final class SavingsController
                 if ($r->isMethodSafe()) {
                     $input = $r->validate(['q' => 'nullable|string|max:100', 'page' => 'sometimes|integer|min:1|max:100000']);
                     if ($goal) {
-                        $page = $book->rows('savings_entries')->where('goal_id', $id)->orderByDesc('occurred_on')->orderByDesc('id')->paginate(24);
+                        $entries = $book->rows('savings_entries')->where('goal_id', $id);
+                        if (!empty($input['q'])) $entries->where('note', 'like', '%'.$input['q'].'%');
+                        $page = $entries->orderByDesc('occurred_on')->orderByDesc('id')->paginate(12);
                         foreach ($page as $row) {
                             $row->amount = (string) $row->amount;
                         }

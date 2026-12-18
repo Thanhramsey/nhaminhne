@@ -103,21 +103,14 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
   background: var(--shade);
 }
 .vehicle-detail-content article.vehicle-log-record {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(150px, auto) auto;
-  align-items: center;
-  gap: 4px 14px;
-  padding: 10px 4px;
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
+  display: block;
+  padding: 8px 10px 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: transparent;
 }
-.vehicle-log-record > b { min-width: 0; }
 .vehicle-log-record > p { margin: 0; color: var(--muted); font-size: 13px; }
-.vehicle-log-record > p:nth-of-type(2) { grid-column: 1 / 3; }
-.vehicle-log-record > .actions { grid-column: 3; grid-row: 1 / span 2; flex-wrap: nowrap; }
 .vehicle-history-pagination,
 .registry-pagination { align-items: center; justify-content: flex-end; gap: 8px; margin: 14px 0; }
 .vehicle-history-pagination > span,
@@ -140,8 +133,5 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
   .vehicle-detail-footer {
     padding: 12px 18px;
   }
-  .vehicle-detail-content article.vehicle-log-record { grid-template-columns: minmax(0, 1fr) auto; }
-  .vehicle-log-record > p:nth-of-type(2) { grid-column: 1 / -1; }
-  .vehicle-log-record > .actions { grid-column: 1 / -1; grid-row: auto; flex-wrap: wrap; }
 }
 </style>

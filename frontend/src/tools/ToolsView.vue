@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HistoryControls from "../shared/HistoryControls.vue"
 import ToolRecordDetail from "./ToolRecordDetail.vue";
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
@@ -232,10 +233,12 @@ function load() {
     if (id.value) await show(id.value, false);
   });
 }
+const logQuery = ref("")
 async function show(key: number, reveal = true, logsPage = 1) {
+  if (reveal || id.value !== key) logQuery.value = "";
   detail.value = (
     await api.get<Detail>(base.value + "/" + key, {
-      params: { logs_page: logsPage, logs_kind: module.value === "vehicles" ? vehicleLogFilter.value : "all" },
+      params: { logs_q: logQuery.value || undefined, logs_page: logsPage, logs_kind: module.value === "vehicles" ? vehicleLogFilter.value : "all" },
       signal,
     })
   ).data;
@@ -982,20 +985,20 @@ load();
                 <v-btn
                   variant="tonal"
                   color="primary"
-                  :prepend-icon="mdiPencilOutline"
                   :disabled="busy"
                   :aria-label="'Sửa ' + row.name"
                   @click="editFromList(row)"
-                  >Sửa</v-btn
+                  :title="'Sửa ' + row.name"
+                  ><v-icon :icon="mdiPencilOutline" size="18" /><span class="registry-action-label">Sửa</span></v-btn
                 >
                 <v-btn
                   variant="text"
                   color="error"
-                  :prepend-icon="mdiTrashCanOutline"
                   :disabled="busy"
                   :aria-label="'Xóa ' + row.name"
                   @click="confirmDeleteRow(row)"
-                  >Xóa</v-btn
+                  :title="'Xóa ' + row.name"
+                  ><v-icon :icon="mdiTrashCanOutline" size="18" /><span class="registry-action-label">Xóa</span></v-btn
                 >
               </div>
             </article>
@@ -1231,7 +1234,7 @@ load();
             <small>Sửa chữa · bảo dưỡng</small>
           </div>
         </div>
-        <p v-for="(value, key) in detail.record.details" :key="key">
+        <p v-for="(value, key) in Object.fromEntries(Object.entries(detail.record.details).filter(([key]) => module !== 'vehicles' || key !== 'odo'))" :key="key">
           {{ key === "note" ? "Ghi chú" : fields[module][key] }} ·
           {{ dates.includes(key) ? viDate(String(value)) : value }}
         </p>
@@ -1289,15 +1292,19 @@ load();
             }}
             · {{ detail.record.details.next_km }} km
           </p>
+          <div v-if="write" class="vehicle-log-create">
+            <v-btn color="primary" :disabled="busy" @click="logEditing = true">{{ module === 'bills' ? 'Ghi nhận thanh toán' : 'Ghi nhật ký xe' }}</v-btn>
+          </div>
           <div v-if="module === 'vehicles'" class="vehicle-history-toolbar">
             <div><h3>Lịch sử xe</h3><span>{{ detail.logs_count }} khoản</span></div>
             <v-select :model-value="vehicleLogFilter" label="Loại nhật ký" density="compact" hide-details :items="[{ title: 'Tất cả', value: 'all' }, { title: 'Đổ xăng', value: 'fuel' }, { title: 'Sửa chữa', value: 'repair' }, { title: 'Bảo dưỡng', value: 'maintenance' }]" @update:model-value="updateVehicleLogFilter" />
           </div>
           <h3 v-else>Lịch sử · {{ detail.logs_count }} khoản</h3>
+          <HistoryControls v-model:query="logQuery" :page="detail.logs_page" :last="detail.logs_last_page" :count="detail.logs_count" :busy="busy" label="Tìm ghi chú lịch sử" @search="run(() => show(id!, false, 1))" @page="run(() => show(id!, false, $event))" />
           <p
             v-if="
               module === 'vehicles' &&
-              detail.record.vehicle_type !== 'electric_motorcycle'
+              detail.record.vehicle_type !== 'electric_motorcycle' && detail.consumption !== null
             "
           >
             {{
@@ -1308,11 +1315,17 @@ load();
           </p>
           <p v-if="!vehicleVisibleLogs.length" class="vehicle-history-empty">Chưa có nhật ký phù hợp.</p>
           <article v-for="item in vehicleVisibleLogs" :key="item.id" class="vehicle-log-record">
+            <div class="vehicle-log-heading">
             <b
               >{{ logKinds[item.kind as keyof typeof logKinds] }} ·
               {{ money(item.amount) }}</b
             >
-            <p>
+            <div v-if="write" class="vehicle-log-actions">
+              <v-btn icon variant="text" color="primary" :disabled="busy" :aria-label="'Sửa khoản ngày ' + viDate(item.day)" title="Sửa khoản" @click="changeLog(item)"><v-icon :icon="mdiPencilOutline" size="18" /></v-btn>
+              <v-btn icon variant="text" color="error" :disabled="busy" :aria-label="'Xóa khoản ngày ' + viDate(item.day)" title="Xóa khoản" @click="changeLog(item, true)"><v-icon :icon="mdiTrashCanOutline" size="18" /></v-btn>
+            </div>
+            </div>
+            <p class="vehicle-log-meta">
               {{ viDate(item.day) }}
               {{ item.odo ? " · " + item.odo + " km" : "" }}
               {{
@@ -1320,34 +1333,13 @@ load();
               }}
               {{ item.full ? " · Đầy bình" : "" }}
             </p>
-            <p>{{ item.note }}</p>
-            <div v-if="write" class="actions">
-              <v-btn size="small" :disabled="busy" @click="changeLog(item)"
-                >Sửa chi phí</v-btn
-              ><v-btn
-                size="small"
-                :disabled="busy"
-                color="error"
-                variant="text"
-                @click="changeLog(item, true)"
-                >Xóa nhật ký</v-btn
-              >
-            </div>
+            <p v-if="item.note" class="vehicle-log-note">{{ item.note }}</p>
           </article>
           <div v-if="detail.logs_last_page > 1" class="actions vehicle-history-pagination">
             <span>Trang {{ detail.logs_page }}/{{ detail.logs_last_page }}</span>
             <v-btn size="small" variant="tonal" :disabled="busy || detail.logs_page <= 1" @click="run(() => show(id!, false, detail!.logs_page - 1))">Trước</v-btn>
             <v-btn size="small" variant="tonal" :disabled="busy || detail.logs_page >= detail.logs_last_page" @click="run(() => show(id!, false, detail!.logs_page + 1))">Sau</v-btn>
           </div>
-          <v-btn
-            v-if="write"
-            color="primary"
-            :disabled="busy"
-            @click="logEditing = true"
-            >{{
-              module === "bills" ? "Ghi nhận thanh toán" : "Ghi nhật ký xe"
-            }}</v-btn
-          >
           <v-dialog
             v-model="logEditing"
             class="tool-dialog"
@@ -1761,7 +1753,36 @@ load();
 .vehicle-detail-content article { background:var(--card); border-radius:12px; box-shadow:0 2px 10px rgba(24,54,72,.04); }
 .vehicle-detail-content article b { color:var(--ink); }
 .vehicle-detail-content article .actions .v-btn[color="error"] { color:#a72d3a; background:#fff0f1; }
-@media(max-width:600px) { .vehicle-profile-summary { grid-template-columns:1fr; gap:12px; padding:14px; } .vehicle-service-stat { border-left:0; border-top:1px solid var(--line); padding:12px 0 0; } .vehicle-history-toolbar { align-items:flex-start; flex-direction:column; gap:8px; } .vehicle-history-toolbar .v-select { width:100%; } }
+.vehicle-log-record {
+  display: block;
+  padding: 8px 12px 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.vehicle-log-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vehicle-log-heading b { font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.vehicle-log-actions { display: flex; gap: 2px; flex: none; margin-left: auto; }
+.vehicle-log-create { display: flex; justify-content: flex-end; margin: 12px 0; }
+.vehicle-log-actions .v-btn { width: 44px; height: 44px; }
+.vehicle-log-record p { margin: 2px 0 0; line-height: 1.5; font-size: 13px; }
+.vehicle-log-meta { color: var(--muted); }
+@media(max-width:600px) {
+  .vehicle-profile-summary { grid-template-columns: minmax(0,1fr) auto; gap: 10px; padding: 12px; margin-bottom: 14px; }
+  .vehicle-profile-main { gap: 8px; }
+  .vehicle-profile-icon { width: 34px; height: 34px; border-radius: 10px; font-size: 22px; }
+  .vehicle-profile-main strong { font-size: 14px; overflow-wrap: anywhere; }
+  .vehicle-profile-main small, .vehicle-profile-type, .vehicle-service-stat span { font-size: 10px; }
+  .vehicle-service-stat { padding: 0 0 0 10px; border-left: 1px solid var(--line); border-top: 0; }
+  .vehicle-service-stat strong { font-size: 16px; white-space: nowrap; }
+  .vehicle-service-stat small { display: none; }
+  .vehicle-history-toolbar { align-items: center; flex-direction: row; gap: 8px; margin-top: 16px; }
+  .vehicle-history-toolbar > div { gap: 6px; flex-wrap: wrap; }
+  .vehicle-history-toolbar h3 { font-size: 14px; }
+  .vehicle-history-toolbar span { font-size: 11px; }
+  .vehicle-history-toolbar .v-select { width: 145px; }
+}
 .tool-date-field {
   display: grid;
   align-content: start;

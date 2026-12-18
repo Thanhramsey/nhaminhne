@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PagedHistory from "../shared/PagedHistory.vue"
+import type { Expense } from "./types"
 import { ref } from 'vue'
 import {
   methods,
@@ -98,7 +100,8 @@ function cancel(id: number) {
           @close="add = false"
         />
         <p v-if="!info.expenses.length && !add">Chưa có khoản chi nào.</p>
-        <article v-for="e in info.expenses" :key="e.id">
+        <PagedHistory :items="info.expenses" :text="(e: Expense) => e.title + ' ' + (names(e.payer_id) ?? '')" :busy="busy" v-slot="{ items }">
+        <article v-for="e in items" :key="e.id">
           <div class="activity-row">
             <strong>{{ e.title }}</strong><strong>{{ money(e.amount) }}</strong>
           </div>
@@ -136,6 +139,7 @@ function cancel(id: number) {
             >
           </details>
         </article>
+        </PagedHistory>
       </section>
     </div>
     <div>
@@ -181,7 +185,8 @@ function cancel(id: number) {
       </section>
       <section v-if="info.settlements.length">
         <h2>Lịch sử thanh toán</h2>
-        <article v-for="p in info.settlements" :key="p.id">
+        <PagedHistory :items="info.settlements" :text="(p: Payment) => (names(p.sender_id) ?? '') + ' ' + (names(p.recipient_id) ?? '') + ' ' + status[p.status]" :busy="busy" v-slot="{ items }">
+        <article v-for="p in items" :key="p.id">
           <strong
             >{{ names(p.sender_id) }} → {{ names(p.recipient_id) }} ·
             {{ money(p.amount) }}</strong
@@ -207,6 +212,7 @@ function cancel(id: number) {
             >
           </div>
         </article>
+        </PagedHistory>
       </section>
     </div>
   </div>

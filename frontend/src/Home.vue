@@ -8,6 +8,8 @@ import { useHealth } from './health'
 import { useAccount } from './account/store'
 import AccountForm from './account/AccountForm.vue'
 import CalendarShell from './calendar/CalendarShell.vue'
+import { useMobileViewport } from './shared/useMobileViewport'
+useMobileViewport()
 const health = useHealth()
 const account = useAccount()
 const router = useRouter()

@@ -31,7 +31,8 @@ final class DebtController
                 if ($r->isMethodSafe()) {
                     $input = $r->validate(['q' => 'nullable|string|max:100', 'page' => 'sometimes|integer|min:1|max:100000']);
                     if ($row) {
-                        $page = $payments->orderByDesc('paid_on')->orderByDesc('id')->paginate(24);
+                        if (!empty($input['q'])) $payments->where('note', 'like', '%'.$input['q'].'%');
+                        $page = $payments->orderByDesc('paid_on')->orderByDesc('id')->paginate(12);
                         foreach ($page as $item) {
                             $item->amount = (string) $item->amount;
                         }

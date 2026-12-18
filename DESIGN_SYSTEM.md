@@ -162,3 +162,6 @@ Sửa sự kiện: khi đổi ngày/chu kỳ/số ngày nhắc, xác nhận bằ
 Thẻ lịch nhỏ Trang chủ mặc định thử kiểu tờ lịch: header đỏ dịu, số dương lớn kiểu serif, thứ và ngày âm. Mũi tên đổi từng ngày; nút chuyển hai chiều giữa tờ lịch và lưới tháng cũ. Không đổi dữ liệu ngày.
 
 Chuẩn chiều cao trường Vuetify: density default/comfortable56px, compact44px cho v-field và input; không đặt chiều cao khác cục bộ nếu không có yêu cầu density đặc biệt. DateField không tự thêm margin dưới, khoảng cách do grid/form cha.
+
+## Khung PWA iPhone
+Viewport phủ màn hình nhưng vùng thao tác chừa safe-area bốn phía. Mobile giữ input/textarea 16px, nút ≥44px, không cấm pinch zoom. Dialog dựa VisualViewport khi bàn phím mở; điều hướng dưới tạm ẩn khi đang nhập với bàn phím hiện. Screen/module mới cuộn đầu, lịch đổi ngày giữ vị trí; Back/Forward sử dụng savedPosition của router. Cập nhật PWA xác nhận bằng VDialog trước reload.

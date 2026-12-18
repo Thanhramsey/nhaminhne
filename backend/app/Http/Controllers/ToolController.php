@@ -80,6 +80,7 @@ final class ToolController
                 }
                 if ($action === 'tools.show') {
                     $input = $r->validate([
+                        'logs_q' => 'nullable|string|max:100',
                         'logs_page' => 'sometimes|integer|min:1|max:100000',
                         'logs_kind' => 'sometimes|in:all,fuel,repair,maintenance,payment',
                     ]);
@@ -89,7 +90,8 @@ final class ToolController
                     if ($logsKind !== 'all') {
                         $logsQuery->where('kind', $logsKind);
                     }
-                    $logsPage = $logsQuery->orderByDesc('day')->orderByDesc('id')->paginate(20, ['*'], 'logs_page', $logsPageNumber);
+                    if (!empty($input['logs_q'])) $logsQuery->where('note', 'like', '%'.$input['logs_q'].'%');
+                    $logsPage = $logsQuery->orderByDesc('day')->orderByDesc('id')->paginate(12, ['*'], 'logs_page', $logsPageNumber);
                     $logsCount = $logsPage->total();
                     $logs = collect($logsPage->items());
                     foreach ($logs as $log) {

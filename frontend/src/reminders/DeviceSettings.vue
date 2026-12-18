@@ -30,6 +30,7 @@ async function refresh() {
     if (!key.value) message.value = 'Máy chủ chưa bật hoặc chưa cấu hình đầy đủ Push. Lời nhắc trong app vẫn hoạt động.'
     else if (!registration?.active) message.value = 'Ứng dụng chưa có Service Worker hoạt động. Cập nhật app rồi kiểm tra lại.'
     else if (Notification.permission === 'denied') message.value = 'Thông báo đang bị chặn. Cho phép thông báo trong cài đặt trình duyệt/điện thoại rồi kiểm tra lại.'
+    else if (!enabled.value) message.value = 'Thiết bị này chưa đăng ký nhận thông báo với tài khoản hiện tại. Bấm “Bật thông báo” để đăng ký.'
   } catch (e) {
     if (!axios.isCancel(e)) message.value = 'Chưa kiểm tra được trạng thái. Kiểm tra kết nối rồi thử lại.'
   } finally { busy.value = false }

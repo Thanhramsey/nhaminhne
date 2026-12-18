@@ -75,21 +75,23 @@ final class InstallmentController
                 $today = now('Asia/Ho_Chi_Minh')->toDateString();
                 if ($r->isMethodSafe()) {
                     if ($row) {
-                        $input = $r->validate(['page' => 'sometimes|integer|min:1|max:100000']);
+                        $input = $r->validate(['q' => 'nullable|string|max:100', 'page' => 'sometimes|integer|min:1|max:100000']);
                         $periods = $this->periods($book)->where('installment_periods.contract_id', $id)->get();
                         foreach ($periods as $p) {
                             $p->amount = (string) $p->amount;
                         }
-                        $history = $book->rows('installment_payments')->where('installment_payments.contract_id', $id)->join('installment_periods as period', function ($j) {
+                        $historyQuery = $book->rows('installment_payments')->where('installment_payments.contract_id', $id);
+                        if (!empty($input['q'])) $historyQuery->where('installment_payments.note', 'like', '%'.$input['q'].'%');
+                        $history = $historyQuery->join('installment_periods as period', function ($j) {
                             $j->on('period.book_id', '=', 'installment_payments.book_id')->on('period.id', '=', 'installment_payments.period_id');
-                        })->select('installment_payments.*', 'period.sequence', 'period.due_on')->orderByDesc('installment_payments.id')->paginate(24);
+                        })->select('installment_payments.*', 'period.sequence', 'period.due_on')->orderByDesc('installment_payments.id')->paginate(12);
                         foreach ($history as $p) {
                             $p->amount = (string) $p->amount;
                             $p->finance_linked = $p->finance_book_id !== null && $p->finance_transaction_id !== null;
                             unset($p->finance_book_id, $p->finance_transaction_id);
                         }
 
-                        $row->history_count = $history->total();
+                        $row->history_count = $book->rows('installment_payments')->where('contract_id', $id)->count();
 
                         return response()->json(['enabled' => true, 'contract' => $this->describe($row, $periods, $today), 'periods' => $periods, 'history' => $history->items(), 'history_page' => $history->currentPage(), 'history_last_page' => $history->lastPage()]);
                     }

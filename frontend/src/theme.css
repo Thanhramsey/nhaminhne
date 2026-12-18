@@ -1,3 +1,39 @@
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(80px + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+}
+button, a, summary, .v-btn {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+@media (max-width: 959px) {
+  /* Keep iOS from zooming the page when a small form field receives focus. */
+  .v-application .v-field input,
+  .v-application .v-field textarea,
+  .v-overlay-container .v-field input,
+  .v-overlay-container .v-field textarea {
+    font-size: 16px;
+  }
+  main.compact {
+    margin-top: calc(32px + env(safe-area-inset-top, 0px));
+    margin-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .v-overlay.v-dialog > .v-overlay__content {
+    max-height: calc(var(--app-visible-height, 100dvh) - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  }
+  .v-overlay.v-dialog > .v-overlay__content > section {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    margin-bottom: 0;
+  }
+  .app-keyboard-open .v-overlay.v-dialog > .v-overlay__content {
+    align-self: flex-start;
+    margin-top: calc(var(--app-visible-top, 0px) + 12px) !important;
+  }
+}
 html,
 body,
 .v-application,

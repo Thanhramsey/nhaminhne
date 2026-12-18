@@ -22,6 +22,14 @@ import Home from './Home.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [{ path: '/', component: Home }],
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    const destination = new URLSearchParams(to.hash.slice(1))
+    const previous = new URLSearchParams(from.hash.slice(1))
+    if (destination.get('screen') !== previous.get('screen') || destination.get('module') !== previous.get('module'))
+      return { top: 0, left: 0 }
+    return false
+  },
 })
 const vuetify = createVuetify({
   defaults: {
