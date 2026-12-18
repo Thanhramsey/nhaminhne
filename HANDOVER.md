@@ -1,5 +1,18 @@
 # Bàn giao Nhà Mình Nè!
 
+## Avatar menu: căn ảnh trong khung tròn · 17/12/2026
+- Avatar UserMenu dùng class chung nhưng ảnh chỉ có style scoped ở ProfileForm, nên kích thước intrinsic/overflow lệch trong trigger. Cắt ảnh theo khung tròn, width/height100%, object-fit cover; áp dụng cả trigger và dropdown, giữ avatar chữ cái.
+- Không chạy build/test theo lựa chọn tự review. File shell.css, trạng thái/bàn giao.
+
+## Quỹ tiết kiệm: gom hàng nút trong thẻ · 17/12/2026
+- Các action trong savings card gom thành cụm có divider, hàng đầu góp/rút + lịch sử, hàng quản lý sát nhau; giảm padding/chiều cao nút, bỏ margin mặc định dồn khoảng trắng.
+- Chỉ CSS, không chạy build/test theo yêu cầu người dùng tự review. File SavingsView.vue và trạng thái/bàn giao.
+
+## Đồng nhất chiều cao VSelect và DateField · 17/12/2026
+- Rà CSS phát hiện override VSelect nhật ký xe52px trong khi các trường form mặc định comfortable56px; utility filters compact44px. Đưa chuẩn vào theme: density default/comfortable56px, compact44px cho field và input. Bỏ override52px riêng xe; giữ ngoại lệ compact ở toolbar, avatar/profile compact40px có selector riêng.
+- DateField bỏ mb-3 cục bộ gây khoảng dư khác các field cùng grid; gap layout thuộc container.
+- Không chạy lint/build/test theo yêu cầu người dùng tự review; chưa rà visual mọi dialog trên thiết bị. File frontend/src/theme.css, DateField.vue, ToolsView.vue, trạng thái/bàn giao.
+
 ## Xe cộ: cải thiện hồ sơ, tổng chi dịch vụ, lọc loại nhật ký · 17/12/2026
 - Dialog nhật ký: loại nhật ký ép chiều cao52px, density compact để đồng chiều cao ngày/chi phí/km.
 - Hồ sơ xe có khối tóm tắt loại/biển số/odo, thẻ tổng Sửa chữa+Bảo dưỡng (không tính đổ xăng), bộ lọc Tất cả/Đổ xăng/Sửa chữa/Bảo dưỡng; empty state; lịch sử dạng card tinh gọn, responsive mobile.
@@ -293,3 +306,60 @@ npm.cmd run e2e
 - Share hồ sơ/nhật ký tới một đại gia đình độc lập với share hộ; chỉ thành viên đúng group đọc. Group view chỉ đọc được khóa ở cả UI và API; không làm lộ share hộ trong DTO group. Thêm link account duy nhất/hồ sơ, tài khoản đó xem tất cả hồ sơ và nhật ký nhưng không sửa; avatar private/no-store, chỉ family reader thấy nếu tài khoản bé bật consent cho đúng group. Người dùng xác nhận mục đích là để bé lớn lên xem lại nội dung bố mẹ ghi.
 - Migration `000032` additive; chưa áp dụng DB. Thêm Children vào điều hướng/tiện ích group, cải thiện gap giữa các VSelect và hiển thị avatar.
 - Không chạy test/lint/build theo yêu cầu. Chưa UAT, chưa thử migration/API/desktop/Android/iOS. Người dùng tự test/review và commit. Xem `docs/CHILDREN.md`, `DATABASE_DESIGN.md` và đầu IMPLEMENTATION_STATUS.md.
+
+## Tài chính: quản lý ví và danh mục · 17/12/2026
+- Xác nhận phạm vi: “sổ” trong yêu cầu là ví thu/chi bên trong sổ tài chính hiện có. Đã gỡ giao diện/API chọn và tạo nhiều sổ. Migration `000037` khôi phục ràng buộc một sổ cho mỗi cá nhân/hộ.
+- Chủ sổ thêm ví như trước, có thể sửa tên/loại, xóa mềm và khôi phục. Xóa mềm giữ giao dịch, dừng lịch định kỳ liên quan; số dư ban đầu không đổi. Danh mục hỗ trợ đổi tên, ẩn và khôi phục, giữ tên trong giao dịch cũ.
+- Migration `000036`, `000037` và `000038` đã áp dụng local. Không reset/seed dữ liệu. Không chạy test/lint/build; người dùng tự review/test. Không triển khai production.
+
+## Bundle local cho Cloudflare tunnel · 18/12/2026
+- Tunnel phục vụ `frontend/dist` qua Apache, không đọc trực tiếp source Vite. Đã build lại local; tunnel hiện trả đúng JS hash mới. Đây không phải production deploy.
+- Build thành công; không chạy test/lint. Khi xem trên PWA đã cài, chấp nhận prompt cập nhật hoặc tải lại/đóng mở app để Service Worker nhận phiên bản mới.
+
+## Tiện ích: tùy chọn ghi chi phí vào Thu chi · 18/12/2026
+- Nhật ký xe và thanh toán khoản định kỳ có checkbox liên kết Thu chi. Người dùng chọn ví/danh mục chi hiện có; ngày/số tiền dùng chung với form. Ghi nhật ký và giao dịch thu chi cùng transaction, kiểm tra quyền/không gian ở server và không cho family_group.
+- Nhật ký của bé không có số tiền nên chưa liên kết. Build frontend thành công (Vite 7, PWA 67 mục); không chạy test/lint hoặc kiểm tra backend theo yêu cầu tự review. Tunnel dùng `frontend/dist`; PWA đã cài có thể cần nhận prompt cập nhật. Không deploy production.
+
+## Liên kết các khoản chi tiện ích · 18/12/2026
+- Checkbox tùy chọn áp dụng cho nhật ký xe, thanh toán định kỳ, nhập hóa đơn đã duyệt và ghi đóng nhiều kỳ trả góp. Hóa đơn/trả góp gom tổng thành một giao dịch; mặc định không ghi Thu chi. Lưu atomic, chọn ví/danh mục trong cùng scope. Tiết kiệm vẫn độc lập, chia tiền đại gia đình không nối vào sổ, sổ nợ và hồ sơ Bé không bị thêm khoản tiền suy đoán.
+- Tùy chọn xe xuất hiện bên trong **Ghi nhật ký xe**; không hiển thị ở trang registry cho đến khi mở form ghi khoản. Xác nhận Cloudflare bundle hiện tại có chunk chứa UI và endpoint. Nếu mở đúng form mà không thấy, tải lại trang/PWA để làm mới module cache.
+- Build frontend thành công, chưa chạy test/lint/PHP syntax theo yêu cầu tự review. Không deploy.
+
+## Xác nhận bundle qua tunnel · 18/12/2026
+- HTML tunnel khớp bundle local sau build `index-RQf0Klwq.js`; chunk công cụ, nhập hóa đơn và trả góp trên tunnel có đúng các tùy chọn mới. Link xe chỉ hiện sau khi mở chi tiết xe > Ghi nhật ký xe.
+- Build PWA 67 mục; không chạy test/lint hoặc thử thao tác ghi thật. Người dùng có thể tự review; trên PWA đã cài cần refresh/cập nhật Service Worker.
+
+## Làm rõ hiển thị ghi Thu chi trong nhật ký xe · 18/12/2026
+- Đưa checkbox lên ngay dưới trường Chi phí thay vì sau km/nhiên liệu/ghi chú. Người dùng mở hồ sơ xe rồi Ghi nhật ký xe; checkbox xuất hiện sau Chi phí. Build thành công và bundle tunnel đã đối chiếu đúng hash/chunk mới. PWA cài sẵn có thể cần reload/update.
+- Không chạy test/lint/backend syntax hoặc ghi dữ liệu thật; không deploy.
+
+## Checkbox ghi Thu chi không hiện · 18/12/2026
+- Nguyên nhân 1: form có khối nền nhưng Vuetify `VCheckbox` không được import; đã import trong ToolsView, ReceiptImport và InstallmentsView. Đã xác nhận checkbox hiển thị trên form xe ở frontend Nhà Mình Nè đúng.
+- Nguyên nhân 2 cho URL local 5173: cổng đang chạy dự án `D:\project\dashDHSXKD\frontend`. Bản đang sửa chạy ở `http://127.0.0.1:5174/#screen=registry&module=vehicles`; tiến trình cũ không bị dừng. Bundle Cloudflare đã xác nhận đúng với `frontend/dist` mới.
+- Build thành công (PWA 69 mục); không chạy test/lint/PHP syntax và không ghi dữ liệu thật. PWA đã cài có thể cần cập nhật.
+
+### Thu chi từ bản ghi tiện ích đã lưu
+Migration `000039` đã áp dụng local, bổ sung liên kết nullable giữa nhật ký xe/khoản định kỳ, hóa đơn mua thực phẩm, kỳ trả góp và giao dịch thuộc đúng finance book. Không tự dò giao dịch cũ theo số tiền/ngày; người dùng chủ động bổ sung trên form sửa nhật ký xe/khoản phí, lịch sử hóa đơn hoặc lịch sử kỳ trả góp. Giao dịch đã liên kết không cho ghi trùng. Không reset/seed DB. Build PWA thành công; chưa chạy test/lint/PHP syntax theo yêu cầu người dùng tự kiểm thử.
+Build frontend/PWA đã chạy thành công sau thay đổi (69 mục precache; chunk chính 566,47 KB). Chưa chạy lint/test/PHP syntax; local database đã áp dụng migration 000039. Local tunnel phục vụ frontend/dist nên giao diện bundle mới có thể xem sau reload/PWA update.
+
+### Xem ảnh nhật ký Bé
+Dialog ảnh mở với ảnh vừa khung, không cắt ảnh dọc/ngang. Zoom bằng nút/cuộn/bấm đúp; sau khi phóng to có thể kéo để xem ảnh, pan được giới hạn trong vùng ảnh. Build frontend/PWA thành công (69 mục precache). Chưa chạy test/lint hoặc xác nhận trên thiết bị thật.
+
+### Danh sách lớn
+Registry xe/đồ đạc/khoản định kỳ chỉ tải 30 mục mỗi trang; lịch sử trong hồ sơ xe/khoản phí tải 20 mục mỗi trang và lọc phía server. Nhật ký Bé 24/trang, giá thực phẩm 30/trang và lịch sử trả góp 24/trang đã có phân trang server. Tiêu hao xe và tổng chi phí dịch vụ tiếp tục tính trên toàn bộ lịch sử, không chỉ trang đang xem. Family tree vẫn tải toàn bộ danh sách vì phải dựng các quan hệ giữa thành viên.
+
+### Giao dịch Thu chi và trả góp một kỳ
+Giao dịch trong sổ hiển thị dạng hàng gọn, vẫn giữ sửa/xóa và phân trang. Dialog xác nhận trả góp một kỳ có checkbox ghi khoản chi vào Thu chi, chọn ví/danh mục khi bật; mặc định không ghi. Lịch sử kỳ và transaction được lưu cùng DB transaction và liên kết chống ghi trùng; migration 000039 đã áp dụng local. Chưa chạy test/lint/PHP syntax; build PWA thành công.
+
+### Giao diện quản lý trả góp
+Thẻ hợp đồng gọn hơn với khoảng đệm/chiều cao giảm; nhãn và viền phân biệt “Đang trả” (hổ phách), “Chưa đến kỳ” (xanh lam) và “Đã trả đủ” (xanh ngọc); khoản quá hạn có viền đỏ. Vẫn giữ nhãn chữ. Chỉ sửa giao diện danh sách; chưa chạy test/lint/build theo yêu cầu người dùng tự review.
+
+### Viewer ảnh/video nhật ký Bé
+Thay modal zoom/pan tự viết bằng Bigger Picture 1.4.8 (MIT, bundle nội bộ). Bấm thumbnail để mở ảnh/video trong một lightbox; ảnh lớn hơn viewport tự mở ở độ phân giải gốc để kéo ngay, chạm ảnh để thu về vừa khung, xem các tệp cùng nhật ký, dùng video controls và tải xuống. Media vẫn lấy từ endpoint private hiện có. Chưa chạy test/lint/build hoặc xác nhận trên thiết bị thật theo yêu cầu tự review.
+
+### Tối giản danh sách trả góp
+Thẻ/list ưu tiên số còn lại, tiến độ và kỳ tháng hiện tại; gom đã đóng/tổng tiền một dòng. Nhà cung cấp/gốc/ghi chú chuyển vào Lịch các kỳ. Hành động cuối thẻ gọn, quản lý hồ sơ trong Thêm; màu nhãn override đúng CSS RecordView. Build frontend/PWA thành công 69 precache; còn cảnh báo chunk chính >500KB, không chạy test/lint hoặc thử thiết bị.
+
+### Căn nút chọn nhiều và bỏ viền đỏ trả góp · 18/12/2026
+- Gom xác nhận/bỏ chọn thành nhóm bên phải, thông tin chọn bên trái; mobile xuống dòng gọn. Thẻ/list dùng viền trung tính kể cả quá hạn, giữ cảnh báo chữ và nhãn màu.
+- Build frontend/PWA thành công; không chạy test/lint, chưa thử thiết bị.

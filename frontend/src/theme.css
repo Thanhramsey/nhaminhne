@@ -87,6 +87,18 @@ h2 {
 .v-field {
   border-radius: 7px !important;
 }
+.v-input--density-default .v-field,
+.v-input--density-comfortable .v-field {
+  min-height: 56px;
+}
+.v-input--density-default .v-field__input,
+.v-input--density-comfortable .v-field__input {
+  min-height: 56px;
+}
+.v-input--density-compact .v-field,
+.v-input--density-compact .v-field__input {
+  min-height: 44px;
+}
 .row {
   display: flex;
   gap: 10px;

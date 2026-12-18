@@ -39,7 +39,6 @@ function pick(value: unknown) {
         variant="outlined"
         color="primary"
         hide-details
-        class="mb-3"
         @keydown.enter.prevent="open = true"
         @keydown.space.prevent="open = true"
       />

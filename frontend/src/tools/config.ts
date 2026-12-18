@@ -79,11 +79,16 @@ export type Log = {
   millilitres: number
   full: boolean
   note: string
+  finance_linked?: boolean
 }
 export type Detail = {
   reminders: { label: string; date: string; recurrence: string }[]
   record: RecordItem
   logs: Log[]
+  logs_page: number
+  logs_last_page: number
+  logs_count: number
+  service_total: string
   consumption: number | null
   attachments: { id: number; mime: string; size: number }[]
   reminder: { starts_on: string; recurrence: string } | null

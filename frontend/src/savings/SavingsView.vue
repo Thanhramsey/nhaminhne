@@ -488,6 +488,28 @@ load();
   margin: 0;
   min-width: 0;
 }
+.savings-card .record-actions {
+  display: grid;
+  gap: 2px;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.savings-card .record-actions .actions {
+  gap: 6px;
+  margin: 0;
+}
+.savings-card .record-actions .v-btn {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.savings-card .record-actions .actions:first-child .v-btn:first-child {
+  font-weight: 700;
+}
+.savings-card .record-actions .actions + .actions .v-btn {
+  min-height: 34px;
+}
 .savings-balance {
   font-size: clamp(24px, 3vw, 34px);
   color: var(--accent);

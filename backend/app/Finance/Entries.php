@@ -83,15 +83,15 @@ final class Entries
         ]);
         $transfer = $data['kind'] === 'transfer';
         $wallet = (int) $data['wallet_id'];
-        abort_unless($book->rows('wallets')->where('id', $wallet)->exists(), 404);
+        abort_unless($book->rows('wallets')->whereNull('deleted_at')->where('id', $wallet)->exists(), 404);
         if ($transfer) {
             $target = (int) $data['to_wallet_id'];
             if ($wallet === $target || ! empty($data['monthly'])) {
                 throw ValidationException::withMessages(['to_wallet_id' => 'Chọn hai ví khác nhau, chuyển một lần.']);
             }
-            abort_unless($book->rows('wallets')->where('id', $target)->exists(), 404);
+            abort_unless($book->rows('wallets')->whereNull('deleted_at')->where('id', $target)->exists(), 404);
         } else {
-            abort_unless($book->rows('expense_categories')->where('kind', $data['kind'])->where('id', $data['category_id'])->exists(), 404);
+            abort_unless($book->rows('expense_categories')->whereNull('deleted_at')->where('kind', $data['kind'])->where('id', $data['category_id'])->exists(), 404);
         }
         $fields = ['wallet_id' => $wallet, 'category_id' => $transfer ? null : $data['category_id'], 'amount' => (int) $data['amount'], 'kind' => $data['kind'], 'created_by' => $creator, 'note' => $data['note'] ?? null];
         $day = $data['occurred_on'];

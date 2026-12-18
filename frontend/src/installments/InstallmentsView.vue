@@ -6,6 +6,7 @@ import { ref, computed, onUnmounted } from "vue";
 import {
   VDialog,
   VTextarea,
+  VCheckbox,
   VCheckboxBtn,
   VProgressLinear,
 } from "vuetify/components";
@@ -55,6 +56,7 @@ type Payment = {
   amount: string;
   voided_at: string | null;
   note: string | null;
+  finance_linked: boolean;
 };
 type Detail = {
   contract: Contract;
@@ -105,7 +107,9 @@ const open = ref(false),
   monthly = ref(""),
   note = ref(""),
   paidOn = ref(today()),
-  request = ref("");
+  request = ref(""),
+  payRecordExpense = ref(false),
+  payFinanceRequest = ref("");
 const detailOpen = ref(false),
   detail = ref<Detail>();
 const batchMode = ref(false),
@@ -114,6 +118,17 @@ const batchMode = ref(false),
 const batchDate = ref(today()),
   batchNote = ref(""),
   batchRequest = ref("");
+const financeLinkPayment = ref<Payment>(),
+  financeLinkWalletId = ref<number | null>(null),
+  financeLinkCategoryId = ref<number | null>(null),
+  financeLinkRequest = ref("");
+const batchExpense = ref(false),
+  financeLoading = ref(false),
+  financeWallets = ref<{ id: number; name: string }[]>([]),
+  financeCategories = ref<{ id: number; name: string }[]>([]),
+  financeWalletId = ref<number | null>(null),
+  financeCategoryId = ref<number | null>(null),
+  financeRequest = ref("");
 const batchTotal = computed(() =>
   batchItems.value.reduce((sum, x) => sum + BigInt(x.period.amount), 0n),
 );
@@ -156,18 +171,90 @@ function prepareBatch() {
   batchDate.value = today();
   batchNote.value = "";
   batchRequest.value = crypto.randomUUID();
+  financeRequest.value = crypto.randomUUID();
+  batchExpense.value = false;
   error.value = "";
   batchOpen.value = true;
+}
+async function toggleBatchExpense(value: boolean | null) {
+  batchExpense.value = !!value;
+  if (!batchExpense.value) return;
+  financeLoading.value = true;
+  error.value = "";
+  try {
+    const { data } = await api.get<{ wallets: { id: number; name: string }[]; categories: { id: number; name: string }[] }>(
+      "/finance/" + space.type + "/" + space.id + "/link-options",
+      { signal },
+    );
+    financeWallets.value = data.wallets;
+    financeCategories.value = data.categories;
+    financeWalletId.value = data.wallets[0]?.id ?? null;
+    financeCategoryId.value = data.categories[0]?.id ?? null;
+    if (!data.wallets.length || !data.categories.length)
+      error.value = "Thêm ví và danh mục chi trong Thu chi trước khi liên kết.";
+  } catch (e) {
+    batchExpense.value = false;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
+    error.value = code === 404
+      ? "Thu chi chưa được bật trong không gian này."
+      : code === 403
+        ? "Bạn không có quyền ghi vào Thu chi trong không gian này."
+        : "Không tải được ví và danh mục chi.";
+  } finally {
+    financeLoading.value = false;
+  }
+}
+async function linkExistingPayment(payment: Payment) {
+  if (!detail.value || payment.finance_linked || !payment.paid_on || payment.voided_at) return;
+  financeLoading.value = true;
+  error.value = "";
+  try {
+    const { data } = await api.get<{ wallets: { id: number; name: string }[]; categories: { id: number; name: string }[] }>(
+      "/finance/" + space.type + "/" + space.id + "/link-options", { signal },
+    );
+    financeWallets.value = data.wallets;
+    financeCategories.value = data.categories;
+    financeLinkWalletId.value = data.wallets[0]?.id ?? null;
+    financeLinkCategoryId.value = data.categories[0]?.id ?? null;
+    financeLinkRequest.value = crypto.randomUUID();
+    financeLinkPayment.value = payment;
+  } catch (e) {
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
+    error.value = code === 404 ? "Thu chi chưa được bật trong không gian này." : "Không tải được ví và danh mục chi.";
+  } finally {
+    financeLoading.value = false;
+  }
+}
+function saveExistingPaymentFinance() {
+  if (!detail.value || !financeLinkPayment.value || !financeLinkWalletId.value || !financeLinkCategoryId.value) return;
+  run(async () => {
+    await api.post(root + "/" + detail.value!.contract.id + "/payments/" + financeLinkPayment.value!.id + "/finance", {
+      wallet_id: financeLinkWalletId.value,
+      category_id: financeLinkCategoryId.value,
+      request_id: financeLinkRequest.value,
+    }, { signal });
+    financeLinkPayment.value = undefined;
+    await refresh();
+  });
 }
 function saveBatch() {
   run(async () => {
     const count = batchItems.value.length;
+    const linkedExpense = batchExpense.value;
     await api.post(
       root + "/payments/batch",
       {
         request_id: batchRequest.value,
         paid_on: batchDate.value,
         note: batchNote.value,
+        ...(linkedExpense
+          ? {
+              record_expense: true,
+              finance_wallet_id: financeWalletId.value,
+              finance_category_id: financeCategoryId.value,
+              finance_request_id: financeRequest.value,
+            }
+          : {}),
         items: batchItems.value.map((x) => ({
           contract_id: x.contract.id,
           period_id: x.period.id,
@@ -178,8 +265,11 @@ function saveBatch() {
     );
     batchOpen.value = batchMode.value = false;
     batchItems.value = [];
+    batchExpense.value = false;
     await refresh();
-    notice.value = "Đã ghi đóng " + count + " kỳ. Ví thu chi không thay đổi.";
+    notice.value = linkedExpense
+      ? "Đã ghi " + count + " kỳ và tổng khoản trả vào Thu chi."
+      : "Đã ghi đóng " + count + " kỳ. Không tự thay đổi ví Thu chi.";
   });
 }
 const visibleNote = (s: string | null) =>
@@ -327,8 +417,35 @@ function tick(r: Contract, p: Period) {
   paidOn.value = today();
   note.value = "";
   request.value = crypto.randomUUID();
+  payRecordExpense.value = false;
+  payFinanceRequest.value = crypto.randomUUID();
   error.value = "";
   open.value = true;
+}
+async function togglePayExpense(value: boolean | null) {
+  payRecordExpense.value = !!value;
+  if (!payRecordExpense.value) return;
+  financeLoading.value = true;
+  error.value = "";
+  try {
+    const { data } = await api.get<{ wallets: { id: number; name: string }[]; categories: { id: number; name: string }[] }>(
+      "/finance/" + space.type + "/" + space.id + "/link-options", { signal },
+    );
+    financeWallets.value = data.wallets;
+    financeCategories.value = data.categories;
+    financeWalletId.value = data.wallets[0]?.id ?? null;
+    financeCategoryId.value = data.categories[0]?.id ?? null;
+    if (!data.wallets.length || !data.categories.length)
+      error.value = "Thêm ví và danh mục chi trong Thu chi trước khi liên kết.";
+  } catch (e) {
+    payRecordExpense.value = false;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
+    error.value = code === 404 ? "Thu chi chưa được bật trong không gian này." : code === 403
+      ? "Bạn không có quyền ghi vào Thu chi trong không gian này."
+      : "Không tải được ví và danh mục chi.";
+  } finally {
+    financeLoading.value = false;
+  }
 }
 async function show(r: Contract, page = 1) {
   await run(async () => {
@@ -338,6 +455,7 @@ async function show(r: Contract, page = 1) {
 }
 function save() {
   run(async () => {
+    const recordingExpense = mode.value === "pay" && payRecordExpense.value;
     if (mode.value === "contract") {
       await api.request({
         method: selected.value ? "put" : "post",
@@ -364,6 +482,12 @@ function save() {
           paid_on: paidOn.value,
           note: note.value,
           request_id: request.value,
+          ...(recordingExpense ? {
+            record_expense: true,
+            finance_wallet_id: financeWalletId.value,
+            finance_category_id: financeCategoryId.value,
+            finance_request_id: payFinanceRequest.value,
+          } : {}),
         },
         { signal },
       );
@@ -373,7 +497,10 @@ function save() {
     notice.value =
       mode.value === "undo"
         ? "Đã bỏ tích, vẫn giữ dấu trong lịch sử."
-        : "Đã lưu ghi chép trả góp. Ví thu chi không thay đổi.";
+        : recordingExpense
+          ? "Đã ghi kỳ trả góp và khoản chi vào Thu chi."
+          : "Đã lưu ghi chép trả góp. Không tạo giao dịch Thu chi.";
+    payRecordExpense.value = false;
   });
 }
 function remove(r: Contract) {
@@ -527,6 +654,7 @@ load();
           >
           <p>Chọn các kỳ đã đóng đủ rồi xác nhận ngày đóng một lần.</p>
         </div>
+        <div class="installment-batch-actions">
         <v-btn
           color="primary"
           :disabled="busy || !batchItems.length"
@@ -534,16 +662,20 @@ load();
           >Xác nhận các kỳ đã chọn</v-btn
         >
         <v-btn :disabled="busy" @click="batchItems = []">Bỏ chọn</v-btn>
+        </div>
       </div>
       <p v-if="!busy && !filtered.length">
         Chưa có khoản phù hợp. Thêm khoản mua góp bằng thông tin hợp đồng bạn
         muốn theo dõi.
       </p>
-      <RecordView preference="installments">
+      <RecordView preference="installments" class="installment-records">
         <div data-records class="installments-grid">
           <section
             class="installment-card"
-            :class="{ completed: r.state === 'completed', overdue: r.overdue }"
+            :class="[
+              `state-${r.state}`,
+              { completed: r.state === 'completed', overdue: r.overdue },
+            ]"
             v-for="r in filtered"
             :key="r.id"
           >
@@ -555,36 +687,31 @@ load();
                   }}</span>
                   <h3>{{ r.name }}</h3>
                 </div>
-                <span>{{ labels[r.state] }}</span>
+                <span class="installment-status" :class="`status-${r.state}`">
+                  {{ labels[r.state] }}
+                </span>
               </div>
             </div>
 
             <div class="record-body">
-              <p v-if="r.provider">{{ r.provider }}</p>
               <p v-if="r.closed">🔒 Hồ sơ đã đóng</p>
               <p class="installment-progress-label">
-                <span>{{ r.paid_count }} / {{ r.terms }} kỳ đã ghi đóng</span
+                <span>{{ r.paid_count }}/{{ r.terms }} kỳ</span
                 ><strong>{{ percentage(r) }}%</strong>
               </p>
               <v-progress-linear
                 :model-value="percentage(r)"
                 color="primary"
-                height="6"
+                height="4"
                 :aria-label="'Tiến độ ' + r.name"
               />
               <div class="installment-money">
-                <div>
-                  <span>Đã đóng</span><strong>{{ money(r.paid_total) }}</strong>
-                </div>
                 <div>
                   <span>Còn lại</span><strong>{{ money(r.remaining) }}</strong>
                 </div>
               </div>
               <p class="installment-contract-total">
-                Tổng hợp đồng {{ money(r.total)
-                }}<span v-if="r.principal !== r.total">
-                  · Gốc {{ money(r.principal) }}</span
-                >
+                Đã đóng {{ money(r.paid_total) }} / {{ money(r.total) }}
               </p>
               <div v-if="r.month_period" class="installment-month-period">
                 <v-checkbox-btn
@@ -625,18 +752,11 @@ load();
                   </p>
                 </div>
               </div>
-              <p v-else class="installment-no-period">
-                Không có kỳ trả góp trong tháng {{ monthLabel }}.
+              <p v-else-if="r.state !== 'completed'" class="installment-no-period">
+                Tháng {{ monthLabel }} không có kỳ đóng.
               </p>
-              <p v-if="r.next_due_on">
-                {{
-                  r.overdue
-                    ? "⏰ Kỳ chưa đóng đã quá hạn"
-                    : "📅 Kỳ chưa đóng gần nhất"
-                }}: {{ viDate(r.next_due_on) }} · {{ money(r.next_amount!) }}
-              </p>
-              <p v-if="visibleNote(r.note)" class="installment-user-note">
-                {{ visibleNote(r.note) }}
+              <p v-if="r.overdue && r.next_due_on" class="installment-overdue-note">
+                Quá hạn {{ viDate(r.next_due_on) }} · {{ money(r.next_amount!) }}
               </p>
             </div>
 
@@ -648,21 +768,21 @@ load();
                   :disabled="busy"
                   variant="text"
                   @click="edit(r)"
-                  >Sửa khoản góp</v-btn
+                  >Sửa</v-btn
                 ><v-btn
                   v-if="canWrite(r) && !r.history_count"
                   :disabled="busy"
                   color="error"
                   variant="text"
                   @click="remove(r)"
-                  >Xóa khoản góp</v-btn
+                  >Xóa</v-btn
                 >
               </div>
               <details
                 v-if="space.role === 'owner'"
                 class="installment-management"
               >
-                <summary>Quản lý hồ sơ</summary>
+                <summary>Thêm</summary>
                 <RecordLifecycle
                   v-if="space.role === 'owner'"
                   :root="root"
@@ -691,6 +811,12 @@ load();
           {{ detail.contract.paid_count }} / {{ detail.contract.terms }} kỳ ·
           Còn {{ money(detail.contract.remaining) }}
         </p>
+        <p>
+          Đã đóng {{ money(detail.contract.paid_total) }} / {{ money(detail.contract.total) }}
+          <span v-if="detail.contract.principal !== detail.contract.total"> · Gốc {{ money(detail.contract.principal) }}</span>
+        </p>
+        <p v-if="detail.contract.provider">{{ detail.contract.provider }}</p>
+        <p v-if="visibleNote(detail.contract.note)">{{ visibleNote(detail.contract.note) }}</p>
         <p>
           Tích kỳ nào đã đóng đủ. Bỏ tích sẽ giữ dấu điều chỉnh trong lịch sử.
         </p>
@@ -772,6 +898,8 @@ load();
             {{ h.paid_on ? viDate(h.paid_on) : "chưa xác định (lịch sử nhập)"
             }}{{ h.note ? " · " + h.note : "" }}
           </p>
+          <p v-if="h.finance_linked" class="installment-finance-status">Đã ghi vào Thu chi.</p>
+          <v-btn v-else-if="detail && canWrite(detail.contract) && h.paid_on && !h.voided_at" size="small" variant="tonal" :disabled="busy" @click="linkExistingPayment(h)">Bổ sung vào Thu chi</v-btn>
         </article>
         <div class="actions">
           <v-btn
@@ -826,18 +954,41 @@ load();
               label="Ghi chú đóng nhiều kỳ"
               maxlength="240"
               rows="2"
+            />            <v-checkbox
+              :model-value="batchExpense"
+              label="Ghi tổng khoản trả vào Thu chi"
+              color="primary"
+              hide-details
+              :loading="financeLoading"
+              :disabled="financeLoading"
+              @update:model-value="toggleBatchExpense"
             />
+            <div v-if="batchExpense" class="installment-finance-link">
+              <v-select v-model="financeWalletId" :items="financeWallets" item-title="name" item-value="id" label="Ví chi" density="compact" />
+              <v-select v-model="financeCategoryId" :items="financeCategories" item-title="name" item-value="id" label="Danh mục chi" density="compact" />
+              <p>Một giao dịch chi duy nhất cho tổng các kỳ đã chọn.</p>
+            </div>
             <v-alert v-if="error" type="error">{{ error }}</v-alert>
             <div class="actions">
               <v-btn
                 color="primary"
                 type="submit"
-                :disabled="!batchItems.length"
+                :disabled="!batchItems.length || (batchExpense && (!financeWalletId || !financeCategoryId))"
                 >Ghi đóng tất cả</v-btn
               ><v-btn @click="batchOpen = false">Hủy</v-btn>
             </div>
           </fieldset>
         </form>
+      </section>
+    </v-dialog>
+    <v-dialog :model-value="!!financeLinkPayment" max-width="560" class="installment-dialog" attach=".v-application" @update:model-value="value => { if (!value) financeLinkPayment = undefined }">
+      <section v-if="financeLinkPayment">
+        <h2>Bổ sung kỳ trả góp vào Thu chi</h2>
+        <p>{{ detail?.contract.name }} · {{ viDate(financeLinkPayment.paid_on!) }} · {{ money(financeLinkPayment.amount) }}</p>
+        <v-select v-model="financeLinkWalletId" :items="financeWallets" item-title="name" item-value="id" label="Ví chi" variant="outlined" />
+        <v-select v-model="financeLinkCategoryId" :items="financeCategories" item-title="name" item-value="id" label="Danh mục chi" variant="outlined" />
+        <v-alert v-if="error" type="error">{{ error }}</v-alert>
+        <div class="actions"><v-btn :disabled="busy" @click="financeLinkPayment = undefined">Hủy</v-btn><v-btn color="primary" :loading="busy" :disabled="busy || !financeLinkWalletId || !financeLinkCategoryId" @click="saveExistingPaymentFinance">Ghi vào Thu chi</v-btn></div>
       </section>
     </v-dialog>
     <v-dialog
@@ -985,9 +1136,22 @@ load();
                   maxlength="240"
                   rows="2"
                 />
+                <v-checkbox
+                  :model-value="payRecordExpense"
+                  label="Ghi khoản chi kỳ này vào Thu chi"
+                  :loading="financeLoading"
+                  :disabled="busy || financeLoading"
+                  color="primary"
+                  hide-details
+                  @update:model-value="togglePayExpense"
+                />
+                <div v-if="payRecordExpense" class="installment-finance-link">
+                  <v-select v-model="financeWalletId" :items="financeWallets" item-title="name" item-value="id" label="Ví chi" variant="outlined" />
+                  <v-select v-model="financeCategoryId" :items="financeCategories" item-title="name" item-value="id" label="Danh mục chi" variant="outlined" />
+                  <p>Ghi một khoản chi bằng số tiền và ngày đóng của kỳ này.</p>
+                </div>
                 <p>
-                  Ghi nhận đủ kỳ theo số tiền trên. Không tự tạo giao dịch ví
-                  hoặc xác minh ngân hàng.
+                  Chỉ tạo giao dịch khi bật tùy chọn trên. Ứng dụng không xác minh ngân hàng hay chuyển khoản.
                 </p></template
               >
               <p v-else>
@@ -1000,7 +1164,7 @@ load();
               <v-btn
                 type="submit"
                 :color="mode === 'undo' ? 'error' : 'primary'"
-                :disabled="mode === 'contract' && !planPreview"
+                :disabled="(mode === 'contract' && !planPreview) || (mode === 'pay' && (financeLoading || (payRecordExpense && (!financeWalletId || !financeCategoryId))))"
                 >{{
                   mode === "contract"
                     ? "Lưu khoản mua góp"
@@ -1060,7 +1224,7 @@ load();
 }
 .installments-grid {
   display: grid;
-  gap: 20px;
+  gap: 14px;
   grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
 }
 .installment-card {
@@ -1195,13 +1359,39 @@ load();
 }
 
 .installments-module .installment-card {
-  padding: 22px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   border-top: 3px solid var(--accent);
 }
 .installments-module .installment-card.completed {
-  border-top-color: var(--muted);
+  border-top-color: #14816d;
+}
+.installments-module .installment-card.state-ongoing {
+  border-top-color: #b7791f;
+}
+.installments-module .installment-card.state-scheduled {
+  border-top-color: #4b78a8;
+}
+.installments-module .installment-status {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.installments-module .installment-status.status-ongoing {
+  color: #80520d;
+  background: #fff0c2;
+}
+.installments-module .installment-status.status-scheduled {
+  color: #315f8b;
+  background: #e8f1fb;
+}
+.installments-module .installment-status.status-completed {
+  color: #0d6b59;
+  background: #dff2ec;
 }
 .installment-title {
   display: flex;
@@ -1211,19 +1401,19 @@ load();
   min-width: 0;
 }
 .installment-title h3 {
-  font-size: 18px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.35;
   margin: 0;
 }
 .installment-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
   background: var(--soft);
   border-radius: 8px;
-  font-size: 24px;
+  font-size: 21px;
 }
 .installment-card-top {
   align-items: flex-start;
@@ -1240,8 +1430,8 @@ load();
   color: var(--muted);
 }
 .installment-money {
-  padding: 16px 0;
-  margin: 4px 0;
+  padding: 10px 0;
+  margin: 2px 0;
 }
 .installment-money span {
   font-size: 13px;
@@ -1254,11 +1444,11 @@ load();
 .installments-module .installment-contract-total {
   font-size: 13px;
   color: var(--muted);
-  margin: 0 0 16px;
+  margin: 0 0 10px;
 }
 .installment-month-period {
   border: 1px solid transparent;
-  padding: 12px 8px;
+  padding: 9px 8px;
 }
 .installment-month-period p {
   font-size: 13px;
@@ -1279,12 +1469,12 @@ load();
 }
 .installment-card > .actions {
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 10px;
 }
 .installment-management {
   border-top: 1px solid var(--line);
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
   color: var(--muted);
   font-size: 13px;
 }
@@ -1311,6 +1501,14 @@ load();
   margin: 4px 0 0;
   font-size: 13px;
 }
+.installment-batch-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
 .installment-batch-review {
   max-height: 36dvh;
   overflow: auto;
@@ -1328,7 +1526,23 @@ load();
   margin: 4px 0;
   font-size: 13px;
 }
+.installment-finance-link {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}
+.installment-finance-link p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
 @media (max-width: 599px) {
+  .installment-finance-link { grid-template-columns: 1fr; }
   .installments-summary {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
@@ -1350,12 +1564,149 @@ load();
     font-size: 32px;
   }
   .installments-module .installment-card {
-    padding: 18px;
+    padding: 14px;
   }
   .installment-batch-review > div {
     align-items: flex-start;
     flex-direction: column;
     gap: 4px;
+  }
+}
+/* Keep installment summaries compact in both RecordView modes. */
+.installments-module .installment-records .installments-grid {
+  align-items: start;
+}
+.installments-module .installment-records .installments-grid > .installment-card {
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+.installments-module .installment-records .installments-grid > .installment-card.overdue {
+  border-color: var(--line);
+  border-left-width: 1px;
+}
+.installments-module .installment-records .installment-card .record-body {
+  gap: 6px;
+  line-height: 1.45;
+}
+.installments-module .installment-records .installment-card-top {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.installments-module .installment-records .installment-status.status-ongoing {
+  color: #80520d;
+  background: #fff0c2;
+}
+.installments-module .installment-records .installment-status.status-completed {
+  color: #0d6b59;
+  background: #dff2ec;
+}
+.installments-module .installment-records .installment-status.status-scheduled {
+  color: #315f8b;
+  background: #e8f1fb;
+}
+.installments-module .installment-records .installment-title {
+  gap: 8px;
+}
+.installments-module .installment-records .installment-icon {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+.installments-module .installment-records .installment-money {
+  display: block;
+  padding: 5px 0 0;
+  margin: 0;
+}
+.installments-module .installment-records .installment-money > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.installments-module .installment-records .installment-money strong {
+  font-size: 20px;
+  white-space: nowrap;
+}
+.installments-module .installment-records .installment-contract-total {
+  margin: 0 0 4px;
+  font-size: 12px;
+}
+.installments-module .installment-records .installment-month-period {
+  padding: 4px 6px;
+  gap: 6px;
+  border: 0;
+}
+.installments-module .installment-records .installment-month-period p {
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+.installments-module .installment-records .installment-no-period {
+  padding: 6px 0;
+  background: transparent;
+  font-size: 12px;
+}
+.installments-module .installment-records .installment-overdue-note {
+  color: rgb(var(--v-theme-error));
+  font-size: 12px;
+}
+.installments-module .installment-records .record-actions {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 6px 0 0;
+  gap: 4px;
+}
+.installments-module .installment-records .installment-management {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.installments-module .installment-records .installment-management summary {
+  padding: 10px 6px;
+}
+.installments-module .installment-records .installment-management[open] {
+  flex-basis: 100%;
+}
+.installments-module .installment-records.record-view-list .installment-card {
+  grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.4fr) auto;
+  align-items: center;
+  border-top: 0;
+  border-radius: 0;
+}
+.installments-module .installment-records.record-view-list .record-actions {
+  padding: 0 0 0 12px;
+  border-top: 0;
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 1100px) {
+  .installments-module .installment-records.record-view-list .installment-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+  .installments-module .installment-records.record-view-list .record-actions {
+    grid-column: 1 / -1;
+    padding: 4px 0 0;
+    border-left: 0;
+  }
+}
+@media (max-width: 599px) {
+  .installment-batch-bar > div:first-child {
+    flex-basis: 100%;
+  }
+  .installment-batch-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  .installments-module .installment-records.record-view-list .installment-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    gap: 8px;
+  }
+  .installments-module .installment-records.record-view-list .record-body {
+    grid-column: 1;
   }
 }
 </style>

@@ -66,7 +66,9 @@ erDiagram
  users ||--o{ transactions : creates
 ```
 
-Một finance_book là sổ cá nhân hoặc sổ hộ. Hai FK owner_user_id, household_id có UNIQUE riêng và CHECK loại trừ trên MySQL. Sổ chưa tạo tương đương tắt. Các bảng nghiệp vụ có book_id bắt buộc. FK ghép theo book_id và ID ví, danh mục, lịch lặp chặn liên kết chéo sổ. Người tạo là created_by, ngày nghiệp vụ occurred_on theo Việt Nam, timestamps UTC.
+Mỗi cá nhân hoặc hộ có tối đa một `finance_book`; hai FK `owner_user_id`, `household_id` có UNIQUE riêng và CHECK loại trừ trên MySQL. `000037` khôi phục ràng buộc một sổ sau lần triển khai nhầm hỗ trợ nhiều sổ. Các cột metadata sổ được `000036` thêm vẫn giữ trong schema để tránh xóa dữ liệu; ứng dụng không dùng chúng. `000036` cũng thêm `version` và `deleted_at` cho `expense_categories`; danh mục ẩn khỏi lựa chọn mới, có thể khôi phục và vẫn giữ tên giao dịch cũ. `000038` thêm version/lưu trữ mềm cho ví. Lưu trữ ví giữ giao dịch lịch sử; khôi phục đưa ví về danh sách dùng mới.
+
+Sổ chưa tạo tương đương tắt. Các bảng nghiệp vụ có `book_id` bắt buộc. FK ghép theo `book_id` và ID ví, danh mục, lịch lặp chặn liên kết chéo sổ. Người tạo là `created_by`, ngày nghiệp vụ `occurred_on` theo Việt Nam, timestamps UTC.
 
 - Số dư bằng opening cộng income và received, trừ expense và transfer. Tiền lưu BIGINT, tối đa 12 chữ số mỗi khoản. Tổng trả chuỗi nguyên và tính chênh lệch bằng BigInt. Số dư có thể âm. Không có cột số dư cập nhật thủ công.
 - transfer và received cùng số tiền, ngày, UUID transfer_group_id. Khóa duy nhất theo nhóm và loại. Chỉ hiển thị và xuất bên chuyển kèm ví nhận. Ghi, sửa, xóa hai dòng trong một transaction sau khi khóa quyền và sổ. Mỗi request_id tạo khoản là duy nhất trong sổ, version tăng khi sửa.
@@ -281,3 +283,6 @@ erDiagram
 ```
 
 Không đổi FK/membership/tenant. username unique được điền chỉ vào cột mới từ email legacy, không đổi trường cũ. Email unique cho phép nhiều NULL. Contacts chỉ self/target can_manage của admin; không đưa vào DTO gia phả hoặc chia sẻ ngầm theo hộ. CCCD encrypted/hidden legacy giữ nguyên nhưng API không đọc/trả/nhận ghi/xóa. Revision admin gồm mọi trường mới; ghi username/email cần mật khẩu, rotate remember_token/hủy session cũ. Mã mời vẫn theo email; xem docs/USER_IDENTITY.md. Migration down chặn khi users còn dữ liệu.
+
+### Liên kết bản ghi tiện ích với Thu chi
+`tool_logs`, `purchase_batches` và `installment_payments` có hai cột nullable `finance_book_id` / `finance_transaction_id` với FK ghép tới `transactions(book_id,id)`. Các bản ghi nguồn cũ giữ trạng thái chưa liên kết; không backfill bằng cách dò đoán. Xem migration `2026_12_18_000039_link_utility_records_to_finance.php`.

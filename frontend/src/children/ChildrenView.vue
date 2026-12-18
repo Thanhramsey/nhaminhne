@@ -2,13 +2,14 @@
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from '../shared/UtilityToolbar.vue'
 import RecordView from '../shared/RecordView.vue'
-import { ref, computed, onUnmounted, watch } from 'vue'
-import { VDialog, VTextarea, VFileInput, VCard, VCardActions, VSpacer } from 'vuetify/components'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { VDialog, VTextarea, VFileInput, VCard, VCardActions } from 'vuetify/components'
 import axios from 'axios'
+import BiggerPicture from '@twistedandy/bigger-picture'
+import '@twistedandy/bigger-picture/css'
 import { api, useAccount } from '../account/store'
 import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
-import { mdiMinus, mdiPlus, mdiDownload, mdiClose } from '@mdi/js'
 type Child = {
   id: number
   name: string
@@ -56,19 +57,52 @@ const yearChoices = computed(() => [...new Set(periods.value.map((p) => p.year))
 const selectedPhotos = ref<File[]>([])
 const removedPhotos = ref<number[]>([])
 const previewUrls = ref<string[]>([])
-const viewingPhoto = ref<Photo | null>(null)
-const photoZoom = ref(1), photoPan = ref({ x: 0, y: 0 })
-let photoPointer: { id: number; x: number; y: number; panX: number; panY: number } | null = null
-function openPhoto(photo: Photo) { viewingPhoto.value = photo; photoZoom.value = 1; photoPan.value = { x: 0, y: 0 } }
-function closePhoto() { viewingPhoto.value = null; photoPointer = null }
-function startPhotoDrag(event: PointerEvent) {
-  if (photoZoom.value <= 1) return
-  photoPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, panX: photoPan.value.x, panY: photoPan.value.y }
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-}
-function movePhotoDrag(event: PointerEvent) {
-  if (!photoPointer || photoPointer.id !== event.pointerId) return
-  photoPan.value = { x: photoPointer.panX + event.clientX - photoPointer.x, y: photoPointer.panY + event.clientY - photoPointer.y }
+let photoGallery: ReturnType<typeof BiggerPicture> | null = null
+onMounted(() => { photoGallery = BiggerPicture({ dialog: true }) })
+function openPhoto(entry: Entry, element: HTMLAnchorElement) {
+  if (!photoGallery) return
+  const anchors = Array.from(element.closest('.child-record')?.querySelectorAll<HTMLAnchorElement>('[data-child-media]') ?? [])
+  const items = entry.photos.map((photo, index) => {
+    const downloadUrl = photo.url + (photo.url.includes('?') ? '&' : '?') + 'download=1'
+    const item: {
+      link: string
+      type: 'image' | 'video'
+      width: number
+      height: number
+      element?: HTMLAnchorElement
+      thumb?: HTMLImageElement
+      download: string
+      alt: string
+    } = {
+      link: photo.url,
+      type: isVideo(photo.mime) ? 'video' : 'image',
+      width: 1600,
+      height: 1200,
+      element: anchors[index],
+      download: downloadUrl,
+      alt: 'Ảnh hoặc video nhật ký của bé',
+    }
+    const image = anchors[index]?.querySelector('img')
+    if (image) {
+      item.thumb = image
+      item.width = image.naturalWidth || item.width
+      item.height = image.naturalHeight || item.height
+    }
+    return item
+  })
+  photoGallery.open({
+    items,
+    current: element,
+    imageSize: 'fit',
+    maxZoom: 4,
+    thumbs: items.length > 1,
+    download: true,
+    onOpen: (container, item) => {
+      if (item.type === 'image' && ((item.width ?? 0) > container.clientWidth || (item.height ?? 0) > container.clientHeight))
+        item.zoom = true
+    },
+    labels: { close: 'Đóng', download: 'Tải xuống', prev: 'Trước', next: 'Tiếp', thumb: 'Mở tệp', gallery: 'Nhật ký của bé' },
+  })
 }
 const uploadProgress = ref('')
 const contentSaved = ref(false)
@@ -159,6 +193,7 @@ const controller = new AbortController(),
   signal = controller.signal
 onUnmounted(() => {
   controller.abort()
+  photoGallery?.close()
   previewUrls.value.forEach((url) => URL.revokeObjectURL(url))
 })
 async function list() {
@@ -233,7 +268,7 @@ function load() {
 function pick(id: number, n = 1) {
   if (id !== child.value?.id) {
     filterYear.value = filterMonth.value = null
-    viewingPhoto.value = null
+    photoGallery?.close()
   }
   run(() => detail(id, n))
 }
@@ -519,15 +554,19 @@ load()
           </p>
           <p v-if="r.note">{{ r.note }}</p>
           <div v-if="r.photos?.length" class="child-photo-grid">
-            <div v-for="photo in r.photos" :key="photo.id">
-              <template v-if="isVideo(photo.mime)">
-                <video :src="photo.url" controls playsinline preload="none" />
-                <a :href="photo.url" target="_blank" rel="noopener">Mở video</a>
-              </template>
-              <button v-else type="button" :aria-label="'Xem ảnh nhật ký ' + r.title" @click="openPhoto(photo)">
-                <img :src="photo.url" :alt="r.title" loading="lazy" />
-              </button>
-            </div>
+            <a
+              v-for="photo in r.photos"
+              :key="photo.id"
+              class="child-media-thumb"
+              :data-child-media="photo.id"
+              :href="photo.url"
+              :aria-label="(isVideo(photo.mime) ? 'Xem video nhật ký ' : 'Xem ảnh nhật ký ') + r.title"
+              @click.prevent="openPhoto(r, $event.currentTarget as HTMLAnchorElement)"
+            >
+              <video v-if="isVideo(photo.mime)" :src="photo.url" muted playsinline preload="none" />
+              <img v-else :src="photo.url" :alt="r.title" loading="lazy" />
+              <span v-if="isVideo(photo.mime)" class="child-video-play" aria-hidden="true">▶</span>
+            </a>
           </div>
           <div v-if="child.can_edit_records && active.type !== 'family_group'" class="actions">
             <v-btn
@@ -562,21 +601,6 @@ load()
         </div>
       </section>
     </div>
-    <v-dialog :model-value="!!viewingPhoto" max-width="1100" content-class="child-photo-viewer" @update:model-value="(value) => { if (!value) closePhoto() }" aria-label="Xem ảnh nhật ký">
-      <v-card v-if="viewingPhoto" class="photo-viewer-card">
-        <div class="photo-viewer-tools">
-          <v-btn :icon="mdiMinus" aria-label="Thu nhỏ ảnh" :disabled="photoZoom <= 1" @click="photoZoom = Math.max(1, photoZoom - 0.25)" />
-          <span>{{ Math.round(photoZoom * 100) }}%</span>
-          <v-btn :icon="mdiPlus" aria-label="Phóng to ảnh" :disabled="photoZoom >= 4" @click="photoZoom = Math.min(4, photoZoom + 0.25)" />
-          <v-spacer />
-          <v-btn :href="viewingPhoto.url + (viewingPhoto.url.includes('?') ? '&' : '?') + 'download=1'" download="anh-nhat-ky-be.jpg" :prepend-icon="mdiDownload">Tải ảnh</v-btn>
-          <v-btn :icon="mdiClose" aria-label="Đóng ảnh" @click="closePhoto" />
-        </div>
-        <div class="photo-viewer-stage" @wheel.prevent="photoZoom = Math.min(4, Math.max(1, photoZoom + ( $event.deltaY < 0 ? 0.25 : -0.25)))" @pointerdown="startPhotoDrag" @pointermove="movePhotoDrag" @pointerup="photoPointer = null" @pointercancel="photoPointer = null">
-          <img :src="viewingPhoto.url" alt="Ảnh nhật ký của bé" class="child-photo-full" :style="{ transform: `translate(${photoPan.x}px, ${photoPan.y}px) scale(${photoZoom})`, cursor: photoZoom > 1 ? 'grab' : 'zoom-in' }" @dblclick="photoZoom = photoZoom > 1 ? 1 : 2" @click="photoZoom === 1 && (photoZoom = 2)" />
-        </div>
-      </v-card>
-    </v-dialog>
     <v-dialog
       v-model="open"
       class="child-dialog"
@@ -771,13 +795,10 @@ load()
 .child-timeline .child-record::before { content: ''; position: absolute; left: -29px; top: 25px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
 .child-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; margin: 14px 0; }
 .child-photo-grid img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; display: block; }
-.child-photo-grid video { width: 100%; height: 180px; object-fit: contain; background: #101c24; border-radius: 8px; display: block; }
-.child-photo-grid button { min-width: 0; border-radius: 8px; overflow: hidden; }
-.photo-viewer-card { overflow: hidden; background: #101c24; color: #fff; }
-.photo-viewer-tools { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px 8px; background: #fff; color: #183648; }
-.photo-viewer-stage { display: grid; place-items: center; width: 100%; height: min(78dvh, 820px); overflow: hidden; touch-action: none; background: #101c24; }
-.child-photo-full { display: block; max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; transition: transform 100ms ease-out; }
-@media (max-width: 600px) { .photo-viewer-tools { min-height: 48px; gap: 0; padding: 2px 4px; } .photo-viewer-tools .v-btn { min-width: 40px; } }
+.child-media-thumb { position: relative; display: block; min-width: 0; border-radius: 8px; overflow: hidden; background: #101c24; }
+.child-media-thumb img, .child-media-thumb video { width: 100%; height: 150px; object-fit: cover; display: block; }
+.child-media-thumb:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.child-video-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 28px; text-shadow: 0 2px 8px #000; background: #0002; pointer-events: none; }
 
 .children-toolbar {
   display: flex;

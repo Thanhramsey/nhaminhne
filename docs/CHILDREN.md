@@ -42,3 +42,6 @@ Màn Bé nhà mình có trong Cá nhân, Hộ và Đại gia đình. Đại gia 
 Giữ DB/env/APP_KEY. Áp dụng migration bằng quy trình đã chốt trước khi chạy phiên bản mới; không seed/reset/restore. Migration mới additive, không đổi dữ liệu hồ sơ cũ. Tests SQLite memory/sandbox chỉ dùng dữ liệu giả; khi kiểm tra thay đổi này cần bao gồm household/family viewer, chéo tenant, revoke, linked user read-only, avatar private và tài khoản trùng. Người dùng hiện yêu cầu không chạy test/lint; không ghi nhận đã đạt kiểm thử thực tế.
 
 JPEG ảnh nhật ký chuẩn hóa EXIF orientation trước resize/re-encode để ảnh chụp dọc không bị xoay. Trình xem dùng Vuetify Dialog: nền tối, zoom qua nút/bánh xe/chạm, kéo khi zoom và tải ảnh qua endpoint private hiện hữu (no-store + quyền hiện hành). Ảnh cũ bị sai hướng cần tải lại sau cập nhật.
+
+## Trình xem ảnh và video
+Thumbnail trong nhật ký mở Bigger Picture nội bộ, hỗ trợ chuyển ảnh/video của cùng bản ghi. Ảnh lớn hơn viewport tự mở ở độ phân giải gốc để kéo ngay; chạm ảnh để thu về vừa khung, chạm/zoom chuột để phóng và tải tệp. Video phát bằng native controls trong lightbox. URL vẫn dùng endpoint media riêng có xác thực hiện hành; không nạp thư viện hoặc media từ CDN. Ảnh lưu cũ có thể vẫn sai chiều nếu được tải lên trước khi chuẩn hóa EXIF được áp dụng; cần tải lại tệp đó.

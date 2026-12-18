@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Finance\Book;
+use App\Finance\Entries;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,10 @@ final class InstallmentBatchController
             'request_id' => 'required|uuid',
             'paid_on' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.now('Asia/Ho_Chi_Minh')->toDateString(),
             'note' => 'nullable|string|max:240',
+            'record_expense' => 'sometimes|boolean',
+            'finance_wallet_id' => 'required_if:record_expense,1|integer|min:1',
+            'finance_category_id' => 'required_if:record_expense,1|integer|min:1',
+            'finance_request_id' => 'required_if:record_expense,1|uuid',
             'items' => 'required|array|list|min:1|max:120',
             'items.*' => 'array:contract_id,period_id,version',
             'items.*.contract_id' => 'required|integer|min:1',
@@ -46,14 +51,31 @@ final class InstallmentBatchController
                 foreach ($contracts as $contract) {
                     abort_if($book->rows('installment_payments')->where('contract_id', $contract->id)->count() + $counts->get($contract->id, 0) > 1000, 422);
                 }
+                $paymentIds = [];
                 foreach ($items as $index => $item) {
                     $key = $index === 0 ? $request : (string) Uuid::uuid5($request, (string) $item['period_id']);
                     abort_if($book->rows('installment_payments')->where('request_id', $key)->exists(), 409);
-                    $book->insert('installment_payments', [
+                    $paymentIds[] = $book->insert('installment_payments', [
                         'contract_id' => $item['contract_id'], 'period_id' => $item['period_id'],
                         'created_by' => auth()->id(), 'amount' => $periods->get($item['period_id'])->amount,
                         'paid_on' => $data['paid_on'], 'note' => $data['note'] ?? null, 'request_id' => $key,
                     ]);
+                }
+                if (! empty($data['record_expense'])) {
+                    $expenseTotal = $items->sum(fn ($item) => (int) $periods->get($item['period_id'])->amount);
+                    abort_if($expenseTotal < 1 || $expenseTotal > 999999999999, 422, 'Tổng khoản chi phải nằm trong giới hạn Thu chi.');
+                    $financeRequest = Request::create('/', 'POST', [
+                        'wallet_id' => $data['finance_wallet_id'],
+                        'category_id' => $data['finance_category_id'],
+                        'amount' => $expenseTotal,
+                        'occurred_on' => $data['paid_on'],
+                        'kind' => 'expense',
+                        'note' => 'Trả góp · ghi nhận nhiều kỳ',
+                        'request_id' => $data['finance_request_id'],
+                    ]);
+                    Entries::save($book, $financeRequest, null);
+                    $transactionId = $book->rows('transactions')->where('request_id', strtolower($data['finance_request_id']))->value('id') ?? abort(500);
+                    $book->rows('installment_payments')->whereIn('id', $paymentIds)->update(['finance_book_id' => $book->id, 'finance_transaction_id' => $transactionId]);
                 }
                 foreach ($contracts as $contract) {
                     $book->rows('installment_contracts')->where('id', $contract->id)->update(['version' => $contract->version + 1, 'updated_at' => now()]);

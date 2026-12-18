@@ -160,3 +160,5 @@ Màn Thông báo trên mobile: nội dung14px, heading16–17px, padding16px và
 Sửa sự kiện: khi đổi ngày/chu kỳ/số ngày nhắc, xác nhận bằng Vuetify dialog trong form, giải thích ảnh hưởng đến trạng thái nhắc của toàn chuỗi. Xóa sự kiện cũng cần dialog xác nhận tiếng Việt; không dùng browser confirm. Nhắc trước 0 ngày có nghĩa nhắc từ08:00 ngày diễn ra.
 
 Thẻ lịch nhỏ Trang chủ mặc định thử kiểu tờ lịch: header đỏ dịu, số dương lớn kiểu serif, thứ và ngày âm. Mũi tên đổi từng ngày; nút chuyển hai chiều giữa tờ lịch và lưới tháng cũ. Không đổi dữ liệu ngày.
+
+Chuẩn chiều cao trường Vuetify: density default/comfortable56px, compact44px cho v-field và input; không đặt chiều cao khác cục bộ nếu không có yêu cầu density đặc biệt. DateField không tự thêm margin dưới, khoảng cách do grid/form cha.

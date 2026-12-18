@@ -9,6 +9,7 @@ Route::prefix('installments/{scope}/{space}')->name('installments.')->where(['sc
     Route::get('/', InstallmentController::class)->name('index');
     Route::post('/', InstallmentController::class)->name('create');
     Route::post('payments/batch', InstallmentBatchController::class)->name('batch');
+    Route::post('{id}/payments/{payment}/finance', InstallmentController::class)->name('finance-link');
     Route::get('{id}', InstallmentController::class)->name('show');
     Route::put('{id}', InstallmentController::class)->name('change');
     Route::delete('{id}', InstallmentController::class)->name('remove');

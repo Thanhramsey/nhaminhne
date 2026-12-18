@@ -12,7 +12,7 @@ import {
 import DateField from '../calendar/DateField.vue'
 import { viDate, today } from '../calendar/dates'
 import { useAccount } from '../account/store'
-import { useLedger, money, net, kinds, type Entry, type Rule } from './ledger'
+import { useLedger, money, net, kinds, type Entry, type Rule, type Category, type WalletMeta } from './ledger'
 import BookEditor from './BookEditor.vue'
 const ExpenseChart = defineAsyncComponent(() => import('./ExpenseChart.vue'))
 defineProps<{ space: string }>()
@@ -44,15 +44,46 @@ const ratio = computed(() =>
 )
 const start = ref(from.value),
   end = ref(to.value)
+const walletManager = ref(false)
+const categoryManager = ref(false), categoryEditing = ref<Category>()
+const walletEditing = ref<WalletMeta>()
+const confirmation = ref<{ title: string; message: string; run: () => void }>()
 const mode = ref<'entry' | 'budget' | 'wallet' | 'category'>('entry'),
   open = ref(false),
   editing = ref<Entry>()
-function editor(kind: typeof mode.value, item?: Entry) {
+function editor(kind: typeof mode.value, item?: Entry, category?: Category, wallet?: WalletMeta) {
   if (busy.value) return
   error.value = notice.value = ''
   mode.value = kind
   editing.value = item
+  categoryEditing.value = kind === 'category' ? category : undefined
+  walletEditing.value = kind === 'wallet' ? wallet : undefined
   open.value = true
+}
+function editCategory(category: Category) { editor('category', undefined, category) }
+function editWallet(wallet: WalletMeta) { editor('wallet', undefined, undefined, wallet) }
+function archiveWallet(wallet: WalletMeta) {
+  confirmation.value = {
+    title: 'Xóa ví này?',
+    message: `Ví “${wallet.name}” sẽ được lưu trữ để giữ lịch sử, không còn dùng cho giao dịch mới và có thể khôi phục sau. Lịch định kỳ dùng ví này sẽ dừng.`,
+    run: () => change('delete', '/wallets/' + wallet.id, { version: wallet.version }),
+  }
+}
+function restoreWallet(wallet: WalletMeta) { change('post', '/wallets/' + wallet.id + '/restore', { version: wallet.version }) }
+function deleteCategory(category: Category) {
+  confirmation.value = {
+    title: 'Ẩn danh mục thu chi?',
+    message: 'Danh mục sẽ không xuất hiện khi ghi giao dịch mới. Các giao dịch cũ vẫn giữ nguyên lịch sử.',
+    run: () => change('delete', '/categories/' + category.id, { version: category.version }),
+  }
+}
+function restoreCategory(category: Category) {
+  change('post', '/categories/' + category.id + '/restore', { version: category.version })
+}
+function runConfirmation() {
+  const action = confirmation.value?.run
+  confirmation.value = undefined
+  action?.()
 }
 function save(
   method: 'post' | 'put',
@@ -154,8 +185,27 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
           <v-btn v-if="owner" variant="tonal" @click="editor('category')"
             >Thêm danh mục</v-btn
           >
+          <v-btn v-if="owner" variant="text" @click="categoryManager = !categoryManager">{{ categoryManager ? 'Ẩn danh mục' : 'Sửa danh mục' }}</v-btn>
+          <v-btn v-if="owner" variant="text" @click="walletManager = !walletManager">{{ walletManager ? 'Ẩn ví' : 'Quản lý ví' }}</v-btn>
         </div>
       </div>
+      <section v-if="walletManager && owner" class="category-manager">
+        <h2>Quản lý ví</h2>
+        <div v-for="wallet in [...book.wallets, ...book.archived_wallets]" :key="wallet.id" class="category-row">
+          <span>{{ wallet.name }} · {{ wallet.kind === 'account' ? 'Tài khoản' : 'Tiền mặt' }}{{ wallet.deleted_at ? ' · Đã xóa · Số dư cũ ' + money(wallet.balance) : '' }}</span>
+          <div class="actions" v-if="wallet.deleted_at"><v-btn size="small" variant="tonal" :disabled="busy" @click="restoreWallet(wallet)">Khôi phục</v-btn></div>
+          <div class="actions" v-else><v-btn size="small" variant="tonal" :disabled="busy" @click="editWallet(wallet)">Sửa</v-btn><v-btn size="small" variant="text" color="error" :disabled="busy" @click="archiveWallet(wallet)">Xóa</v-btn></div>
+        </div>
+        <p>Số dư ban đầu được giữ nguyên; số dư sau đó thay đổi qua giao dịch.</p>
+      </section>
+      <section v-if="categoryManager && owner" class="category-manager">
+        <h2>Danh mục thu chi</h2>
+        <div v-for="category in [...book.categories, ...book.archived_categories]" :key="category.id" class="category-row">
+          <span>{{ category.kind === 'income' ? 'Thu' : 'Chi' }} · {{ category.name }}{{ category.deleted_at ? ' · Đã ẩn' : '' }}</span>
+          <div class="actions" v-if="category.deleted_at"><v-btn size="small" variant="tonal" :disabled="busy" @click="restoreCategory(category)">Khôi phục</v-btn></div>
+          <div class="actions" v-else><v-btn size="small" variant="tonal" :disabled="busy" @click="editCategory(category)">Sửa</v-btn><v-btn size="small" variant="text" color="error" :disabled="busy" @click="deleteCategory(category)">Ẩn</v-btn></div>
+        </div>
+      </section>
       <v-btn v-if="owner" class="mb-4" variant="text" :disabled="busy" @click="change('post','/category-presets',{})">Bổ sung danh mục gợi ý</v-btn>
       <section v-if="!book.wallets.length" class="book-intro">
         <h2>Chưa có ví</h2>
@@ -385,6 +435,8 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
           v-if="open"
           :mode="mode"
           :entry="editing"
+          :category="categoryEditing"
+          :wallet="walletEditing"
           :busy="busy"
           :error="error"
           :report="book"
@@ -394,6 +446,16 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
         />
       </v-dialog>
     </template>
+    <v-dialog :model-value="!!confirmation" max-width="460" aria-label="Xác nhận thay đổi" @update:model-value="(open) => { if (!open) confirmation = undefined }">
+      <section v-if="confirmation" class="book-manager">
+        <h2>{{ confirmation.title }}</h2>
+        <p>{{ confirmation.message }}</p>
+        <div class="actions">
+          <v-btn variant="text" @click="confirmation = undefined">Hủy</v-btn>
+          <v-btn color="error" @click="runConfirmation">Xác nhận</v-btn>
+        </div>
+      </section>
+    </v-dialog>
   </div>
 </template>
 <style>
@@ -402,6 +464,24 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
   width: min(640px, 100% - 24px);
   max-width: none;
   max-height: calc(100dvh - 24px);
+}
+.category-manager,
+.book-manager {
+  padding: 22px;
+  max-height: min(80dvh, 720px);
+  overflow: auto;
+  border-radius: 14px;
+  background: rgb(var(--v-theme-surface));
+}
+.category-manager h2,
+.book-manager h2 { margin: 0 0 14px; }
+.category-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 .book-intro {
   max-width: 680px;
@@ -427,6 +507,17 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
   padding: 9px 0;
   font-size: 14px;
 }
+.ledger article.book-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 12px;
+  padding: 9px 0;
+}
+.ledger .book-entry .book-row { grid-column: 1 / -1; padding: 0 0 2px; }
+.ledger .book-entry > p { margin: 0; font-size: 12px; line-height: 1.45; }
+.ledger .book-entry .actions { grid-column: 2; grid-row: 2 / span 2; gap: 2px; margin: 0; flex-wrap: nowrap; }
+.ledger .book-entry .actions .v-btn { min-height: 32px; padding-inline: 7px; }
 .book-bar {
   margin-bottom: 14px;
 }
@@ -494,6 +585,10 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
   }
 }
 @media (max-width: 460px) {
+  .ledger article.book-entry { gap: 3px 6px; }
+  .ledger .book-entry .actions { gap: 0; }
+  .ledger .book-entry .actions .v-btn { padding-inline: 4px; }
+  .category-row { align-items: flex-start; }
   .period .v-field__append-inner {
     display: none;
   }

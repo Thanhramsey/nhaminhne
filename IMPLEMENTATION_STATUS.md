@@ -1,5 +1,18 @@
 # Tiến độ Nhà Mình Nè!
 
+## Avatar menu: căn ảnh trong khung tròn · 17/12/2026
+- Avatar UserMenu dùng class chung nhưng ảnh chỉ có style scoped ở ProfileForm, nên kích thước intrinsic/overflow lệch trong trigger. Cắt ảnh theo khung tròn, width/height100%, object-fit cover; áp dụng cả trigger và dropdown, giữ avatar chữ cái.
+- Không chạy build/test theo lựa chọn tự review. File shell.css, trạng thái/bàn giao.
+
+## Quỹ tiết kiệm: gom hàng nút trong thẻ · 17/12/2026
+- Các action trong savings card gom thành cụm có divider, hàng đầu góp/rút + lịch sử, hàng quản lý sát nhau; giảm padding/chiều cao nút, bỏ margin mặc định dồn khoảng trắng.
+- Chỉ CSS, không chạy build/test theo yêu cầu người dùng tự review. File SavingsView.vue và trạng thái/bàn giao.
+
+## Đồng nhất chiều cao VSelect và DateField · 17/12/2026
+- Rà CSS phát hiện override VSelect nhật ký xe52px trong khi các trường form mặc định comfortable56px; utility filters compact44px. Đưa chuẩn vào theme: density default/comfortable56px, compact44px cho field và input. Bỏ override52px riêng xe; giữ ngoại lệ compact ở toolbar, avatar/profile compact40px có selector riêng.
+- DateField bỏ mb-3 cục bộ gây khoảng dư khác các field cùng grid; gap layout thuộc container.
+- Không chạy lint/build/test theo yêu cầu người dùng tự review; chưa rà visual mọi dialog trên thiết bị. File frontend/src/theme.css, DateField.vue, ToolsView.vue, trạng thái/bàn giao.
+
 ## Xe cộ: cải thiện hồ sơ, tổng chi dịch vụ, lọc loại nhật ký · 17/12/2026
 - Dialog nhật ký: loại nhật ký ép chiều cao52px, density compact để đồng chiều cao ngày/chi phí/km.
 - Hồ sơ xe có khối tóm tắt loại/biển số/odo, thẻ tổng Sửa chữa+Bảo dưỡng (không tính đổ xăng), bộ lọc Tất cả/Đổ xăng/Sửa chữa/Bảo dưỡng; empty state; lịch sử dạng card tinh gọn, responsive mobile.
@@ -680,3 +693,83 @@ Hạn chế: avatar nguồn phải tự thu nhỏ nếu >2MB/2048px, chưa crop 
 ## Bé nhà mình: thêm điểm nhấn trực quan · 17/12/2026
 - Sau phản hồi giao diện còn đơn điệu, thẻ hồ sơ có icon nền màu, ngày sinh và trạng thái chia sẻ phân cấp rõ, mũi tên chọn và hover/selected state. Giới hạn mỗi card tối đa360px để danh sách rộng tự chia cột; với chi tiết, cột danh sách tối thiểu320px và chi tiết nhận phần còn lại. Thanh tác vụ bỏ khối nền/padding thừa; mobile vẫn một cột.
 - Không chạy test/lint. Build local thành công (Vite9,33s, PWA62 mục/1790,10KiB); còn cảnh báo chunk chính >500KB. Không thêm văn bản nội dung hoặc thay nghiệp vụ/dữ liệu. Người dùng review desktop/mobile.
+
+## Tài chính: nhiều sổ và quản lý danh mục · 17/12/2026
+- Migration `000036` mở rộng `finance_books` thành nhiều sổ theo đúng cá nhân/hộ; thêm tên, version, lưu trữ mềm cho sổ và version/lưu trữ mềm cho danh mục. Sổ phụ tạo mới được bật ngay. Thêm API danh sách/tạo/đổi tên/lưu trữ/khôi phục sổ; danh sách vẫn kiểm tra membership hiện hành và chỉ trả metadata, không có giao dịch. API tài chính nhận `book_id` tùy chọn và server scope ID qua Book.
+- Sổ chính (ID nhỏ nhất) không thể lưu trữ vì quỹ tiết kiệm, nợ và trả góp hiện resolve từ sổ này; sổ phụ lưu trữ mềm, giữ dữ liệu và khôi phục được. Danh mục cho phép đổi tên; xóa là ẩn mềm khỏi lựa chọn mới, giữ tham chiếu và tên lịch sử giao dịch. Loại danh mục hiện có bị khóa để không đổi ý nghĩa giao dịch đã ghi.
+- UI có VSelect chọn sổ, dialog tạo/đổi tên/lưu trữ/khôi phục; màn danh mục có đổi tên, xác nhận ẩn và khôi phục danh mục đã ẩn. Lựa chọn sổ đi qua báo cáo, ghi giao dịch, export và recurring sync. Cập nhật `DATABASE_DESIGN.md`, `docs/API.md`.
+- Không chạy test/lint/build theo yêu cầu hiện có. Đã áp dụng riêng migration `000036` lên DB local hiện hành; chỉ đổi schema, không seed/reset DB. Lần đầu MySQL từ chối drop unique index còn được FK dùng; migration đã được sửa để gỡ/tạo lại hai FK, lần chạy sau thành công. Chưa xác nhận runtime hay tương tác web/PWA. File chính: migration `2026_12_17_000036`, FinanceBookController, Book/FinanceController, finance routes, BookView/BookEditor/ledger.
+
+## Đính chính tài chính: yêu cầu là quản lý ví · 17/12/2026
+- Người dùng làm rõ “sổ thu chi” là ví bên trong sổ tài chính hiện tại, không phải nhiều sổ. Đã gỡ selector/tạo/sửa/lưu trữ nhiều sổ khỏi app/API. Giữ một finance_book mỗi cá nhân/hộ; migration `000037` đã khôi phục unique constraint an toàn, không xóa dòng nào. Cột metadata thừa từ `000036` được giữ nguyên nhưng app không sử dụng.
+- Bổ sung sửa tên/loại ví và lưu trữ/khôi phục ví; lưu trữ giữ số dư lịch sử, giao dịch vẫn còn, dừng lịch định kỳ dùng ví đó. Số dư ban đầu không sửa. Report chỉ đưa danh sách ví đã lưu trữ cho chủ sổ.
+- Giữ sửa/ẩn/khôi phục danh mục. Migration `000038` thêm version và deleted_at cho ví; hai migration `000037`, `000038` đã áp dụng local sau khi `000037` được sửa truy vấn guard tương thích MySQL ONLY_FULL_GROUP_BY. Không seed/reset DB.
+- Không chạy test/lint/build theo yêu cầu người dùng; chưa xác nhận giao diện/runtime. Người dùng tự review màn Finance. Xem `backend/app/Http/Controllers/FinanceController.php`, `frontend/src/finance/{BookView,BookEditor,ledger}`, migrations `000037`–`000038` và `docs/API.md`.
+
+## Tunnel mobile: cập nhật bundle Finance · 18/12/2026
+- Điều tra link Cloudflare: tunnel phục vụ Apache/static `frontend/dist`, không phải Vite dev port 5173. Tunnel đang trả bundle cũ `index-CHj3a4KT.js`, chưa có “Quản lý ví”; source mới vì vậy chưa hiện trên điện thoại.
+- Chạy `npm.cmd run build` để cập nhật local dist. Vite build thành công 9,36 giây, tạo `index-B39No8Co.js`; HTML hiện trên tunnel dùng đúng hash mới. Không chạy test/lint và không deploy production. Cảnh báo chunk chính 566,39KB > 500KB còn tồn tại.
+- Do PWA dùng `registerType: prompt`, thiết bị đã cài có thể cần chấp nhận “Cập nhật” hoặc đóng/mở lại PWA/tải lại trang để nhận cache mới.
+
+## Tiện ích: ghi chi phí vào Thu chi · 18/12/2026
+- Thêm lựa chọn không bắt buộc trong form ghi nhật ký xe và ghi nhận thanh toán khoản định kỳ (bao gồm học phí): chọn ví và danh mục chi; số tiền/ngày lấy từ form hiện tại. Giao dịch Thu chi expense và nhật ký được lưu atomic trong cùng DB transaction, server kiểm tra sổ cá nhân/hộ đang bật, quyền ghi và thực thể thuộc đúng sổ. Metadata trả về cho lựa chọn ví/danh mục chỉ gồm id/tên và private,no-store.
+- Không thêm tiền vào nhật ký Bé nhà mình vì hồ sơ/nhật ký bé chưa có trường chi phí; không suy diễn số tiền. Không thêm migration.
+- Build frontend thành công (Vite 7, PWA 67 mục; chunk chính 566,39 KB vẫn cảnh báo). Không chạy test/lint theo yêu cầu người dùng tự review; chưa xác nhận runtime/thiết bị hoặc backend syntax. Không deploy. File: ToolController, FinanceController/routes, ToolsView, docs/API.md.
+
+## Mở rộng ghi khoản chi từ tiện ích · 18/12/2026
+- Mở rộng tùy chọn ghi Thu chi từ nhật ký xe/thanh toán khoản định kỳ sang nhập hóa đơn mua hàng đã duyệt (một giao dịch cho tổng các dòng được chọn) và ghi đóng nhiều kỳ trả góp (một giao dịch cho tổng kỳ được chọn). Cần bật tùy chọn, chọn ví/danh mục; mặc định không ghi thêm giao dịch. Máy chủ cộng tiền từ các dòng/kỳ đã xác thực, lưu atomic cùng thao tác nguồn, kiểm quyền theo đúng sổ và UUID chống trùng.
+- Giữ các luồng đã có quy tắc độc lập: góp/rút quỹ tiết kiệm, chia chi đại gia đình; sổ nợ và nhật ký Bé hiện không có luồng chi được phép/liên quan phù hợp. Không gắn số tiền mục tiêu, khoản vay dự kiến, danh sách giá hoặc dữ liệu của Bé thành khoản chi.
+- Link xe hiện chỉ nằm trong dialog **Ghi nhật ký xe**, không hiện ở trang danh sách/hồ sơ xe trước khi có khoản chi. Đã kiểm tra Cloudflare HTML tải `index-D3JWpLfl.js` và chunk `ToolsView-CupH76U2.js` có cả tùy chọn lẫn endpoint; mở hồ sơ xe rồi bấm **Ghi nhật ký xe** để thấy.
+- Build frontend thành công (Vite 7, PWA 67 mục). Không chạy test/lint hoặc kiểm tra PHP theo yêu cầu người dùng tự review; chưa thử ghi trên thiết bị. Không triển khai production. File thêm: InstallmentBatchController, PriceController, InstallmentsView, ReceiptImport; xem docs/API.md.
+
+## Bundle tiện ích mới trên tunnel · 18/12/2026
+- Sau khi mở rộng lựa chọn cho nhập hóa đơn và trả góp, build mới thành công. Đã xác nhận HTML tunnel và `frontend/dist/index.html` đều trỏ `/assets/index-RQf0Klwq.js`; remote tải đúng các chunk `ToolsView-WGn1UU7_.js`, `KitchenView-BWFcffy9.js`, `InstallmentsView-B6S0ue57.js` chứa các checkbox tương ứng.
+- Build precache 67 mục (1862,66 KiB); cảnh báo chunk chính 566,39 KB còn. Không chạy test/lint/PHP syntax; chưa ghi thử dữ liệu hoặc kiểm tra tương tác thiết bị. Không deploy production.
+
+## Tiện ích xe: làm rõ tùy chọn ghi Thu chi · 18/12/2026
+- Đưa checkbox ghi khoản chi từ cuối form nhật ký xe lên ngay dưới ô Chi phí để dễ thấy trên mobile; ví và danh mục vẫn chỉ mở sau khi người dùng bật. Tùy chọn không hiện ở danh sách xe mà trong form ghi nhật ký.
+- Build frontend/PWA thành công. Đã đối chiếu tunnel với `frontend/dist`: cả hai dùng `/assets/index--ltCxWsE.js`, chunk `ToolsView-D9G6JH70.js` có checkbox mới. Không chạy test/lint/backend syntax hoặc ghi dữ liệu thật; chưa xác nhận trực tiếp thao tác trên thiết bị. PWA cài sẵn cần cập nhật/reload.
+
+## Sửa checkbox không render trong ghi chi tiện ích · 18/12/2026
+- Tái hiện trên form xe: khối nền có nhưng nội dung checkbox trống. `VCheckbox` chưa import ở ToolsView nên Vuetify không render component. Bổ sung import ở nhật ký xe, hóa đơn bếp và trả góp.
+- Chrome cũ tại 127.0.0.1:5173 chạy Vite từ `D:\project\dashDHSXKD\frontend`, không phải repo này. Khởi chạy frontend Nhà Mình Nè tại 127.0.0.1:5174 để review, không dừng tiến trình cũ. Đã xác nhận checkbox có trong form thật tại 5174 và trong bundle Cloudflare mới (`index-By0re8yQ.js`, `ToolsView-BfwTO-qd.js`).
+- Build frontend/PWA thành công (69 mục); chunk chính 566,47 KB vẫn cảnh báo. Không chạy test/lint/PHP syntax hoặc gửi giao dịch thật. Không deploy production.
+
+## Bổ sung giao dịch Thu chi cho bản ghi tiện ích đã lưu · 18/12/2026
+- Thêm liên kết tùy chọn có khóa ngoại ghép `finance_book_id` + `finance_transaction_id` cho `tool_logs`, `purchase_batches`, `installment_payments`. Migration `000039` chỉ thêm cột nullable; bản ghi cũ không bị suy đoán hoặc tự liên kết.
+- Nhật ký xe/khoản định kỳ, kỳ trả góp và hóa đơn mua thực phẩm đã có hành động bổ sung Thu chi ở màn xem/sửa tương ứng. Bản ghi đã liên kết chỉ hiện trạng thái; endpoint kiểm scope/sổ/quyền, ghi giao dịch và liên kết trong cùng transaction. Bản ghi trả góp chưa xác định ngày thực đóng không cho tự gán ngày.
+- `npm.cmd run build` thành công; PWA precache 69 mục, chunk chính 566,47 KB vẫn có cảnh báo. Không chạy test/lint/PHP syntax theo yêu cầu người dùng tự kiểm thử. Migration `000039` đã áp dụng vào `nhaminh_local` sau khi bổ sung unique key ghép `(transactions.book_id,id)` để MySQL chấp nhận FK ghép; không reset/seed dữ liệu. Chưa triển khai production.
+
+## Xem ảnh nhật ký Bé: fit và kéo ảnh · 18/12/2026
+- Dialog ảnh đặt chiều rộng theo viewport, giới hạn chiều cao theo màn hình; ảnh dùng kích thước tự nhiên + `object-fit: contain` để xem trọn ảnh ngang/dọc khi mở.
+- Pan được giới hạn theo vùng ảnh đang zoom và kích thước stage; zoom qua nút/cuộn/bấm đúp, kéo để xem chi tiết sau khi phóng to. Bỏ click đơn để tránh thao tác chạm/drag vô tình đổi zoom.
+- `npm.cmd run build` thành công, PWA precache 69 mục; cảnh báo chunk chính 566,47 KB vẫn còn. Không chạy test/lint theo yêu cầu người dùng tự review; chưa kiểm tra thiết bị thật.
+
+## Phân trang danh sách nhiều bản ghi · 18/12/2026
+- Registry xe/đồ đạc/khoản định kỳ trước đây gọi tuần tự mọi trang rồi giữ toàn bộ hồ sơ trong frontend. Chuyển sang chỉ tải 30 hồ sơ/trang, có nút trước/sau và tổng số.
+- Chi tiết xe/khoản định kỳ trước đây trả toàn bộ tool_logs. Chuyển sang endpoint phân trang 20 nhật ký/trang, lọc loại nhật ký phía server, sắp mới nhất trước; tổng chi phí dịch vụ và tiêu hao vẫn tính trên toàn bộ dữ liệu ở server.
+- Nhật ký bé (24/trang), giá thực phẩm (30/trang), lịch sử kỳ trả góp (24/trang) và các list khoản mục/tài chính khác đã có phân trang server. Build frontend/PWA thành công (69 precache); không chạy test/lint/PHP syntax theo yêu cầu người dùng tự review.
+
+## Thu chi gọn và ghi một kỳ trả góp · 18/12/2026
+- Danh sách giao dịch Thu chi chuyển sang hàng gọn: nhóm loại/số tiền, ngày/ví/ghi chú và nút sửa/xóa chiếm ít chiều cao hơn; giữ nguyên phân trang hiện có.
+- Bổ sung checkbox tùy chọn ghi chi vào Thu chi ngay trong dialog xác nhận trả góp một kỳ. Khi bật, chọn ví/danh mục; giao dịch expense dùng cùng số tiền/ngày thực đóng và được tạo cùng transaction với lịch sử kỳ, lưu liên kết `finance_transaction_id` để chống lặp. Mặc định vẫn chỉ ghi lịch sử trả góp.
+- Build frontend/PWA thành công (69 mục precache; cảnh báo chunk chính 566,47 KB còn). Không chạy test/lint/PHP syntax theo yêu cầu người dùng tự kiểm thử; migration liên kết `000039` đã áp dụng local từ lượt trước.
+
+## Giao diện danh sách quản lý trả góp · 18/12/2026
+- Thu gọn thẻ hợp đồng: giảm padding, khoảng cách, kích thước biểu tượng và khoảng trắng quanh tổng tiền/kỳ hạn để xem được nhiều nội dung hơn.
+- Phân biệt trạng thái bằng màu nhãn và viền: đang trả màu hổ phách, chưa đến kỳ màu xanh lam, đã trả đủ màu xanh ngọc; khoản quá hạn có viền đỏ. Giữ chữ trạng thái để không phụ thuộc riêng vào màu.
+- Chỉ thay đổi giao diện; không đổi nghiệp vụ hoặc dữ liệu. Không chạy test/lint/build theo yêu cầu người dùng tự review.
+
+## Trình xem media nhật ký Bé · 18/12/2026
+- Thay viewer tự viết bằng Bigger Picture 1.4.8 (MIT, tự host qua npm): cùng một lightbox cho ảnh và video, chuyển giữa các tệp của nhật ký, thumbnail strip, tải tệp, zoom chuột/chạm. Ảnh lớn hơn viewport tự mở ở độ phân giải gốc để kéo ngay; chạm ảnh để thu về vừa khung.
+- Video mở trong lightbox với native controls; URL tiếp tục đi qua endpoint private hiện có, có kiểm quyền và no-store. Không thêm CDN hoặc dịch vụ ngoài.
+- Không chạy test/lint/build theo yêu cầu người dùng tự review. Chưa xác nhận thao tác trên thiết bị thật.
+
+## Tối giản thẻ và danh sách trả góp · 18/12/2026
+- Mỗi khoản ưu tiên tên/trạng thái, tiến độ kỳ, số còn lại và kỳ trong tháng; đã đóng/tổng tiền gom thành dòng nhỏ. Bỏ nội dung trùng, chỉ hiện cảnh báo quá hạn khi có.
+- Nhà cung cấp, gốc và ghi chú xem trong dialog Lịch các kỳ. Nút lịch/sửa/xóa và nhóm Thêm giữ ở cuối thẻ gọn; bỏ khoảng trắng kéo giãn giữa các phần. Bổ sung CSS riêng cho list desktop và mobile, màu trạng thái có độ ưu tiên cao hơn CSS RecordView chung.
+- Build frontend/PWA thành công (69 precache); còn cảnh báo chunk chính >500KB. Không chạy test/lint; chưa nghiệm thu thiết bị. Không đổi nghiệp vụ/API/DB.
+
+### Căn nút chọn nhiều và bỏ viền đỏ trả góp · 18/12/2026
+- Gom xác nhận/bỏ chọn thành nhóm bên phải, thông tin chọn bên trái; mobile xuống dòng gọn. Thẻ/list dùng viền trung tính kể cả quá hạn, giữ cảnh báo chữ và nhãn màu.
+- Build frontend/PWA thành công; không chạy test/lint, chưa thử thiết bị.

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Profiles\ProfileData;
+use App\Finance\Book;
+use App\Finance\Entries;
 use App\Spaces\Space;
 use App\Tools\Maintenance;
 use App\Tools\Registry;
@@ -38,7 +40,7 @@ final class ToolController
                     $candidates = $module === 'people' && $tools->tenant->role === 'owner' ? DB::table('family_group_members')->where('family_group_id', $space)->join('users', 'users.id', '=', 'user_id')->orderBy('users.name')->get(['users.id', 'users.name']) : [];
                     $edges = $module === 'people' ? DB::table('family_relationships')->where('family_group_id', $space)->get() : [];
 
-                    return response()->json(['items' => $page->items(), 'last_page' => $page->lastPage(), 'relationships' => $edges, 'account_candidates' => $candidates]);
+                    return response()->json(['items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage(), 'relationships' => $edges, 'account_candidates' => $candidates]);
                 }
                 if ($action === 'tools.link') {
                     $tools->link($r);
@@ -77,11 +79,28 @@ final class ToolController
                     return response()->noContent();
                 }
                 if ($action === 'tools.show') {
-                    $logs = DB::table('tool_logs')->where('tool_record_id', $row->id)->orderBy('day')->orderBy('odo')->orderBy('id')->get();
+                    $input = $r->validate([
+                        'logs_page' => 'sometimes|integer|min:1|max:100000',
+                        'logs_kind' => 'sometimes|in:all,fuel,repair,maintenance,payment',
+                    ]);
+                    $logsPageNumber = (int) ($input['logs_page'] ?? 1);
+                    $logsKind = $input['logs_kind'] ?? 'all';
+                    $logsQuery = DB::table('tool_logs')->where('tool_record_id', $row->id);
+                    if ($logsKind !== 'all') {
+                        $logsQuery->where('kind', $logsKind);
+                    }
+                    $logsPage = $logsQuery->orderByDesc('day')->orderByDesc('id')->paginate(20, ['*'], 'logs_page', $logsPageNumber);
+                    $logsCount = $logsPage->total();
+                    $logs = collect($logsPage->items());
+                    foreach ($logs as $log) {
+                        $log->finance_linked = $log->finance_book_id !== null && $log->finance_transaction_id !== null;
+                        unset($log->finance_book_id, $log->finance_transaction_id);
+                    }
                     $rate = null;
                     $anchor = null;
                     $volume = 0;
-                    foreach ($logs->where('kind', 'fuel') as $log) {
+                    $fuelLogs = DB::table('tool_logs')->where('tool_record_id', $row->id)->where('kind', 'fuel')->orderBy('day')->orderBy('odo')->orderBy('id')->get(['odo', 'millilitres', 'full']);
+                    foreach ($fuelLogs as $log) {
                         if ($anchor !== null) {
                             $volume += $log->millilitres;
                         }
@@ -99,7 +118,9 @@ final class ToolController
                     }
                     $event = $row->event_id ? DB::table('events')->where('id', $row->event_id)->first(['starts_on', 'recurrence']) : null;
 
-                    return response()->json(['reminders' => DB::table('tool_reminders')->where('tool_record_id', $row->id)->join('events', 'events.id', '=', 'tool_reminders.event_id')->get(['label', 'starts_on as date', 'recurrence']), 'record' => $row, 'logs' => $logs, 'consumption' => $rate, 'reminder' => $event, 'attachments' => DB::table('tool_attachments')->where('tool_record_id', $row->id)->get(['id', 'mime', 'size'])]);
+                    $serviceTotal = DB::table('tool_logs')->where('tool_record_id', $row->id)->whereIn('kind', ['repair', 'maintenance'])->sum('amount');
+
+                    return response()->json(['reminders' => DB::table('tool_reminders')->where('tool_record_id', $row->id)->join('events', 'events.id', '=', 'tool_reminders.event_id')->get(['label', 'starts_on as date', 'recurrence']), 'record' => $row, 'logs' => $logs, 'logs_page' => $logsPage->currentPage(), 'logs_last_page' => $logsPage->lastPage(), 'logs_count' => $logsCount, 'service_total' => (string) $serviceTotal, 'consumption' => $rate, 'reminder' => $event, 'attachments' => DB::table('tool_attachments')->where('tool_record_id', $row->id)->get(['id', 'mime', 'size'])]);
                 }
                 if ($action === 'tools.download') {
                     $file = DB::table('tool_attachments')->where('tool_record_id', $row->id)->where('id', $r->route('file'))->first() ?? abort(404);
@@ -112,7 +133,7 @@ final class ToolController
                         Maintenance::delete($tools, $row);
                         break;
                     case 'tools.log-change':
-                        Maintenance::changeLog($tools, $row, $r);
+                        Maintenance::changeLog($tools, $row, $r, $scope, $space);
                         break;
                     case 'tools.change':
                         $version = $r->validate(['version' => 'required|integer|min:1'])['version'];
@@ -126,7 +147,11 @@ final class ToolController
                     case 'tools.log':
                         abort_unless(in_array($module, ['vehicles', 'bills'], true), 404);
                         abort_if($module === 'vehicles' && $row->vehicle_type === 'electric_motorcycle' && $r->input('kind') === 'fuel', 422, 'Xe máy điện không ghi đổ xăng.');
-                        $data = $r->validate(['day' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.now('Asia/Ho_Chi_Minh')->toDateString(), 'kind' => $module === 'bills' ? 'required|in:payment' : 'required|in:fuel,repair,maintenance', 'amount' => 'required|integer|min:0|max:999999999999', 'odo' => $module === 'vehicles' ? 'required|integer|min:0|max:10000000' : 'nullable', 'millilitres' => 'nullable|required_if:kind,fuel|integer|min:1|max:1000000', 'full' => 'sometimes|boolean', 'note' => 'nullable|string|max:240', 'request_id' => 'required|uuid']);
+                        $data = $r->validate(['day' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.now('Asia/Ho_Chi_Minh')->toDateString(), 'kind' => $module === 'bills' ? 'required|in:payment' : 'required|in:fuel,repair,maintenance', 'amount' => 'required|integer|min:0|max:999999999999', 'odo' => $module === 'vehicles' ? 'required|integer|min:0|max:10000000' : 'nullable', 'millilitres' => 'nullable|required_if:kind,fuel|integer|min:1|max:1000000', 'full' => 'sometimes|boolean', 'note' => 'nullable|string|max:240', 'request_id' => 'required|uuid', 'record_expense' => 'sometimes|boolean', 'finance_wallet_id' => 'required_if:record_expense,1|integer|min:1', 'finance_category_id' => 'required_if:record_expense,1|integer|min:1', 'finance_request_id' => 'required_if:record_expense,1|uuid']);
+                        $recordExpense = ! empty($data['record_expense']);
+                        abort_if(! in_array($scope, ['personal', 'household'], true) && $recordExpense, 404);
+                        $financeData = $data;
+                        unset($data['record_expense'], $data['finance_wallet_id'], $data['finance_category_id'], $data['finance_request_id']);
                         abort_if(DB::table('tool_logs')->where('request_id', $data['request_id'])->exists(), 409);
                         if ($module === 'vehicles') {
                             $details = json_decode($row->details, true);
@@ -143,7 +168,24 @@ final class ToolController
                         if ($module === 'bills') {
                             Maintenance::advance($row, $data);
                         }
-                        DB::table('tool_logs')->insert(['tool_record_id' => $row->id, 'created_by' => auth()->id(), 'created_at' => now(), 'updated_at' => now()] + $data);
+                        $logId = DB::table('tool_logs')->insertGetId(['tool_record_id' => $row->id, 'created_by' => auth()->id(), 'created_at' => now(), 'updated_at' => now()] + $data);
+                        if ($recordExpense) {
+                            abort_if((int) $financeData['amount'] < 1, 422, 'Để ghi vào thu chi, chi phí phải lớn hơn 0.');
+                            $book = Book::resolve($scope, $space);
+                            abort_unless($book->enabled, 422, 'Hãy bật thu chi cho không gian này trước.');
+                            $financeRequest = Request::create('/', 'POST', [
+                                'wallet_id' => $financeData['finance_wallet_id'],
+                                'category_id' => $financeData['finance_category_id'],
+                                'amount' => $financeData['amount'],
+                                'occurred_on' => $financeData['day'],
+                                'kind' => 'expense',
+                                'note' => mb_substr(trim(($row->name ?? 'Khoản tiện ích').' · '.($financeData['note'] ?? '')), 0, 240),
+                                'request_id' => $financeData['finance_request_id'],
+                            ]);
+                            Entries::save($book, $financeRequest, null);
+                            $transactionId = $book->rows('transactions')->where('request_id', strtolower($financeData['finance_request_id']))->value('id') ?? abort(500);
+                            DB::table('tool_logs')->where('id', $logId)->update(['finance_book_id' => $book->id, 'finance_transaction_id' => $transactionId]);
+                        }
                         break;
                     case 'tools.upload':
                         abort_unless($module === 'assets', 404);

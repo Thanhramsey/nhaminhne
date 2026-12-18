@@ -21,6 +21,7 @@ import {
   VDialog,
   VCard,
   VCardActions,
+  VCheckbox,
   VDefaultsProvider,
 } from "vuetify/components";
 import { ref, computed, onUnmounted, watch } from "vue";
@@ -68,6 +69,9 @@ const genderLabels: Record<string, string> = {
 const accountCandidates = ref<{ id: number; name: string }[]>([]),
   linkedUser = ref<number | null>(null);
 const rows = ref<RecordItem[]>([]),
+  recordPage = ref(1),
+  recordLastPage = ref(1),
+  recordCount = ref(0),
   edges = ref<Edge[]>([]),
   detail = ref<Detail>(),
   busy = ref(false),
@@ -77,14 +81,8 @@ const editingId = ref<number>(),
   logEditing = ref(false);
 const vehicleDetailOpen = ref(false);
 const vehicleLogFilter = ref("all");
-const vehicleServiceTotal = computed(() => (detail.value?.logs ?? [])
-  .filter((item) => item.kind === "repair" || item.kind === "maintenance")
-  .reduce((sum, item) => sum + BigInt(item.amount), 0n));
-const vehicleVisibleLogs = computed(() => {
-  const logs = detail.value?.logs ?? [];
-  return (vehicleLogFilter.value === "all" ? logs : logs.filter((item) => item.kind === vehicleLogFilter.value))
-    .slice().reverse();
-});
+const vehicleServiceTotal = computed(() => BigInt(detail.value?.service_total ?? "0"));
+const vehicleVisibleLogs = computed(() => detail.value?.logs ?? []);
 const deletingRow = ref<RecordItem>();
 const canManageRow = (row: RecordItem) =>
   space.role === "owner" ||
@@ -130,6 +128,13 @@ const day = ref(today()),
   litres = ref(""),
   full = ref(false),
   note = ref("");
+const recordExpense = ref(false);
+const financeLoading = ref(false);
+const financeWallets = ref<{ id: number; name: string }[]>([]);
+const financeCategories = ref<{ id: number; name: string }[]>([]);
+const financeWalletId = ref<number | null>(null);
+const financeCategoryId = ref<number | null>(null);
+const financeRequestId = ref(crypto.randomUUID());
 const from = ref<number>(),
   to = ref<number>(),
   relation = ref("parent");
@@ -193,29 +198,46 @@ async function run(work: () => Promise<void>) {
     busy.value = false;
   }
 }
-async function list() {
-  const all: RecordItem[] = [];
-  let page = 1,
-    last = 1;
-  do {
-    const { data } = await api.get(base.value, { params: { page }, signal });
-    all.push(...data.items);
-    edges.value = data.relationships;
-    accountCandidates.value = data.account_candidates ?? [];
-    last = data.last_page;
-    page++;
-  } while (page <= last);
-  rows.value = all;
+async function list(targetPage = recordPage.value) {
+  if (module.value === "people") {
+    const all: RecordItem[] = [];
+    let page = 1, last = 1;
+    do {
+      const { data } = await api.get(base.value, { params: { page }, signal });
+      all.push(...data.items);
+      edges.value = data.relationships;
+      accountCandidates.value = data.account_candidates ?? [];
+      last = data.last_page;
+      page++;
+    } while (page <= last);
+    rows.value = all;
+    recordPage.value = 1;
+    recordLastPage.value = 1;
+    recordCount.value = all.length;
+    return;
+  }
+  const { data } = await api.get(base.value, { params: { page: targetPage }, signal });
+  if (targetPage > data.last_page && data.last_page > 0) {
+    return list(data.last_page);
+  }
+  rows.value = data.items;
+  recordPage.value = targetPage;
+  recordLastPage.value = data.last_page;
+  recordCount.value = data.count ?? 0;
 }
 function load() {
   run(async () => {
-    await list();
+    recordPage.value = 1;
+    await list(1);
     if (id.value) await show(id.value, false);
   });
 }
-async function show(key: number, reveal = true) {
+async function show(key: number, reveal = true, logsPage = 1) {
   detail.value = (
-    await api.get<Detail>(base.value + "/" + key, { signal })
+    await api.get<Detail>(base.value + "/" + key, {
+      params: { logs_page: logsPage, logs_kind: module.value === "vehicles" ? vehicleLogFilter.value : "all" },
+      signal,
+    })
   ).data;
   id.value = key;
   if (module.value === "vehicles" && reveal) vehicleDetailOpen.value = true;
@@ -226,6 +248,10 @@ async function show(key: number, reveal = true) {
     kind.value === "fuel"
   )
     kind.value = "maintenance";
+}
+function updateVehicleLogFilter(value: string | null) {
+  vehicleLogFilter.value = value || "all";
+  if (id.value && module.value === "vehicles") run(() => show(id.value!, false, 1));
 }
 function linkAccount() {
   run(async () => {
@@ -244,6 +270,7 @@ function switchModule(m: Module) {
   vehicleDetailOpen.value = false;
   deletingRow.value = undefined;
   module.value = m;
+  recordPage.value = 1;
   emit("module-change", m);
   detail.value = undefined;
   id.value = undefined;
@@ -322,6 +349,8 @@ function remove() {
 const editingLog = ref<Detail["logs"][number]>();
 const editedLogAmount = ref("");
 const editedLogNote = ref("");
+const editRecordExpense = ref(false);
+const editFinanceRequestId = ref("");
 watch(module, () => {
   editingLog.value = undefined;
 });
@@ -330,6 +359,8 @@ function changeLog(item: Detail["logs"][number], drop = false) {
     editingLog.value = item;
     editedLogAmount.value = String(item.amount);
     editedLogNote.value = item.note ?? "";
+    editRecordExpense.value = false;
+    editFinanceRequestId.value = crypto.randomUUID();
     error.value = "";
     return;
   }
@@ -351,6 +382,31 @@ function changeLog(item: Detail["logs"][number], drop = false) {
     await show(id.value!);
   });
 }
+async function toggleEditExpense(value: boolean | null) {
+  editRecordExpense.value = !!value;
+  if (!editRecordExpense.value) return;
+  financeLoading.value = true;
+  error.value = "";
+  try {
+    const { data } = await api.get<{ wallets: { id: number; name: string }[]; categories: { id: number; name: string }[] }>(
+      "/finance/" + space.type + "/" + space.id + "/link-options", { signal },
+    );
+    financeWallets.value = data.wallets;
+    financeCategories.value = data.categories;
+    financeWalletId.value = data.wallets[0]?.id ?? null;
+    financeCategoryId.value = data.categories[0]?.id ?? null;
+    if (!data.wallets.length || !data.categories.length)
+      error.value = "Thêm ví và danh mục chi trong Thu chi trước khi liên kết.";
+  } catch (e) {
+    editRecordExpense.value = false;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
+    error.value = code === 404 ? "Thu chi chưa được bật trong không gian này." : code === 403
+      ? "Bạn không có quyền ghi vào Thu chi trong không gian này."
+      : "Không tải được ví và danh mục chi.";
+  } finally {
+    financeLoading.value = false;
+  }
+}
 function saveLogEdit() {
   if (!editingLog.value) return;
   const item = editingLog.value;
@@ -361,10 +417,17 @@ function saveLogEdit() {
         version: item.version,
         amount: editedLogAmount.value,
         note: editedLogNote.value,
+        ...(editRecordExpense.value ? {
+          record_expense: true,
+          finance_wallet_id: financeWalletId.value,
+          finance_category_id: financeCategoryId.value,
+          finance_request_id: editFinanceRequestId.value,
+        } : {}),
       },
       { signal },
     );
     editingLog.value = undefined;
+    editRecordExpense.value = false;
     await show(id.value!);
   });
 }
@@ -391,6 +454,42 @@ function unlink(edge: Edge) {
     });
 }
 const logId = ref(crypto.randomUUID());
+watch(logEditing, (open) => {
+  if (!open) recordExpense.value = false;
+});
+function closeLog() {
+  recordExpense.value = false;
+  logEditing.value = false;
+  error.value = "";
+}
+async function toggleExpense(value: boolean | null) {
+  recordExpense.value = !!value;
+  if (!recordExpense.value) return;
+  financeLoading.value = true;
+  error.value = "";
+  try {
+    const { data } = await api.get<{ wallets: { id: number; name: string }[]; categories: { id: number; name: string }[] }>(
+      "/finance/" + space.type + "/" + space.id + "/link-options",
+      { signal },
+    );
+    financeWallets.value = data.wallets;
+    financeCategories.value = data.categories;
+    financeWalletId.value = data.wallets[0]?.id ?? null;
+    financeCategoryId.value = data.categories[0]?.id ?? null;
+    if (!data.wallets.length || !data.categories.length)
+      error.value = "Thêm ví và danh mục chi trong Thu chi trước khi liên kết khoản này.";
+  } catch (e) {
+    recordExpense.value = false;
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
+    error.value = code === 404
+      ? "Thu chi chưa được bật trong không gian này."
+      : code === 403
+        ? "Bạn không có quyền ghi vào Thu chi trong không gian này."
+        : "Không tải được ví và danh mục chi.";
+  } finally {
+    financeLoading.value = false;
+  }
+}
 function log() {
   run(async () => {
     const ml = /^\d+(?:[.,]\d{1,3})?$/.test(litres.value)
@@ -407,11 +506,21 @@ function log() {
           : {}),
         note: note.value,
         request_id: logId.value,
+        ...(recordExpense.value
+          ? {
+              record_expense: true,
+              finance_wallet_id: financeWalletId.value,
+              finance_category_id: financeCategoryId.value,
+              finance_request_id: financeRequestId.value,
+            }
+          : {}),
       },
       { signal },
     );
     logEditing.value = false;
     logId.value = crypto.randomUUID();
+    financeRequestId.value = crypto.randomUUID();
+    recordExpense.value = false;
     await show(id.value!);
   });
 }
@@ -586,6 +695,23 @@ load();
               hide-details="auto"
               maxlength="240"
             />
+            <p v-if="editingLog?.finance_linked" class="tool-finance-status">
+              Đã ghi khoản này vào Thu chi.
+            </p>
+            <template v-else-if="['vehicles', 'bills'].includes(module)">
+              <v-checkbox
+                :model-value="editRecordExpense"
+                label="Bổ sung khoản này vào Thu chi"
+                :loading="financeLoading"
+                :disabled="busy || financeLoading"
+                hide-details
+                @update:model-value="toggleEditExpense"
+              />
+              <div v-if="editRecordExpense" class="tool-fields">
+                <v-select v-model="financeWalletId" :items="financeWallets" item-title="name" item-value="id" label="Ví chi" variant="outlined" hide-details="auto" />
+                <v-select v-model="financeCategoryId" :items="financeCategories" item-title="name" item-value="id" label="Danh mục chi" variant="outlined" hide-details="auto" />
+              </div>
+            </template>
             <v-alert v-if="error" type="error">{{ error }}</v-alert>
           </fieldset>
         </form>
@@ -597,7 +723,7 @@ load();
             variant="flat"
             color="primary"
             :loading="busy"
-            :disabled="busy"
+            :disabled="busy || financeLoading || (editRecordExpense && (!financeWalletId || !financeCategoryId || Number(editedLogAmount) < 1))"
             >Lưu thay đổi</v-btn
           ></v-card-actions
         >
@@ -875,6 +1001,11 @@ load();
             </article>
           </div></RecordView
         >
+        <div v-if="module !== 'people' && recordLastPage > 1" class="actions registry-pagination" aria-label="Phân trang hồ sơ tiện ích">
+          <span>{{ recordCount }} hồ sơ · Trang {{ recordPage }}/{{ recordLastPage }}</span>
+          <v-btn size="small" variant="tonal" :disabled="busy || recordPage <= 1" @click="run(() => list(recordPage - 1))">Trước</v-btn>
+          <v-btn size="small" variant="tonal" :disabled="busy || recordPage >= recordLastPage" @click="run(() => list(recordPage + 1))">Sau</v-btn>
+        </div>
         <template v-if="module === 'people'">
           <div class="family-relations-heading">
             <h3>Quan hệ trong gia đình</h3>
@@ -1159,10 +1290,10 @@ load();
             · {{ detail.record.details.next_km }} km
           </p>
           <div v-if="module === 'vehicles'" class="vehicle-history-toolbar">
-            <div><h3>Lịch sử xe</h3><span>{{ vehicleVisibleLogs.length }} khoản</span></div>
-            <v-select v-model="vehicleLogFilter" label="Loại nhật ký" density="compact" hide-details :items="[{ title: 'Tất cả', value: 'all' }, { title: 'Đổ xăng', value: 'fuel' }, { title: 'Sửa chữa', value: 'repair' }, { title: 'Bảo dưỡng', value: 'maintenance' }]" />
+            <div><h3>Lịch sử xe</h3><span>{{ detail.logs_count }} khoản</span></div>
+            <v-select :model-value="vehicleLogFilter" label="Loại nhật ký" density="compact" hide-details :items="[{ title: 'Tất cả', value: 'all' }, { title: 'Đổ xăng', value: 'fuel' }, { title: 'Sửa chữa', value: 'repair' }, { title: 'Bảo dưỡng', value: 'maintenance' }]" @update:model-value="updateVehicleLogFilter" />
           </div>
-          <h3 v-else>Lịch sử</h3>
+          <h3 v-else>Lịch sử · {{ detail.logs_count }} khoản</h3>
           <p
             v-if="
               module === 'vehicles' &&
@@ -1175,8 +1306,8 @@ load();
                 : detail.consumption + " L/100 km (hai mốc đầy gần nhất)"
             }}
           </p>
-          <p v-if="module === 'vehicles' && !vehicleVisibleLogs.length" class="vehicle-history-empty">Chưa có nhật ký phù hợp.</p>
-          <article v-for="item in (module === 'vehicles' ? vehicleVisibleLogs : [...detail.logs].reverse())" :key="item.id">
+          <p v-if="!vehicleVisibleLogs.length" class="vehicle-history-empty">Chưa có nhật ký phù hợp.</p>
+          <article v-for="item in vehicleVisibleLogs" :key="item.id" class="vehicle-log-record">
             <b
               >{{ logKinds[item.kind as keyof typeof logKinds] }} ·
               {{ money(item.amount) }}</b
@@ -1191,16 +1322,23 @@ load();
             </p>
             <p>{{ item.note }}</p>
             <div v-if="write" class="actions">
-              <v-btn :disabled="busy" @click="changeLog(item)"
+              <v-btn size="small" :disabled="busy" @click="changeLog(item)"
                 >Sửa chi phí</v-btn
               ><v-btn
+                size="small"
                 :disabled="busy"
                 color="error"
+                variant="text"
                 @click="changeLog(item, true)"
                 >Xóa nhật ký</v-btn
               >
             </div>
           </article>
+          <div v-if="detail.logs_last_page > 1" class="actions vehicle-history-pagination">
+            <span>Trang {{ detail.logs_page }}/{{ detail.logs_last_page }}</span>
+            <v-btn size="small" variant="tonal" :disabled="busy || detail.logs_page <= 1" @click="run(() => show(id!, false, detail!.logs_page - 1))">Trước</v-btn>
+            <v-btn size="small" variant="tonal" :disabled="busy || detail.logs_page >= detail.logs_last_page" @click="run(() => show(id!, false, detail!.logs_page + 1))">Sau</v-btn>
+          </div>
           <v-btn
             v-if="write"
             color="primary"
@@ -1233,7 +1371,7 @@ load();
                   variant="text"
                   :disabled="busy"
                   aria-label="Đóng nhật ký"
-                  @click="logEditing = false"
+                  @click="closeLog"
                   ><v-icon :icon="mdiClose"
                 /></v-btn>
               </header>
@@ -1275,6 +1413,37 @@ load();
                       inputmode="numeric"
                       required
                     />
+                    <div v-if="space.type !== 'family_group'" class="tool-finance-link">
+                      <v-checkbox
+                        :model-value="recordExpense"
+                        label="Ghi khoản này vào Thu chi"
+                        color="primary"
+                        hide-details
+                        :loading="financeLoading"
+                        :disabled="financeLoading"
+                        @update:model-value="toggleExpense"
+                      />
+                      <template v-if="recordExpense">
+                        <v-select
+                          v-model="financeWalletId"
+                          :items="financeWallets"
+                          item-title="name"
+                          item-value="id"
+                          label="Ví chi"
+                          density="compact"
+                        />
+                        <v-select
+                          v-model="financeCategoryId"
+                          :items="financeCategories"
+                          item-title="name"
+                          item-value="id"
+                          label="Danh mục chi"
+                          density="compact"
+                        />
+                        <p class="tool-finance-hint">Dùng ngày và số tiền ở trên; khoản chi sẽ được ghi cùng lúc với nhật ký.</p>
+                      </template>
+                    </div>
+
                     <template v-if="module === 'vehicles'"
                       ><v-text-field
                         v-model="odo"
@@ -1302,14 +1471,14 @@ load();
                 </form>
               </v-defaults-provider>
               <v-card-actions class="tool-edit-footer"
-                ><v-btn :disabled="busy" @click="logEditing = false">Hủy</v-btn
+                ><v-btn :disabled="busy" @click="closeLog">Hủy</v-btn
                 ><v-btn
                   type="submit"
                   form="tool-log-create"
                   variant="flat"
                   color="primary"
                   :loading="busy"
-                  :disabled="busy"
+                  :disabled="busy || (recordExpense && (!financeWalletId || !financeCategoryId))"
                   >Lưu nhật ký</v-btn
                 ></v-card-actions
               >
@@ -1542,9 +1711,22 @@ load();
 .tool-edit-body .tool-fields > p,
 .tool-edit-body .tool-fields > .tool-fields,
 .tool-edit-body .tool-fields > .tool-field-wide,
+.tool-edit-body .tool-fields > .tool-finance-link,
 .tool-edit-body .tool-fields > .v-alert {
   grid-column: 1 / -1;
 }
+.tool-finance-link {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 14px 16px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}
+.tool-finance-link > .v-checkbox,
+.tool-finance-hint { grid-column: 1 / -1; }
+.tool-finance-hint { margin: -8px 0 4px; color: var(--muted); font-size: 12px; }
 .tool-edit-body .tool-fields > label {
   display: flex;
   align-items: center;
@@ -1561,8 +1743,8 @@ load();
 .tool-edit-body .v-input * {
   box-sizing: border-box;
 }
-.tool-edit-body .vehicle-log-kind .v-field { height: 52px; min-height: 52px; }
-.tool-edit-body .vehicle-log-kind .v-field__input { min-height: 52px; padding-block: 0; }
+.tool-edit-body .vehicle-log-kind .v-field,
+.tool-edit-body .vehicle-log-kind .v-field__input { min-height: 56px; }
 .vehicle-profile-summary { display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,.6fr); gap:16px; align-items:stretch; margin:4px 0 22px; padding:18px; border:1px solid var(--line); border-radius:14px; background:linear-gradient(120deg,var(--soft),var(--card) 72%); }
 .vehicle-profile-main { display:flex; align-items:center; gap:14px; min-width:0; }
 .vehicle-profile-icon { display:grid; place-items:center; width:54px; height:54px; flex:none; border-radius:14px; background:var(--card); font-size:27px; }
@@ -1645,6 +1827,7 @@ load();
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
+  .tool-finance-link { grid-template-columns: minmax(0, 1fr); }
   .tool-edit-footer.v-card-actions {
     padding: 14px 18px;
   }

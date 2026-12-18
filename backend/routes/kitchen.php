@@ -28,4 +28,5 @@ Route::prefix('households/{household}/kitchen/prices')->where(['household' => '[
     Route::get('/', PriceController::class);
     Route::post('/', PriceController::class)->middleware('throttle:12,1');
     Route::delete('{id}', PriceController::class);
+    Route::post('{id}/finance', PriceController::class)->middleware('throttle:12,1');
 });

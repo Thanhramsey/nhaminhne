@@ -3,6 +3,7 @@ import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
 import { ref, onUnmounted } from "vue";
+import { VDialog } from "vuetify/components";
 import axios from "axios";
 import { api, useAccount } from "../account/store";
 import { viDate } from "../calendar/dates";
@@ -12,6 +13,7 @@ import { unitPrice, comparison } from "./receipt";
 import ReceiptImport from "./ReceiptImport.vue";
 type Price = {
   id: number;
+  purchase_batch_id: number;
   name: string;
   quantity: number;
   unit: string;
@@ -19,6 +21,7 @@ type Price = {
   purchased_on: string;
   shop: string | null;
   created_by: number;
+  finance_linked: boolean;
   previous?: Price | null;
 };
 const account = useAccount(),
@@ -34,6 +37,12 @@ const rows = ref<Price[]>([]),
   last = ref(1),
   count = ref(0),
   adding = ref(false);
+const linking = ref<Price>(),
+  linkWallets = ref<{ id: number; name: string }[]>([]),
+  linkCategories = ref<{ id: number; name: string }[]>([]),
+  linkWalletId = ref<number | null>(null),
+  linkCategoryId = ref<number | null>(null),
+  linkRequest = ref(crypto.randomUUID());
 const controller = new AbortController(),
   signal = controller.signal;
 onUnmounted(() => controller.abort());
@@ -67,6 +76,46 @@ async function load(n = 1) {
 function done() {
   adding.value = false;
   load();
+}
+async function openFinanceLink(row: Price) {
+  busy.value = true;
+  error.value = "";
+  try {
+    const { data } = await api.get<{ wallets: { id: number; name: string }[]; categories: { id: number; name: string }[] }>(
+      "/finance/household/" + space.id + "/link-options", { signal },
+    );
+    linkWallets.value = data.wallets;
+    linkCategories.value = data.categories;
+    linkWalletId.value = data.wallets[0]?.id ?? null;
+    linkCategoryId.value = data.categories[0]?.id ?? null;
+    linkRequest.value = crypto.randomUUID();
+    linking.value = row;
+  } catch (e) {
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
+    error.value = code === 404 ? "Thu chi chưa được bật cho hộ này." : "Không tải được ví và danh mục chi.";
+  } finally {
+    busy.value = false;
+  }
+}
+async function saveFinanceLink() {
+  const row = linking.value;
+  if (!row || !linkWalletId.value || !linkCategoryId.value || busy.value) return;
+  busy.value = true;
+  error.value = "";
+  try {
+    await api.post(root + "/" + row.purchase_batch_id + "/finance", {
+      wallet_id: linkWalletId.value,
+      category_id: linkCategoryId.value,
+      request_id: linkRequest.value,
+    }, { signal });
+    linking.value = undefined;
+    await load(page.value);
+  } catch (e) {
+    const code = axios.isAxiosError(e) ? e.response?.status : 0;
+    error.value = code === 409 ? "Hóa đơn này đã được ghi vào Thu chi." : "Không bổ sung được khoản chi. Kiểm tra quyền và thử tải lại.";
+  } finally {
+    busy.value = false;
+  }
 }
 async function remove(row: Price) {
   if (
@@ -185,6 +234,8 @@ load();
           </div>
 
           <div class="record-actions">
+            <span v-if="row.finance_linked" class="price-finance-status">Đã ghi Thu chi</span>
+            <v-btn v-else-if="space.role !== 'viewer'" variant="tonal" :disabled="busy" @click="openFinanceLink(row)">Bổ sung Thu chi</v-btn>
             <v-btn
               v-if="
                 space.role === 'owner' ||
@@ -200,6 +251,16 @@ load();
         </section>
       </div>
     </RecordView>
+    <v-dialog :model-value="!!linking" max-width="560" class="utility-dialog" attach=".v-application" @update:model-value="value => { if (!value) linking = undefined }">
+      <v-card v-if="linking" class="pa-5">
+        <h2 class="mb-3">Bổ sung hóa đơn vào Thu chi</h2>
+        <p>Tổng tiền các dòng trong hóa đơn sẽ được ghi một lần vào ngày {{ viDate(linking.purchased_on) }}.</p>
+        <v-select v-model="linkWalletId" :items="linkWallets" item-title="name" item-value="id" label="Ví chi" variant="outlined" />
+        <v-select v-model="linkCategoryId" :items="linkCategories" item-title="name" item-value="id" label="Danh mục chi" variant="outlined" />
+        <v-alert v-if="error" type="error">{{ error }}</v-alert>
+        <div class="record-actions"><v-btn :disabled="busy" @click="linking = undefined">Hủy</v-btn><v-btn color="primary" :loading="busy" :disabled="busy || !linkWalletId || !linkCategoryId" @click="saveFinanceLink">Ghi vào Thu chi</v-btn></div>
+      </v-card>
+    </v-dialog>
     <div v-if="last > 1" class="actions">
       <v-btn :disabled="busy || page === 1" @click="load(page - 1)">Trước</v-btn
       ><v-btn :disabled="busy || page === last" @click="load(page + 1)"

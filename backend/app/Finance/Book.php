@@ -26,8 +26,7 @@ final class Book
             $role = DB::table('household_members')->where('household_id', $space)->where('user_id', $user)->lockForUpdate()->value('role');
             abort_unless($role, 404);
         }
-        $query = DB::table('finance_books')->where($key, $space);
-        $row = $query->lockForUpdate()->first();
+        $row = DB::table('finance_books')->where($key, $space)->lockForUpdate()->first();
         if (! $row && $create) {
             Gate::authorize('manage-space', $role);
             $id = DB::table('finance_books')->insertGetId([$key => $space, 'created_at' => now(), 'updated_at' => now()]);

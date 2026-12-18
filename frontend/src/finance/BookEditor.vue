@@ -3,11 +3,13 @@ import { ref, computed } from 'vue'
 import { VCheckbox } from 'vuetify/components'
 import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
-import { money, kinds, type Kind, type Entry, type Report } from './ledger'
+import { money, kinds, type Kind, type Entry, type Report, type Category, type WalletMeta } from './ledger'
 const props = defineProps<{
   mode: 'wallet' | 'category' | 'entry' | 'budget'
   report: Report
   entry?: Entry
+  category?: Category
+  wallet?: WalletMeta
   busy: boolean
   error: string
   space: string
@@ -17,15 +19,17 @@ const emit = defineEmits<{
   close: []
 }>()
 const e = props.entry
+const editCategory = props.category
+const editWallet = props.wallet
 const title = {
-  wallet: 'Thêm ví',
-  category: 'Thêm danh mục',
+  wallet: editWallet ? 'Sửa ví' : 'Thêm ví',
+  category: editCategory ? 'Sửa danh mục' : 'Thêm danh mục',
   entry: e ? 'Sửa giao dịch' : 'Ghi nhanh',
   budget: 'Ngân sách tháng',
 }
-const name = ref(''),
-  walletType = ref('cash'),
-  kind = ref<Kind>(e?.kind ?? 'expense')
+const name = ref(editCategory?.name ?? editWallet?.name ?? ''),
+  walletType = ref(editWallet?.kind ?? 'cash'),
+  kind = ref<Kind>(editCategory?.kind ?? e?.kind ?? 'expense')
 const wallet = ref(e?.wallet_id ?? props.report.wallets[0]?.id)
 const target = ref(e?.to_wallet_id)
 const categories = computed(() =>
@@ -49,7 +53,7 @@ const request_id = crypto.randomUUID()
 const valid = computed(() => {
   if (props.mode === 'category') return !!name.value.trim()
   if (props.mode === 'wallet')
-    return !!name.value.trim() && /^-?\d{1,12}$/.test(amount.value)
+    return !!name.value.trim() && (editWallet !== undefined || /^-?\d{1,12}$/.test(amount.value))
   if (!/^[1-9]\d{0,11}$/.test(amount.value)) return false
   if (props.mode === 'budget') return true
   return (
@@ -68,15 +72,20 @@ function switchType(k: Kind) {
 function save() {
   if (!valid.value || props.busy) return
   if (props.mode === 'wallet')
-    return emit('save', 'post', '/wallets', {
+    return emit('save', editWallet ? 'put' : 'post', editWallet ? '/wallets/' + editWallet.id : '/wallets', editWallet ? {
+      name: name.value,
+      kind: walletType.value,
+      version: editWallet.version,
+    } : {
       name: name.value,
       kind: walletType.value,
       opening: amount.value,
     })
   if (props.mode === 'category')
-    return emit('save', 'post', '/categories', {
+    return emit('save', editCategory ? 'put' : 'post', editCategory ? '/categories/' + editCategory.id : '/categories', {
       name: name.value,
       kind: kind.value,
+      version: editCategory?.version,
     })
   if (props.mode === 'budget')
     return emit('save', 'put', '/budgets', {
@@ -128,11 +137,15 @@ function save() {
           type="button"
           :key="k"
           :aria-pressed="kind === k"
+          :disabled="!!editCategory"
           @click="switchType(k)"
         >
           {{ kinds[k] }}
         </button>
       </div>
+      <p v-if="mode === 'category' && editCategory" class="category-kind-hint">
+        Loại thu hoặc chi được giữ nguyên để không thay đổi ý nghĩa của giao dịch cũ.
+      </p>
       <v-text-field
         v-if="mode === 'wallet' || mode === 'category'"
         v-model.trim="name"
@@ -151,7 +164,7 @@ function save() {
         ]"
       />
       <v-text-field
-        v-if="mode !== 'category'"
+        v-if="mode !== 'category' && !(mode === 'wallet' && editWallet)"
         v-model="amount"
         inputmode="numeric"
         maxlength="13"
@@ -214,7 +227,7 @@ function save() {
         <p v-if="e?.rule_id">Thay đổi chỉ áp dụng cho lần này.</p>
       </template>
       <p v-if="mode === 'wallet'">
-        Số dư ban đầu được giữ cố định sau khi tạo ví.
+        {{ editWallet ? 'Số dư ban đầu được giữ nguyên; hãy dùng giao dịch để điều chỉnh số dư.' : 'Số dư ban đầu được giữ cố định sau khi tạo ví.' }}
       </p>
       <v-alert v-if="error" type="error">{{ error }}</v-alert>
       <div class="actions">

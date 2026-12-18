@@ -46,7 +46,7 @@ final class Report
     {
         $book = $this->book;
         $balances = $book->rows('transactions')->groupBy('wallet_id')->selectRaw("wallet_id, sum(case when kind in ('income','received') then cast(amount as signed) else -cast(amount as signed) end) as delta");
-        $wallets = $book->rows('wallets')->leftJoinSub($balances, 'b', 'b.wallet_id', '=', 'wallets.id')->selectRaw('wallets.*, opening + coalesce(b.delta,0) as balance')->orderBy('wallets.id')->get();
+        $wallets = $book->rows('wallets')->whereNull('deleted_at')->leftJoinSub($balances, 'b', 'b.wallet_id', '=', 'wallets.id')->selectRaw('wallets.*, opening + coalesce(b.delta,0) as balance')->orderBy('wallets.id')->get();
         foreach ($wallets as $w) {
             $w->balance = (string) $w->balance;
         }
@@ -63,7 +63,16 @@ final class Report
         $page = new LengthAwarePaginator($this->entries($visible)->get(), $total, 20, $this->page);
         $totals = (clone $this->range)->selectRaw("COALESCE(SUM(CASE WHEN kind = 'income' THEN amount ELSE 0 END),0) AS income, COALESCE(SUM(CASE WHEN kind = 'expense' THEN amount ELSE 0 END),0) AS expense")->first();
 
-        return ['wallets' => $wallets, 'categories' => $book->rows('expense_categories')->orderBy('id')->get(),
+        $archivedWallets = $book->role === 'owner'
+            ? $book->rows('wallets')->whereNotNull('deleted_at')->leftJoinSub($balances, 'b', 'b.wallet_id', '=', 'wallets.id')->selectRaw('wallets.id, wallets.name, wallets.kind, wallets.version, wallets.deleted_at, opening + coalesce(b.delta,0) as balance')->orderBy('wallets.id')->get()
+            : [];
+        foreach ($archivedWallets as $wallet) {
+            $wallet->balance = (string) $wallet->balance;
+        }
+
+        return ['wallets' => $wallets, 'categories' => $book->rows('expense_categories')->whereNull('deleted_at')->orderBy('id')->get(),
+            'archived_wallets' => $archivedWallets,
+            'archived_categories' => $book->rows('expense_categories')->whereNotNull('deleted_at')->orderBy('id')->get(),
             'income' => (string) $totals->income,
             'expense' => (string) $totals->expense,
             'breakdown' => $breakdown, 'month' => $month, 'budget' => $budget, 'spent' => (string) $spent,

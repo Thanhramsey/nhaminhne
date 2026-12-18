@@ -6,14 +6,19 @@ export type Kind = 'expense' | 'income' | 'transfer'
 export type Category = {
   id: number
   name: string
+  version: number
+  deleted_at: string | null
   kind: Exclude<Kind, 'transfer'>
 }
-export type Wallet = {
+export type WalletMeta = {
   id: number
   name: string
   kind: 'cash' | 'account'
-  balance: string
+  version: number
+  deleted_at: string | null
 }
+export type Wallet = WalletMeta & { balance: string }
+export type ArchivedWallet = WalletMeta & { balance: string }
 export type Entry = {
   id: number
   created_by: number
@@ -37,7 +42,9 @@ export type Rule = Pick<
 export type Report = {
   enabled: true
   wallets: Wallet[]
+  archived_wallets: ArchivedWallet[]
   categories: Category[]
+  archived_categories: Category[]
   items: Entry[]
   rules: Rule[]
   income: string

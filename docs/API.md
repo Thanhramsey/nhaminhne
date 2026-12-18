@@ -51,10 +51,16 @@ Sanctum session, CSRF khi ghi. scope chỉ nhận personal hoặc household. spa
 
 | Method và đường dẫn tương đối | Request | Response |
 |---|---|---|
-| GET / | from, to dạng YYYY-MM-DD bao gồm hai đầu, page từ 1 | Khi tắt chỉ trả enabled false. Khi bật trả enabled, wallets, categories, income, expense, breakdown, month, budget, spent, rules, items, count và last_page. 20 khoản mỗi trang. Tổng và số dư là chuỗi VND nguyên |
+| GET / | from, to dạng YYYY-MM-DD bao gồm hai đầu, page từ 1 | Khi tắt chỉ trả enabled false. Khi bật trả enabled, wallets, archived_wallets (chỉ chủ sổ, gồm số dư hiện tại), categories, archived_categories, income, expense, breakdown, month, budget, spent, rules, items, count và last_page. 20 khoản mỗi trang. Tổng và số dư là chuỗi VND nguyên |
 | PUT settings | enabled boolean | 204. Lần bật đầu tạo danh mục gợi ý. Tắt dừng lịch lặp |
 | POST wallets | name tối đa 60, kind cash hoặc account, opening nguyên có dấu | 204 |
+| PUT wallets/{id} | name, kind cash/account, version | Chủ sổ sửa tên/loại ví đang dùng; số dư ban đầu không đổi; 204 |
+| DELETE wallets/{id} | version | Chủ sổ lưu trữ mềm ví, giữ lịch sử và dừng lịch lặp liên quan; 204 |
+| POST wallets/{id}/restore | version | Chủ sổ khôi phục ví đã lưu trữ; 204 |
 | POST categories | name tối đa 60, kind expense hoặc income | 204 |
+| PUT categories/{id} | name, version | Chủ sổ đổi tên danh mục cùng loại; 204 |
+| DELETE categories/{id} | version | Chủ sổ ẩn danh mục khỏi lựa chọn mới, giữ nguyên tham chiếu/tên lịch sử giao dịch; 204 |
+| POST categories/{id}/restore | version | Chủ sổ khôi phục danh mục đã ẩn; 204 |
 | PUT budgets | month YYYY-MM-01, amount nguyên dương | 204, đặt hoặc thay hạn mức cả sổ |
 | POST transactions | request_id UUID mới, kind income, expense hoặc transfer, wallet_id, amount, occurred_on, note tùy chọn tối đa 240, category_id cho thu chi hoặc to_wallet_id cho chuyển. monthly boolean tùy chọn cho thu chi | 204 |
 | PUT transactions/{id} | Dữ liệu như khi tạo, thêm version hiện tại, bỏ request_id và monthly | 204, chỉ sửa lần này |
@@ -63,7 +69,7 @@ Sanctum session, CSRF khi ghi. scope chỉ nhận personal hoặc household. spa
 | DELETE recurring/{id} | Không cần body | 204, dừng kỳ sau |
 | GET export/csv hoặc export/xlsx | from và to như GET, giới hạn 10 yêu cầu/phút | Tệp toàn kỳ, không giới hạn ở trang đang xem |
 
-Số tiền tối đa 999999999999 đồng. Ngày giao dịch từ 01/01/2000 đến hôm nay UTC+7. 401 hoặc 419 khi phiên không hợp lệ, 403 khi thiếu quyền, 404 khi ngoài phạm vi hoặc sổ tắt, 409 khi trùng tên cùng loại, UUID hoặc version cũ, 422 khi dữ liệu sai, 429 khi quá giới hạn, 503 khi lỗi truy vấn. Khi mất phản hồi hãy kiểm tra lại sổ trước khi gửi khoản mới.
+Mỗi cá nhân/hộ có tối đa một sổ tài chính; ví là các nguồn tiền bên trong sổ. Số tiền tối đa 999999999999 đồng. Ngày giao dịch từ 01/01/2000 đến hôm nay UTC+7. 401 hoặc 419 khi phiên không hợp lệ, 403 khi thiếu quyền, 404 khi ngoài phạm vi, ví/danh mục đã lưu trữ hoặc sổ tắt, 409 khi trùng tên cùng loại, UUID hoặc version cũ, 422 khi dữ liệu sai, 429 khi quá giới hạn, 503 khi lỗi truy vấn. Khi mất phản hồi hãy kiểm tra lại sổ trước khi gửi khoản mới.
 
 ## M5 · /api/v1/families/{family}
 Session Sanctum và CSRF khi ghi. Kiểm tra membership hiện hành của đại gia đình và kiểm tra riêng thành viên nhóm chi. Viewer chỉ đọc trong phạm vi được phép. Phản hồi private, no-store. POST tạo kèo và nhóm trả 201 với id. Các thao tác ghi khác trả 204.
@@ -86,7 +92,7 @@ Session Sanctum và CSRF khi ghi. Kiểm tra membership hiện hành của đạ
 | POST expense-groups/{group}/settlements | request_id UUID mới, recipient_id, amount đúng đề xuất hiện tại. Tài khoản gửi phải là bên trả |
 | PUT expense-groups/{group}/settlements/{item} | status received hoặc rejected do người nhận, cancelled do người trả, chỉ áp dụng lúc pending |
 
-401 hoặc 419 khi phiên lỗi, 403 khi thiếu quyền, 404 khi sai phạm vi hoặc ID, 409 khi trùng yêu cầu, đã chốt hoặc số dư đã thay đổi, 422 nếu sai tỷ lệ, số tiền, thành phần hoặc đầu vào, 503 khi truy vấn lỗi. Không truyền ID ví M4.
+Mỗi cá nhân/hộ có tối đa một sổ tài chính; ví là các nguồn tiền bên trong sổ. 401 hoặc 419 khi phiên lỗi, 403 khi thiếu quyền, 404 khi sai phạm vi hoặc ID ví/danh mục đã lưu trữ, 409 khi trùng yêu cầu hoặc version cũ, 422 nếu sai tỷ lệ, số tiền, thành phần hoặc đầu vào, 503 khi truy vấn lỗi. Không truyền ID ví M4.
 
 POST /api/v1/finance/{scope}/{space}/category-presets bổ sung danh mục gợi ý vào sổ đang bật, chủ sổ thực hiện, trả 204. Không tạo khoản thu chi.
 
@@ -214,3 +220,21 @@ GET directory family thêm can_manage, và với target quản lý được: bir
 
 ## Tên đăng nhập và liên hệ · 17/12/2026
 Hợp đồng hiện hành tại [USER_IDENTITY.md](USER_IDENTITY.md): login chỉ username; email nullable, thêm hai điện thoại, mạng xã hội và thông tin thêm. /me không trả national_id_masked, profile từ chối national_id/clear_national_id; cột encrypted legacy giữ nguyên. Các mô tả CCCD ở phần lịch sử trước đây không áp dụng cho API hiện hành.
+
+## Liên kết chi phí tiện ích với Thu chi
+GET /api/v1/finance/{personal|household}/{space}/link-options trả các ví và danh mục chi còn hoạt động; yêu cầu sổ đã bật và quyền ghi, phản hồi private/no-store. Khi ghi nhật ký xe hoặc thanh toán khoản định kỳ, POST /api/v1/tools/{scope}/{space}/{vehicles|bills}/{id}/logs có thể gửi `record_expense=true`, `finance_wallet_id`, `finance_category_id`, `finance_request_id`. Server dùng cùng ngày/số tiền của nhật ký để tạo giao dịch expense; cả nhật ký và giao dịch nằm trong một transaction, kiểm tra lại quyền, ví/danh mục trong đúng sổ và chống UUID trùng. Không tự ghi cho nhật ký không có chi phí; nhật ký bé hiện không có trường tiền.
+
+### Ghi chi tiện ích thực tế · mở rộng
+POST /api/v1/households/{household}/kitchen/prices chấp nhận thêm `record_expense=true`, `finance_wallet_id`, `finance_category_id`, `finance_request_id`. Server cộng tổng các dòng đã xác nhận, tạo một expense cho tổng hóa đơn trong cùng transaction với lịch sử mua/tủ lạnh; không nhận/gửi ảnh hoặc OCR text. POST /api/v1/installments/{scope}/{space}/payments/batch chấp nhận cùng các trường liên kết; nếu được chọn, server cộng tiền các kỳ hợp lệ và ghi một expense cho nhóm kỳ trong cùng transaction. Bỏ tùy chọn thì các luồng giữ hành vi cũ, không tự thay đổi ví.
+
+### Bổ sung Thu chi cho bản ghi đã lưu
+- `PUT /tools/{scope}/{space}/{module}/{id}/logs/{log}` nhận thêm `record_expense`, `finance_wallet_id`, `finance_category_id`, `finance_request_id` để bổ sung một giao dịch chi cùng sửa nhật ký chưa liên kết.
+- `POST /installments/{scope}/{space}/{contract}/payments/{payment}/finance` bổ sung kỳ đã tích, còn hiệu lực và có `paid_on`; body: `wallet_id`, `category_id`, `request_id`.
+- `POST /households/{household}/kitchen/prices/{batch}/finance` bổ sung tổng hóa đơn còn hiệu lực; body: `wallet_id`, `category_id`, `request_id`.
+- Các endpoint khóa bản ghi nguồn, kiểm quyền và scope finance book, chống ghi lặp qua liên kết và request UUID. GET chỉ trả boolean `finance_linked`, không trả ID giao dịch. Lịch sử trả góp không rõ ngày đóng không được gán ngày tự động.
+
+### Phân trang tiện ích
+- `GET /tools/{scope}/{space}/{module}?page=N` trả tối đa 30 hồ sơ và `count`, `last_page`.
+- `GET /tools/{scope}/{space}/{module}/{id}?logs_page=N&logs_kind=all|fuel|repair|maintenance|payment` trả 20 nhật ký, `logs_page`, `logs_last_page`, `logs_count`; tổng chi phí sửa chữa/bảo dưỡng và tiêu hao vẫn tính trên toàn bộ log phía server.
+
+`PATCH /installments/{scope}/{space}/{contract}/periods/{period}` khi `paid=true` nhận tùy chọn `record_expense`, `finance_wallet_id`, `finance_category_id`, `finance_request_id`. Bật tùy chọn sẽ ghi một expense bằng số tiền kỳ và `paid_on`, trong cùng transaction với payment; mặc định không tạo giao dịch. Chỉ nhận trên sổ personal/household đang bật và kiểm tra quyền Book.

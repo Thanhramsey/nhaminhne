@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onUnmounted, watch } from 'vue'
-import { VTextarea } from 'vuetify/components'
+import { VCheckbox, VTextarea } from 'vuetify/components'
 import { api, useAccount } from '../account/store'
 import DateField from '../calendar/DateField.vue'
 import { today } from '../calendar/dates'
@@ -25,6 +25,13 @@ const rows = ref<ReceiptRow[]>([]),
   percent = ref(0),
   reviewed = ref(false),
   hash = ref<string>()
+const recordExpense = ref(false),
+  financeLoading = ref(false),
+  financeWallets = ref<{ id: number; name: string }[]>([]),
+  financeCategories = ref<{ id: number; name: string }[]>([]),
+  financeWalletId = ref<number | null>(null),
+  financeCategoryId = ref<number | null>(null),
+  financeRequest = ref(crypto.randomUUID())
 let controller = new AbortController()
 let generation = 0,
   closed = false
@@ -45,6 +52,10 @@ watch(
   { deep: true },
 )
 const picked = computed(() => rows.value.filter((r) => r.selected))
+const expenseTotal = computed(() => picked.value.reduce(
+  (sum, row) => sum + (/^[1-9]\d{0,11}$/.test(row.total) ? BigInt(row.total) : 0n),
+  0n,
+))
 const valid = computed(
   () =>
     picked.value.length > 0 &&
@@ -123,6 +134,33 @@ function parse() {
   reviewed.value = false
   request.value = crypto.randomUUID()
 }
+async function toggleExpense(value: boolean | null) {
+  recordExpense.value = !!value
+  if (!recordExpense.value) return
+  financeLoading.value = true
+  error.value = ''
+  try {
+    const { data } = await api.get<{ wallets: { id: number; name: string }[]; categories: { id: number; name: string }[] }>(
+      '/finance/household/' + useAccount().profile!.active.id + '/link-options',
+    )
+    financeWallets.value = data.wallets
+    financeCategories.value = data.categories
+    financeWalletId.value = data.wallets[0]?.id ?? null
+    financeCategoryId.value = data.categories[0]?.id ?? null
+    if (!data.wallets.length || !data.categories.length)
+      error.value = 'Thêm ví và danh mục chi trong Thu chi trước khi liên kết.'
+  } catch (e) {
+    recordExpense.value = false
+    const status = (e as { response?: { status?: number } }).response?.status
+    error.value = status === 404
+      ? 'Thu chi chưa được bật trong hộ này.'
+      : status === 403
+        ? 'Bạn không có quyền ghi vào Thu chi trong hộ này.'
+        : 'Không tải được ví và danh mục chi.'
+  } finally {
+    financeLoading.value = false
+  }
+}
 async function save() {
   if (!valid.value || !reviewed.value || busy.value || reading.value) return
   if (
@@ -141,6 +179,14 @@ async function save() {
       image_hash: hash.value ?? null,
       shop: shop.value,
       purchased_on: day.value,
+      ...(recordExpense.value
+        ? {
+            record_expense: true,
+            finance_wallet_id: financeWalletId.value,
+            finance_category_id: financeCategoryId.value,
+            finance_request_id: financeRequest.value,
+          }
+        : {}),
       rows: picked.value.map(
         ({
           name,
@@ -170,6 +216,8 @@ async function save() {
     hash.value = undefined
     reviewed.value = false
     request.value = crypto.randomUUID()
+    financeRequest.value = crypto.randomUUID()
+    recordExpense.value = false
     emit('saved')
   } catch (e) {
     if (closed) return
@@ -315,10 +363,26 @@ async function save() {
         ><input type="checkbox" v-model="reviewed" /> Tôi đã đối chiếu tên,
         lượng, đơn vị, giá và các mục đưa vào tủ.</label
       >
-      <v-btn
+      <div v-if="rows.length" class="receipt-finance-link">
+        <v-checkbox
+          :model-value="recordExpense"
+          label="Ghi tổng hóa đơn đã chọn vào Thu chi"
+          color="primary"
+          hide-details
+          :loading="financeLoading"
+          :disabled="financeLoading || !valid || !reviewed"
+          @update:model-value="toggleExpense"
+        />
+        <template v-if="recordExpense">
+          <strong>Tổng chi: {{ new Intl.NumberFormat('vi-VN').format(expenseTotal) }} ₫</strong>
+          <v-select v-model="financeWalletId" :items="financeWallets" item-title="name" item-value="id" label="Ví chi" density="compact" />
+          <v-select v-model="financeCategoryId" :items="financeCategories" item-title="name" item-value="id" label="Danh mục chi" density="compact" />
+          <p>Chỉ tổng các dòng đã chọn được ghi một lần vào Thu chi. Ảnh và nội dung OCR không được gửi cùng giao dịch.</p>
+        </template>
+      </div>      <v-btn
         v-if="rows.length"
         color="primary"
-        :disabled="!valid || !reviewed"
+        :disabled="!valid || !reviewed || (recordExpense && (!financeWalletId || !financeCategoryId || expenseTotal > 999999999999n))"
         :loading="busy"
         @click="save"
         >Xác nhận và lưu {{ picked.length }} dòng</v-btn
@@ -338,6 +402,19 @@ async function save() {
   border-radius: 8px;
   margin: 16px 0;
 }
+.receipt-finance-link {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}
+.receipt-finance-link > .v-checkbox,
+.receipt-finance-link > strong,
+.receipt-finance-link > p { grid-column: 1 / -1; }
+.receipt-finance-link > p { margin: 0; color: var(--muted); font-size: 12px; }
 .receipt-camera {
   display: grid;
   gap: 12px;
@@ -350,6 +427,9 @@ async function save() {
 }
 .receipt-import details {
   margin: 16px 0;
+}
+@media (max-width: 599px) {
+  .receipt-finance-link { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
 

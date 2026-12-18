@@ -29,6 +29,13 @@ class FinanceController
                     return response()->json(['enabled' => false]);
                 }
                 switch ($action) {
+                    case 'finance.link-options':
+                        $book->write();
+
+                        return response()->json([
+                            'wallets' => $book->rows('wallets')->whereNull('deleted_at')->orderBy('name')->get(['id', 'name']),
+                            'categories' => $book->rows('expense_categories')->whereNull('deleted_at')->where('kind', 'expense')->orderBy('name')->get(['id', 'name']),
+                        ]);
                     case 'finance.show':
                         return response()->json(['enabled' => true] + (new Report($book, $request))->data());
                     case 'finance.sync':
@@ -40,6 +47,32 @@ class FinanceController
                         $data = $request->validate(['name' => 'required|string|max:60', 'kind' => 'required|in:cash,account', 'opening' => ['required', 'integer', 'regex:/\A-?[0-9]{1,12}\z/']]);
                         $this->add($book, 'wallets', $data);
                         break;
+                    case 'finance.wallet.change':
+                    case 'finance.wallet.delete':
+                    case 'finance.wallet.restore':
+                        $book->manage();
+                        $wallet = $book->rows('wallets')->where('id', $request->route('id'))->lockForUpdate()->first() ?? abort(404);
+                        $data = $request->validate(['version' => 'required|integer|min:1']);
+                        abort_if((int) $data['version'] !== $wallet->version, 409);
+                        if ($action === 'finance.wallet.change') {
+                            abort_if($wallet->deleted_at, 404);
+                            $data = $request->validate(['name' => 'required|string|max:60', 'kind' => 'required|in:cash,account']);
+                            abort_if($book->rows('wallets')->whereNull('deleted_at')->where('kind', $data['kind'])->where('name', trim($data['name']))->where('id', '!=', $wallet->id)->exists(), 409);
+                            $book->rows('wallets')->where('id', $wallet->id)->update(['name' => trim($data['name']), 'kind' => $data['kind'], 'version' => $wallet->version + 1, 'updated_at' => now()]);
+                        } elseif ($action === 'finance.wallet.delete') {
+                            abort_if($wallet->deleted_at, 404);
+                            $book->rows('wallets')->where('id', $wallet->id)->update(['deleted_at' => now(), 'version' => $wallet->version + 1, 'updated_at' => now()]);
+                            $book->rows('recurring_transactions')->where('wallet_id', $wallet->id)->whereNotNull('next_on')->update(['next_on' => null, 'updated_at' => now()]);
+                        } else {
+                            abort_unless($wallet->deleted_at, 409);
+                            $book->rows('wallets')->where('id', $wallet->id)->update(['deleted_at' => null, 'version' => $wallet->version + 1, 'updated_at' => now()]);
+                        }
+                        $book->audit(match ($action) {
+                            'finance.wallet.change' => 'wallet.rename',
+                            'finance.wallet.delete' => 'wallet.archive',
+                            default => 'wallet.restore',
+                        }, (int) $wallet->id);
+                        break;
                     case 'finance.presets':
                         $book->manage();
                         Categories::add($book);
@@ -49,6 +82,31 @@ class FinanceController
                         $book->manage();
                         $data = $request->validate(['name' => 'required|string|max:60', 'kind' => 'required|in:income,expense']);
                         $this->add($book, 'expense_categories', $data);
+                        break;
+                    case 'finance.category.change':
+                    case 'finance.category.delete':
+                    case 'finance.category.restore':
+                        $book->manage();
+                        $category = $book->rows('expense_categories')->where('id', $request->route('id'))->lockForUpdate()->first() ?? abort(404);
+                        $data = $request->validate(['version' => 'required|integer|min:1']);
+                        abort_if((int) $data['version'] !== $category->version, 409);
+                        if ($action === 'finance.category.change') {
+                            abort_if($category->deleted_at, 404);
+                            $name = $request->validate(['name' => 'required|string|max:60'])['name'];
+                            abort_if($book->rows('expense_categories')->where('kind', $category->kind)->where('name', trim($name))->where('id', '!=', $category->id)->exists(), 409);
+                            $book->rows('expense_categories')->where('id', $category->id)->update(['name' => trim($name), 'version' => $category->version + 1, 'updated_at' => now()]);
+                        } elseif ($action === 'finance.category.delete') {
+                            abort_if($category->deleted_at, 404);
+                            $book->rows('expense_categories')->where('id', $category->id)->update(['deleted_at' => now(), 'version' => $category->version + 1, 'updated_at' => now()]);
+                        } else {
+                            abort_unless($category->deleted_at, 409);
+                            $book->rows('expense_categories')->where('id', $category->id)->update(['deleted_at' => null, 'version' => $category->version + 1, 'updated_at' => now()]);
+                        }
+                        $book->audit(match ($action) {
+                            'finance.category.change' => 'category.rename',
+                            'finance.category.delete' => 'category.delete',
+                            default => 'category.restore',
+                        }, (int) $category->id);
                         break;
                     case 'finance.budget':
                         $book->manage();

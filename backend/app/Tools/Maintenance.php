@@ -3,6 +3,8 @@
 namespace App\Tools;
 
 use Carbon\CarbonImmutable;
+use App\Finance\Book;
+use App\Finance\Entries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -57,7 +59,7 @@ final class Maintenance
         DB::table('inbox_items')->whereIn('event_id', $events)->delete();
     }
 
-    public static function changeLog(Registry $tools, object $row, Request $r): void
+    public static function changeLog(Registry $tools, object $row, Request $r, string $scope, int $space): void
     {
         $query = DB::table('tool_logs')->where('tool_record_id', $row->id)->where('id', $r->route('file'));
         $log = $query->lockForUpdate()->first() ?? abort(404);
@@ -79,8 +81,36 @@ final class Maintenance
             }
             $query->delete();
         } else {
-            $data = $r->validate(['amount' => 'required|integer|min:0|max:999999999999', 'note' => 'nullable|string|max:240']);
+            $data = $r->validate([
+                'amount' => 'required|integer|min:0|max:999999999999', 'note' => 'nullable|string|max:240',
+                'record_expense' => 'sometimes|boolean',
+                'finance_wallet_id' => 'required_if:record_expense,1|integer|min:1',
+                'finance_category_id' => 'required_if:record_expense,1|integer|min:1',
+                'finance_request_id' => 'required_if:record_expense,1|uuid',
+            ]);
+            $recordExpense = ! empty($data['record_expense']);
+            unset($data['record_expense'], $data['finance_wallet_id'], $data['finance_category_id'], $data['finance_request_id']);
+            abort_if($recordExpense && $log->finance_transaction_id, 409, 'Khoản này đã được ghi vào Thu chi.');
             $query->update($data + ['version' => $log->version + 1, 'updated_at' => now()]);
+            if ($recordExpense) {
+                abort_if((int) $data['amount'] < 1, 422, 'Chi phí phải lớn hơn 0 để ghi vào Thu chi.');
+                $input = $r->validate([
+                    'finance_wallet_id' => 'required|integer|min:1',
+                    'finance_category_id' => 'required|integer|min:1',
+                    'finance_request_id' => 'required|uuid',
+                ]);
+                $book = Book::resolve($scope, $space);
+                abort_unless($book->enabled, 422, 'Thu chi chưa được bật trong không gian này.');
+                $book->write($log->created_by);
+                Entries::save($book, Request::create('/', 'POST', [
+                    'wallet_id' => $input['finance_wallet_id'], 'category_id' => $input['finance_category_id'],
+                    'amount' => $data['amount'], 'occurred_on' => $log->day, 'kind' => 'expense',
+                    'note' => mb_substr(trim(($row->name ?? 'Khoản tiện ích').' · '.($data['note'] ?? '')), 0, 240),
+                    'request_id' => $input['finance_request_id'],
+                ]), null);
+                $transactionId = $book->rows('transactions')->where('request_id', strtolower($input['finance_request_id']))->value('id') ?? abort(500);
+                $query->update(['finance_book_id' => $book->id, 'finance_transaction_id' => $transactionId]);
+            }
         }
     }
 

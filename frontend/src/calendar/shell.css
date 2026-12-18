@@ -191,6 +191,15 @@
   font-weight: 600;
   flex-shrink: 0;
   font-size: 15px;
+  overflow: hidden;
+}
+.avatar .account-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  object-fit: cover;
+  border-radius: inherit;
 }
 .switcher {
   position: relative;

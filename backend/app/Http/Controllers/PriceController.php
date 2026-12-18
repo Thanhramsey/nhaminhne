@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Finance\Book;
+use App\Finance\Entries;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +26,13 @@ final class PriceController
                     if (! empty($data['unit'])) {
                         $query->where('unit', $data['unit']);
                     }
-                    $page = $query->whereNull('voided_at')->orderByDesc('purchased_on')->orderByDesc('id')->paginate(30);
+                    $page = $query->leftJoin('purchase_batches as batch', function ($join) use ($household) {
+                        $join->on('batch.household_id', '=', 'purchase_prices.household_id')->on('batch.id', '=', 'purchase_prices.purchase_batch_id');
+                    })->select('purchase_prices.*', 'batch.finance_transaction_id as linked_transaction_id')->whereNull('purchase_prices.voided_at')->orderByDesc('purchase_prices.purchased_on')->orderByDesc('purchase_prices.id')->paginate(30);
 
                     foreach ($page as $row) {
+                        $row->finance_linked = $row->linked_transaction_id !== null;
+                        unset($row->linked_transaction_id);
                         $row->previous = DB::table('purchase_prices')->where('household_id', $household)->whereNull('voided_at')->where('name', $row->name)->where('unit', $row->unit)->where(function ($q) use ($row) {
                             $q->where('purchased_on', '<', $row->purchased_on)->orWhere(function ($q) use ($row) {
                                 $q->where('purchased_on', $row->purchased_on)->where('id', '<', $row->id);
@@ -37,6 +43,27 @@ final class PriceController
                     return response()->json(['items' => $page->items(), 'last_page' => $page->lastPage(), 'count' => $page->total()]);
                 }
                 Gate::authorize('participate', $role);
+                if ($r->isMethod('post') && $r->route('id')) {
+                    $batch = DB::table('purchase_batches')->where('household_id', $household)->where('id', $r->route('id'))->lockForUpdate()->first() ?? abort(404);
+                    Gate::authorize('write-finance', [$role, $batch->created_by]);
+                    abort_if($batch->finance_transaction_id, 409, 'Hóa đơn này đã được ghi vào Thu chi.');
+                    $input = $r->validate(['wallet_id' => 'required|integer|min:1', 'category_id' => 'required|integer|min:1', 'request_id' => 'required|uuid']);
+                    $prices = DB::table('purchase_prices')->where('household_id', $household)->where('purchase_batch_id', $batch->id)->whereNull('voided_at');
+                    $total = (int) $prices->sum('total');
+                    $day = $prices->min('purchased_on');
+                    abort_if($total < 1 || $total > 999999999999 || ! $day, 422);
+                    $book = Book::resolve('household', $household);
+                    abort_unless($book->enabled, 422, 'Thu chi chưa được bật cho hộ này.');
+                    $book->write((int) $batch->created_by);
+                    Entries::save($book, Request::create('/', 'POST', [
+                        'wallet_id' => $input['wallet_id'], 'category_id' => $input['category_id'], 'amount' => $total,
+                        'occurred_on' => $day, 'kind' => 'expense', 'note' => 'Mua sắm thực phẩm', 'request_id' => $input['request_id'],
+                    ]), null);
+                    $transactionId = $book->rows('transactions')->where('request_id', strtolower($input['request_id']))->value('id') ?? abort(500);
+                    DB::table('purchase_batches')->where('household_id', $household)->where('id', $batch->id)->update(['finance_book_id' => $book->id, 'finance_transaction_id' => $transactionId, 'updated_at' => now()]);
+
+                    return response()->noContent()->header('Cache-Control', 'private, no-store');
+                }
                 if ($r->isMethod('delete')) {
                     $id = (int) $r->route('id');
                     $row = (clone $query)->where('id', $id)->first() ?? abort(404);
@@ -50,6 +77,10 @@ final class PriceController
                 }
                 $data = $r->validate([
                     'request_id' => 'required|uuid', 'image_hash' => ['nullable', 'string', 'regex:/\A[0-9a-f]{64}\z/'],
+                    'record_expense' => 'sometimes|boolean',
+                    'finance_wallet_id' => 'required_if:record_expense,1|integer|min:1',
+                    'finance_category_id' => 'required_if:record_expense,1|integer|min:1',
+                    'finance_request_id' => 'required_if:record_expense,1|uuid',
                     'shop' => 'nullable|string|max:100',
                     'purchased_on' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.now('Asia/Ho_Chi_Minh')->toDateString(),
                     'rows' => 'required|array|list|min:1|max:60',
@@ -76,6 +107,24 @@ final class PriceController
                         $lot = DB::table('pantry_items')->insertGetId(['household_id' => $household, 'created_by' => auth()->id(), 'name' => $item['name'], 'quantity' => $item['quantity'], 'unit' => $item['unit'], 'location' => $item['location'], 'expires_on' => $item['expires_on'], 'created_at' => now(), 'updated_at' => now()]);
                     }
                     DB::table('purchase_prices')->insert(['household_id' => $household, 'purchase_batch_id' => $batch, 'created_by' => auth()->id(), 'pantry_item_id' => $lot, 'name' => $item['name'], 'quantity' => $item['quantity'], 'unit' => $item['unit'], 'total' => $item['total'], 'purchased_on' => $data['purchased_on'], 'shop' => $data['shop'] ?? null, 'created_at' => now(), 'updated_at' => now()]);
+                }
+                if (! empty($data['record_expense'])) {
+                    $expenseTotal = array_sum(array_map(static fn ($item) => (int) $item['total'], $data['rows']));
+                    abort_if($expenseTotal < 1 || $expenseTotal > 999999999999, 422, 'Tổng hóa đơn phải nằm trong giới hạn Thu chi.');
+                    $book = Book::resolve('household', $household);
+                    abort_unless($book->enabled, 422, 'Hãy bật Thu chi cho hộ này trước.');
+                    $financeRequest = Request::create('/', 'POST', [
+                        'wallet_id' => $data['finance_wallet_id'],
+                        'category_id' => $data['finance_category_id'],
+                        'amount' => $expenseTotal,
+                        'occurred_on' => $data['purchased_on'],
+                        'kind' => 'expense',
+                        'note' => 'Mua sắm thực phẩm',
+                        'request_id' => $data['finance_request_id'],
+                    ]);
+                    Entries::save($book, $financeRequest, null);
+                    $transactionId = $book->rows('transactions')->where('request_id', strtolower($data['finance_request_id']))->value('id') ?? abort(500);
+                    DB::table('purchase_batches')->where('household_id', $household)->where('id', $batch)->update(['finance_book_id' => $book->id, 'finance_transaction_id' => $transactionId, 'updated_at' => now()]);
                 }
                 $this->audit($household, 'price.import', $batch);
 

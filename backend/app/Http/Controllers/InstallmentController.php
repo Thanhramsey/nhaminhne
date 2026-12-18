@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Finance\Book;
+use App\Finance\Entries;
 use App\Finance\InstallmentSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -54,6 +55,23 @@ final class InstallmentController
                 if ($id) {
                     abort_unless($row, 404);
                 }
+                if ($r->route()->getName() === 'installments.finance-link') {
+                    abort_unless($row && ! $row->closed, 409);
+                    $payment = $book->rows('installment_payments')->where('contract_id', $id)->where('id', $r->route('payment'))->lockForUpdate()->first() ?? abort(404);
+                    abort_unless($payment->paid_on !== null && $payment->voided_at === null, 409, 'Chỉ bổ sung được khoản đã tích và có ngày đóng.');
+                    abort_if($payment->finance_transaction_id, 409, 'Khoản này đã được ghi vào Thu chi.');
+                    $book->write((int) $payment->created_by);
+                    $input = $r->validate(['wallet_id' => 'required|integer|min:1', 'category_id' => 'required|integer|min:1', 'request_id' => 'required|uuid']);
+                    Entries::save($book, Request::create('/', 'POST', [
+                        'wallet_id' => $input['wallet_id'], 'category_id' => $input['category_id'], 'amount' => $payment->amount,
+                        'occurred_on' => $payment->paid_on, 'kind' => 'expense', 'note' => mb_substr('Trả góp · '.$row->name, 0, 240),
+                        'request_id' => $input['request_id'],
+                    ]), null);
+                    $transactionId = $book->rows('transactions')->where('request_id', strtolower($input['request_id']))->value('id') ?? abort(500);
+                    $book->rows('installment_payments')->where('id', $payment->id)->update(['finance_book_id' => $book->id, 'finance_transaction_id' => $transactionId, 'updated_at' => now()]);
+
+                    return response()->noContent()->header('Cache-Control', 'private, no-store');
+                }
                 $today = now('Asia/Ho_Chi_Minh')->toDateString();
                 if ($r->isMethodSafe()) {
                     if ($row) {
@@ -67,6 +85,8 @@ final class InstallmentController
                         })->select('installment_payments.*', 'period.sequence', 'period.due_on')->orderByDesc('installment_payments.id')->paginate(24);
                         foreach ($history as $p) {
                             $p->amount = (string) $p->amount;
+                            $p->finance_linked = $p->finance_book_id !== null && $p->finance_transaction_id !== null;
+                            unset($p->finance_book_id, $p->finance_transaction_id);
                         }
 
                         $row->history_count = $history->total();
@@ -117,10 +137,32 @@ final class InstallmentController
                     $paid = (bool) $r->validate(['paid' => 'required|boolean'])['paid'];
                     if ($paid) {
                         abort_if($active, 409, 'Kỳ đã được ghi đóng.');
-                        $input = $r->validate(['paid_on' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.$today, 'note' => 'nullable|string|max:240', 'request_id' => 'required|uuid']);
+                        $input = $r->validate([
+                            'paid_on' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.$today,
+                            'note' => 'nullable|string|max:240', 'request_id' => 'required|uuid',
+                            'record_expense' => 'sometimes|boolean',
+                            'finance_wallet_id' => 'required_if:record_expense,1|integer|min:1',
+                            'finance_category_id' => 'required_if:record_expense,1|integer|min:1',
+                            'finance_request_id' => 'required_if:record_expense,1|uuid',
+                        ]);
                         abort_if($book->rows('installment_payments')->where('request_id', $input['request_id'])->exists(), 409);
                         abort_if($payments->count() >= 1000, 422, 'Đã đủ 1000 lần ghi lịch sử cho hợp đồng.');
-                        $book->insert('installment_payments', ['contract_id' => $id, 'period_id' => $period->id, 'created_by' => auth()->id(), 'amount' => $period->amount] + $input);
+                        $recordExpense = ! empty($input['record_expense']);
+                        $financeWallet = $input['finance_wallet_id'] ?? null;
+                        $financeCategory = $input['finance_category_id'] ?? null;
+                        $financeRequest = $input['finance_request_id'] ?? null;
+                        unset($input['record_expense'], $input['finance_wallet_id'], $input['finance_category_id'], $input['finance_request_id']);
+                        $paymentId = $book->insert('installment_payments', ['contract_id' => $id, 'period_id' => $period->id, 'created_by' => auth()->id(), 'amount' => $period->amount] + $input);
+                        if ($recordExpense) {
+                            $book->write();
+                            Entries::save($book, Request::create('/', 'POST', [
+                                'wallet_id' => $financeWallet, 'category_id' => $financeCategory,
+                                'amount' => $period->amount, 'occurred_on' => $input['paid_on'], 'kind' => 'expense',
+                                'note' => mb_substr('Trả góp · '.$row->name, 0, 240), 'request_id' => $financeRequest,
+                            ]), null);
+                            $transactionId = $book->rows('transactions')->where('request_id', strtolower($financeRequest))->value('id') ?? abort(500);
+                            $book->rows('installment_payments')->where('id', $paymentId)->update(['finance_book_id' => $book->id, 'finance_transaction_id' => $transactionId, 'updated_at' => now()]);
+                        }
                     } else {
                         abort_unless($active, 409, 'Kỳ chưa được ghi đóng.');
                         $payments->where('id', $active->id)->update(['voided_at' => now(), 'updated_at' => now()]);

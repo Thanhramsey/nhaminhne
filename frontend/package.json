@@ -23,6 +23,7 @@
     "@mdi/js": "^7.4.47",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/vie": "^1.0.0",
+    "@twistedandy/bigger-picture": "1.4.8",
     "axios": "^1.22.0",
     "echarts": "^6.1.0",
     "pinia": "^3.0.4",

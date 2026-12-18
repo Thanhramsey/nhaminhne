@@ -17,7 +17,7 @@ const colors = [
 ]
 const rows = computed(() =>
   props.report.breakdown.map((row, i) => ({
-    name: props.report.categories.find((c) => c.id === row.category_id)?.name,
+    name: [...props.report.categories, ...props.report.archived_categories].find((c) => c.id === row.category_id)?.name,
     total: money(row.total),
     value: Number(
       (BigInt(row.total) * 1000000n) / BigInt(props.report.expense),
