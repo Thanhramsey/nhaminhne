@@ -45,10 +45,6 @@ function openPhoto(entry: Entry, element: HTMLAnchorElement) {
     maxZoom: 4,
     thumbs: items.length > 1,
     download: true,
-    onOpen: (container, item) => {
-      if (item.type === 'image' && ((item.width ?? 0) > container.clientWidth || (item.height ?? 0) > container.clientHeight))
-        item.zoom = true
-    },
     labels: { close: 'Đóng', download: 'Tải xuống', prev: 'Trước', next: 'Tiếp', thumb: 'Mở tệp', gallery: 'Nhật ký của bé' },
   })
 }
@@ -78,4 +74,13 @@ onUnmounted(() => photoGallery?.close())
 .child-media-thumb img, .child-media-thumb video { width: 100%; height: 150px; object-fit: cover; display: block; }
 .child-media-thumb:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .child-video-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 28px; text-shadow: 0 2px 8px #000; background: #0002; pointer-events: none; }
+@media(max-width:959px) {
+  .child-photo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin:10px 0 0; }
+  .child-photo-grid:has(> :nth-child(5)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .child-photo-grid .child-media-thumb { aspect-ratio:1; touch-action:manipulation; }
+  .child-photo-grid .child-media-thumb :is(img,video) { height:100%; width:100%; }
+  .child-photo-grid .child-media-thumb:first-child:is(:only-child,:nth-last-child(3)) { grid-column:1/-1; aspect-ratio:16/10; }
+  .child-photo-grid .child-media-thumb:only-child img { object-fit:contain; background:var(--shade); }
+  .child-photo-grid .child-media-thumb:first-child:nth-last-child(5) { grid-column:span 2; grid-row:span 2; }
+}
 </style>

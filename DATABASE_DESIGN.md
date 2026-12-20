@@ -1,5 +1,16 @@
 # Thiết kế dữ liệu
 
+## Góc chia sẻ · 000047
+
+family_posts gồm id, family_group_id FK, author_user_id FK, body, request_id UUID, version, timestamps, deleted_at. Unique family/author/request, index family/deleted/id và family/author/id.
+family_post_replies gồm id, post_id FK cascade, author_user_id FK, body, request_id UUID, timestamps, deleted_at. Unique post/author/request, index post/deleted/id. Quyền còn kiểm membership actor/tác giả hiện hành ở server, không dựa FK. Không liên kết child_profiles hoặc dữ liệu tài chính.
+
+| Quan hệ | Bản ghi phụ |
+| --- | --- |
+| family_groups 1 → N | family_posts |
+| users 1 → N | family_posts, family_post_replies |
+| family_posts 1 → N | family_post_replies |
+
 ## Tùy chọn nhắc cá nhân · 000046
 - users 1 → 0..1 personal_alert_settings. user_id là PK/FK cascade, clubs JSON chứa id CLB nguồn và tên hiển thị, football_minutes nullable (15/30), birthday_days nullable (0/1/3/7), version và timestamps. NULL tắt từng loại Push. Không sao chép ngày sinh hoặc sự kiện vào bảng này. Ghi khóa user, kiểm version. Down bị chặn khi bảng còn dữ liệu.
 

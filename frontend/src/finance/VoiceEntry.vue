@@ -7,10 +7,12 @@ import { money } from './ledger'
 
 interface Recognition {
   lang: string
-  onresult: (event: { results: { 0: { 0: { transcript: string } } } }) => void
+  interimResults: boolean
+  onresult: (event: { results: ArrayLike<{ 0: { transcript: string }; isFinal:boolean }> }) => void
   onerror: (event: { error: string }) => void
   onend: () => void
   start(): void
+  stop(): void
   abort(): void
 }
 type Engine = new () => Recognition
@@ -21,46 +23,80 @@ const emit = defineEmits<{ apply: [data: NonNullable<ReturnType<typeof spokenEnt
 const phrase = ref('')
 const preview = computed(() => spokenEntry(phrase.value))
 const listening = ref(false)
+const finishing = ref(false)
 const message = ref('')
 const expanded = ref(false)
 let current: Recognition | undefined
-function stop() {
+let timer = 0
+function cancel() {
+  clearTimeout(timer)
   const old = current
   current = undefined
+  finishing.value = false
   listening.value = false
   old?.abort()
 }
+function finish() {
+  if (!current || finishing.value) return
+  finishing.value = true
+  clearTimeout(timer)
+  timer = window.setTimeout(() => {
+    cancel()
+    message.value = phrase.value ? 'Chỉ nhận được một phần. Hãy kiểm tra câu bên dưới.' : 'Chưa nhận được lời nói. Thử micro trên bàn phím.'
+  },5000)
+  try { current.stop() } catch { cancel(); message.value = 'Hãy kiểm tra câu vừa nhập.' }
+}
 function listen() {
-  if (listening.value) return stop()
+  if (listening.value) return finish()
   if (!EngineClass) return
   message.value = ''
   try {
     const r = current = new EngineClass()
     r.lang = 'vi-VN'
-    r.onresult = event => { if (current === r) phrase.value = event.results[0][0].transcript }
+    r.interimResults = true
+    let final = false
+    r.onresult = event => {
+      if (current !== r) return
+      const parts = Array.from(event.results)
+      const text = parts.map(p => p[0].transcript.trim()).join(' ').trim()
+      if (text) phrase.value = text
+      final = !!text && parts.every(p => p.isFinal)
+    }
     r.onerror = event => {
       if (current !== r) return
-      message.value = ['not-allowed','service-not-allowed'].includes(event.error)
-        ? 'Micro bị chặn. Kiểm tra quyền hoặc dùng micro trên bàn phím.'
-        : 'Chưa nghe rõ. Thử lại hoặc nhập câu bên dưới.'
-      stop()
+      const errors:Record<string,string> = {
+        'not-allowed':'Cho phép trang này dùng micro trong cài đặt trình duyệt và quyền ứng dụng.',
+        'service-not-allowed':'Thiết bị đang chặn dịch vụ nhận dạng giọng nói.',
+        'audio-capture':'Không mở được micro. Hãy đóng ứng dụng khác đang dùng micro.',
+        network:'Không kết nối được dịch vụ nhận dạng. Kiểm tra mạng.',
+        'language-not-supported':'Thiết bị chưa hỗ trợ nhận dạng tiếng Việt.',
+      }
+      message.value = (errors[event.error] ?? 'Chưa nghe rõ.') + ' Bạn có thể dùng micro trên bàn phím.'
+      cancel()
     }
-    r.onend = () => { if (current === r) { listening.value = false; current = undefined } }
+    r.onend = () => {
+      if (current !== r) return
+      current = undefined
+      cancel()
+      if (!final) message.value = phrase.value ? 'Hãy kiểm tra lại câu nhận dạng tạm thời.' : 'Chưa nghe được câu nào. Thử micro trên bàn phím.'
+    }
+    phrase.value = ''
     listening.value = true
+    timer = window.setTimeout(finish,20000)
     r.start()
-  } catch { stop(); message.value = 'Không mở được micro. Hãy dùng bàn phím.' }
+  } catch { cancel(); message.value = 'Không mở được micro. Hãy dùng bàn phím.' }
 }
-onBeforeUnmount(stop)
+onBeforeUnmount(cancel)
 </script>
 <template>
   <div class="voice-entry">
     <v-btn type="button" color="primary" variant="tonal" :prepend-icon="mdiMicrophoneOutline"
-      :aria-expanded="expanded" @click="stop(); expanded = !expanded">Nhập bằng giọng nói</v-btn>
+      :aria-expanded="expanded" @click="cancel(); expanded = !expanded">Nhập bằng giọng nói</v-btn>
     <div v-if="expanded" class="voice-box" aria-live="polite">
       <small v-if="EngineClass && isSecureContext">Trình duyệt có thể gửi giọng nói đến dịch vụ nhận dạng. Chỉ bật nếu bạn đồng ý.</small>
       <small v-else>Dùng micro trên bàn phím để đọc vào ô bên dưới.</small>
       <v-btn v-if="EngineClass && isSecureContext" type="button" :prepend-icon="listening ? mdiStop : mdiMicrophoneOutline"
-        color="primary" @click="listen">{{ listening ? 'Đang nghe · Dừng' : 'Bật micro' }}</v-btn>
+        color="primary" :disabled="finishing" @click="listen">{{ finishing ? 'Đang nhận kết quả…' : listening ? 'Đang nghe · Dừng' : 'Bật micro' }}</v-btn>
       <small v-if="message">{{ message }}</small>
       <v-text-field v-model="phrase" label="Ví dụ: Hôm qua đổ xăng 500 nghìn" :disabled="listening"
         maxlength="180" hide-details autocomplete="off" @keydown.enter.prevent />

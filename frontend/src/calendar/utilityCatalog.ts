@@ -2,12 +2,12 @@ import {
   mdiHeadphones, mdiCarInfo, mdiBankOutline, mdiLightbulbOnOutline,
   mdiBabyFaceOutline, mdiBagSuitcaseOutline, mdiCalculatorVariantOutline, mdiCalendarMonthOutline,
   mdiCarOutline, mdiCoffeeOutline, mdiCreditCardOutline, mdiFileClockOutline, mdiGasStationOutline,
-  mdiGold, mdiHomeOutline, mdiMagnify, mdiNotebookOutline, mdiPiggyBankOutline, mdiPotSteamOutline,
+  mdiGold, mdiHomeOutline, mdiMagnify, mdiNotebookOutline, mdiPiggyBankOutline, mdiSilverwareForkKnife,
   mdiShieldCheckOutline, mdiSoccer, mdiTimerSand, mdiTransmissionTower, mdiWalletOutline,
   mdiWeatherPouring, mdiFamilyTree, mdiAccountGroupOutline, mdiBookOpenPageVariantOutline,
 } from '@mdi/js'
 
-export type DailyKey = 'fuel' | 'gold' | 'coffee' | 'outage' | 'football' | 'rain' | 'rates' | 'inspection'
+export type DailyKey = 'fuel' | 'gold' | 'coffee' | 'outage' | 'football' | 'rain' | 'rates' | 'inspection' | 'meals'
 export type Scope = 'personal' | 'household' | 'family_group'
 export type Tool = {
   key: string
@@ -28,6 +28,7 @@ export function utilityCatalog(scope: Scope) {
       tool('listen', 'Nghe & thư giãn', mdiHeadphones, 'purple', 'radio podcast âm thanh tiếng mưa nhạc'),
       tool('reader', 'Đọc truyện', mdiBookOpenPageVariantOutline, 'mint', 'sách văn học tiểu thuyết cổ tích tự cuộn'),
       tool('tips', 'Mẹo vặt', mdiLightbulbOnOutline, 'gold', 'cuộc sống nhà cửa văn phòng văn phong thể thao công thức nấu ăn công nghệ du lịch học tập'),
+      tool('meals', 'Hôm nay ăn gì?', mdiSilverwareForkKnife, 'orange', 'gợi ý thực đơn món ăn công thức cách nấu'),
       tool('fuel', 'Xăng dầu', mdiGasStationOutline, 'mint', 'giá nhiên liệu'),
       tool('outage', 'Lịch cúp điện', mdiTransmissionTower, 'orange', 'mất điện ngừng cung cấp'),
       tool('gold', 'Giá vàng', mdiGold, 'gold'),
@@ -40,8 +41,8 @@ export function utilityCatalog(scope: Scope) {
       tool('rates', 'Lãi suất ngân hàng', mdiBankOutline, 'gold', 'tiết kiệm tiền gửi kỳ hạn BIDV OCB'),
     ] },
     { title: 'Gia đình & nhà cửa', items: [
+      tool('posts', 'Góc chia sẻ', mdiAccountGroupOutline, 'mint', 'bài đăng cá nhân người thân phản hồi đại gia đình'),
       tool('children', 'Bé nhà mình', mdiBabyFaceOutline, 'rose', 'nhật ký tiêm chủng trẻ em'),
-      tool('kitchen', 'Căn bếp', mdiPotSteamOutline, 'orange', 'thực đơn món ăn tủ lạnh đi chợ', household),
       tool('documents', 'Giấy tờ & hạn nhắc', mdiFileClockOutline, 'blue', 'bảo hiểm đăng kiểm hộ chiếu', !family),
       tool('items', 'Đồ này cất đâu', mdiMagnify, 'purple', 'tìm đồ cho mượn', household),
       family ? tool('registry', 'Gia phả', mdiFamilyTree, 'mint', 'cây gia đình ngày giỗ')

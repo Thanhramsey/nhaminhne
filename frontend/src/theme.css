@@ -33,6 +33,17 @@ button, a, summary, .v-btn {
     align-self: flex-start;
     margin-top: calc(var(--app-visible-top, 0px) + 12px) !important;
   }
+  /* The reader uses the visible viewport, including when the keyboard is open. */
+  .v-overlay.v-dialog.reader-dialog > .v-overlay__content {
+    position: fixed;
+    top: var(--app-visible-top, 0px);
+    left: 0;
+    width: 100%;
+    height: var(--app-visible-height, 100dvh);
+    max-width: 100% !important;
+    max-height: var(--app-visible-height, 100dvh) !important;
+    margin: 0 !important;
+  }
 }
 html,
 body,

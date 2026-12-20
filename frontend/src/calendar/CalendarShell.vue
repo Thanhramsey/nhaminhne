@@ -116,6 +116,7 @@ const ContactsView = defineAsyncComponent(
   () => import('../contacts/ContactsView.vue'),
 )
 const ItemsView = defineAsyncComponent(() => import('../items/ItemsView.vue'))
+const FamilyPosts = defineAsyncComponent(() => import('../activities/FamilyPosts.vue'))
 const ToolsView = defineAsyncComponent(() => import('../tools/ToolsView.vue'))
 const DocumentView = defineAsyncComponent(() => import('../documents/DocumentView.vue'))
 const Calculators = defineAsyncComponent(
@@ -123,6 +124,7 @@ const Calculators = defineAsyncComponent(
 )
 const BookView = defineAsyncComponent(() => import('../finance/BookView.vue'))
 const titles: Record<string, string> = {
+  posts: 'Góc chia sẻ',
   documents: 'Giấy tờ & hạn nhắc',
   inbox: 'Thông báo',
   kitchen: 'Căn bếp',
@@ -194,7 +196,7 @@ const quickActions = computed(() =>
       key: 'kitchen',
       title: 'Căn bếp',
       icon: mdiSilverwareForkKnife,
-      show: active.value.type === 'household',
+      show: false,
     },
     {
       key: 'contacts',
@@ -806,6 +808,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
         v-else-if="tab === 'kitchen' && active.type === 'household'"
       />
       <ReadinessView v-else-if="tab === 'readiness'" />
+      <FamilyPosts v-else-if="tab === 'posts'" />
       <DocumentView v-else-if="tab === 'documents' && active.type !== 'family_group'" />
       <ChildrenView
         v-else-if="tab === 'children'"

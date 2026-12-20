@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InstallGuide from './InstallGuide.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 import { mdiCellphoneArrowDown, mdiBellRingOutline } from '@mdi/js'
@@ -123,15 +124,7 @@ async function sendTest() {
     <section class="install-section">
       <details class="install-help">
       <summary><v-icon :icon="mdiCellphoneArrowDown" /> Cài ứng dụng <span>Hướng dẫn</span></summary>
-      <p>
-        <strong>Android</strong> · Mở Chrome, chọn menu ⋮ rồi Cài đặt ứng dụng
-        hoặc Thêm vào màn hình chính.
-      </p>
-      <p>
-        <strong>iPhone, iPad</strong> · Mở Safari, chọn Chia sẻ rồi Thêm vào Màn
-        hình chính. Từ iOS 16.4, hãy mở ứng dụng từ biểu tượng mới để bật thông
-        báo.
-      </p>
+      <InstallGuide />
       <p>
         <strong>Máy tính</strong> · Chọn biểu tượng cài đặt trên thanh địa chỉ
         Chrome.

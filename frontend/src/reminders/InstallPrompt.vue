@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InstallGuide from './InstallGuide.vue'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { VDialog } from 'vuetify/components'
 import { mdiCellphoneArrowDown, mdiClose } from '@mdi/js'
@@ -134,29 +135,7 @@ onBeforeUnmount(() => {
           @click="help = false"
         />
       </div>
-      <template v-if="ios"
-        ><p>Trên iPhone/iPad, bạn thêm ứng dụng từ Safari:</p>
-        <ol>
-          <li>Mở trang này bằng Safari.</li>
-          <li>
-            Bấm <strong>Chia sẻ</strong>, chọn
-            <strong>Thêm vào Màn hình chính</strong> (có thể nằm trong Xem
-            thêm).
-          </li>
-          <li>
-            Bật <strong>Mở dưới dạng ứng dụng web</strong> nếu có, rồi bấm
-            <strong>Thêm</strong>.
-          </li>
-        </ol></template
-      >
-      <template v-else
-        ><p>
-          Trình duyệt chưa mở được hộp cài. Bạn có thể mở menu trình duyệt và
-          tìm <strong>Cài ứng dụng</strong> hoặc
-          <strong>Thêm vào màn hình chính</strong>. Nếu không có, thử Chrome
-          hoặc Edge và kiểm tra lại sau.
-        </p></template
-      >
+      <InstallGuide />
       <v-btn color="primary" class="mt-4" @click="help = false">Đã hiểu</v-btn>
     </section>
   </v-dialog>

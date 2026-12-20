@@ -29,7 +29,7 @@ export function useShellHistory(
         : ['bills']
   const allowed = screens.filter(
     (s) =>
-      !(
+      s !== 'kitchen' && !(
         scope === 'family_group' &&
         [
           'finance',

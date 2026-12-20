@@ -1,4 +1,10 @@
 # Quy tắc bắt buộc
+## Three.js và nguồn nội dung bổ sung · 20/12/2026
+Người dùng yêu cầu thử Three.js trong Nghe & thư giãn, cho phép scene tùy chọn ở tab Thư giãn, tải động, bật/tắt, dừng ngoài vùng nhìn/tab ẩn và dispose khi đóng. Đây là ngoại lệ có chủ đích cho quy ước chưa dùng Three.js MVP. Không đưa 3D vào màn nghiệp vụ khác. Nguồn truyện Khu đọc mở và Vietnamese Food API có ghi nguồn/license ở docs/CONTENT_SOURCES.md. Không bỏ toàn bộ công thức khi một nguồn lỗi, không tự vượt giới hạn API. Giữ không chạy test/lint.
+
+## Góc chia sẻ và ẩn Bếp · 20/12/2026
+Người dùng yêu cầu vùng bài viết cá nhân và đồng ý mỗi bài chọn một đại gia đình. Module posts là mở rộng phạm vi có chủ đích so với quy ước chưa có bảng tin trước đây. Mọi tài khoản còn membership được đăng/phản hồi trong module này, chỉ tác giả sửa/xóa của mình, không thay viewer ở module khác. Chỉ đọc khi actor và tác giả còn membership, tác giả chưa xóa mềm. Không sao chép hoặc mở quyền Bé nhà mình. Không Push/media trong bản đầu. Bếp tạm ẩn UI và URL cũ, giữ nguyên dữ liệu/API. Three.js mới đánh giá, chưa tích hợp. Giữ không chạy test/lint.
+
 ## Lịch hộ xem kèm đại gia đình · 19/12/2026
 Người dùng đồng ý mặc định xem lịch hộ kèm sự kiện các đại gia đình mà chính auth còn membership. Chỉ mở rộng truy vấn đọc lịch/nhắc, không sao chép event hoặc kế thừa quyền chủ hộ sang family. Có nhãn nguồn/bộ lọc view; sửa về scope gốc, hoàn thành/hoãn theo auth trên event gốc. Không mở tài chính/personal events khác hoặc lịch hộ khác. Thông báo ở hộ vẫn gồm family có quyền để tránh bỏ sót khi chạm Push, không phụ thuộc bộ lọc view. Giữ no-store/chống trùng và không chạy test/lint/gửi thử.
 

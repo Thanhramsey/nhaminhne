@@ -47,7 +47,13 @@ Route::prefix('v1')->middleware('web')->group(function () {
             ->whereIn('league', ['epl', 'ucl', 'vleague'])
             ->whereIn('view', ['results', 'fixtures', 'standings'])
             ->middleware('throttle:30,1');
+        Route::get('football/{league}/matches/{match}', [\App\Http\Controllers\FootballController::class, 'detail'])
+            ->whereIn('league', ['epl', 'ucl', 'vleague'])
+            ->where('match', '[1-9][0-9]{0,8}')->middleware('throttle:30,1');
         require __DIR__.'/activities.php';
+        require __DIR__.'/posts.php';
+        Route::get('market/{product}', \App\Http\Controllers\MarketController::class)
+            ->whereIn('product', ['gold', 'coffee', 'fuel'])->middleware('throttle:40,1');
         require __DIR__.'/tools.php';
         require __DIR__.'/kitchen.php';
         require __DIR__.'/items.php';

@@ -1,5 +1,7 @@
 # NHÀ MÌNH NÈ! — KẾ HOẠCH PHÁT TRIỂN
 
+> Cập nhật phạm vi 20/12/2026 theo yêu cầu người dùng. Bếp tạm ẩn UI, bổ sung gợi ý thực đơn/công thức. Góc chia sẻ cho bài cá nhân và phản hồi là ngoại lệ có chủ đích cho quy ước chưa có bảng tin trong kế hoạch gốc. Mỗi bài thuộc một đại gia đình người đăng chọn. Không liên kết tự động với nhật ký bé. Three.js chỉ đánh giá, chưa tích hợp. Xem docs/FAMILY_POSTS.md và docs/THREEJS_REVIEW.md.
+
 > Tài liệu đặc tả và hướng dẫn thực thi dành cho AI coding agent (Codex, Claude Code hoặc tương đương).
 > Phiên bản kế hoạch: 1.1 | 14/12/2026 | Tên miền dự kiến: `nhaminhne.top` (chưa xác nhận đăng ký).
 

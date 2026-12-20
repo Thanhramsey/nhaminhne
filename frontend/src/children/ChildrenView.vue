@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import HistoryControls from "../shared/HistoryControls.vue"
-import { mdiPencilOutline, mdiTrashCanOutline, mdiChevronDown } from '@mdi/js'
+import { mdiPencilOutline, mdiTrashCanOutline, mdiChevronDown, mdiPlus, mdiFilePdfBox, mdiTuneVariant } from '@mdi/js'
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from '../shared/UtilityToolbar.vue'
 import RecordView from '../shared/RecordView.vue'
@@ -67,6 +67,7 @@ const JournalExportDialog = defineAsyncComponent(() => import('./JournalExportDi
 const exportChild = ref<Child | null>(null)
 const timelineTop = ref<HTMLElement>()
 const sortOrder = ref('desc')
+const showJournalFilters = ref(false)
 const periods = ref<{ year: number; month: number; count: number }[]>([])
 const yearChoices = computed(() => [...new Set(periods.value.map((p) => p.year))].sort((a, b) => b - a))
 const uploads = useJournalUploads()
@@ -490,16 +491,18 @@ load()
           Sinh {{ viDate(child.birth_on)
           }}{{ child.note ? ' · ' + child.note : '' }}
         </p></UtilityHelp>
-        <div v-if="child.can_edit_records && active.type !== 'family_group'" class="actions">
-          <v-btn color="primary" :disabled="busy" @click="record()"
+        <div class="journal-tools">
+          <template v-if="child.can_edit_records && active.type !== 'family_group'">
+          <v-btn color="primary" :prepend-icon="mdiPlus" :disabled="busy" @click="record()"
             aria-label="Thêm nhật ký"
             >Thêm nhật ký</v-btn
           ><v-btn
             v-if="child.can_manage"
             :disabled="busy"
+            color="primary" variant="tonal"
             @click="profile(child)"
             aria-label="Sửa hồ sơ"
-            >Sửa hồ sơ</v-btn
+            ><v-icon :icon="mdiPencilOutline"/><span>Sửa hồ sơ</span></v-btn
           ><v-btn
             color="error"
             variant="text"
@@ -507,13 +510,16 @@ load()
             v-if="child.can_manage"
             @click="askDelete()"
             aria-label="Xóa hồ sơ bé"
-            >Xóa hồ sơ</v-btn
+            ><v-icon :icon="mdiTrashCanOutline"/><span>Xóa hồ sơ</span></v-btn
           >
+          </template>
+          <v-btn variant="tonal" color="primary" :disabled="busy" aria-label="Xuất nhật ký PDF" @click="exportChild = child"><v-icon :icon="mdiFilePdfBox" /><span>Xuất nhật ký PDF</span></v-btn>
         </div>
         <div ref="timelineTop" class="child-journal-top"></div>
-        <div class="d-flex justify-end my-3"><v-btn variant="tonal" color="primary" :disabled="busy" @click="exportChild = child">Xuất nhật ký PDF</v-btn></div>
-        <HistoryControls v-model:query="journalQuery" :page="page" :last="last" :count="recordCount" :busy="busy" label="Tìm tiêu đề, ghi chú nhật ký" @search="pick(child.id)" @page="pick(child.id, $event)" />
-        <UtilityToolbar><div class="utility-toolbar-fields child-journal-filters">
+        <HistoryControls v-model:query="journalQuery" :page="page" :last="last" :count="recordCount" :busy="busy" label="Tìm nhật ký" @search="pick(child.id)" @page="pick(child.id, $event)">
+          <v-btn v-if="$vuetify.display.smAndDown" type="button" icon :variant="showJournalFilters || filterKind || filterYear || filterMonth || sortOrder !== 'desc' ? 'flat' : 'tonal'" color="primary" aria-label="Bộ lọc nhật ký" :aria-expanded="showJournalFilters" @click="showJournalFilters = !showJournalFilters"><v-icon :icon="mdiTuneVariant" /></v-btn>
+        </HistoryControls>
+        <UtilityToolbar v-if="showJournalFilters || $vuetify.display.mdAndUp"><div class="utility-toolbar-fields child-journal-filters">
           <v-select v-model="filterKind" label="Nhóm nhật ký" :disabled="busy" :items="[{ title: 'Tất cả nhóm', value: null }, ...kinds]" @update:model-value="pick(child.id)" hide-details />
           <v-select v-model="filterYear" label="Năm" :disabled="busy" :items="[{ title: 'Tất cả năm', value: null }, ...yearChoices.map((y) => ({ title: String(y), value: y }))]" @update:model-value="pick(child.id)" hide-details />
           <v-select v-model="filterMonth" label="Tháng" :disabled="busy" :items="[{ title: 'Tất cả tháng', value: null }, ...Array.from({ length: 12 }, (_, i) => ({ title: 'Tháng ' + (i + 1), value: i + 1 }))]" @update:model-value="pick(child.id)" hide-details />
@@ -526,7 +532,7 @@ load()
         <article class="child-record-shell">
         <div class="child-record" :class="{ 'is-expanded': expandedRecords.includes(r.id) }">
           <button type="button" class="child-record-summary" :aria-expanded="expandedRecords.includes(r.id)" :aria-controls="'child-record-body-' + r.id" @click="expandedRecords = expandedRecords.includes(r.id) ? expandedRecords.filter(id => id !== r.id) : [...expandedRecords, r.id]">
-            <time :datetime="r.recorded_on">{{ viDate(r.recorded_on) }}</time>
+            <time :datetime="r.recorded_on">{{ $vuetify.display.smAndDown ? viDate(r.recorded_on).slice(0,5) : viDate(r.recorded_on) }}</time>
             <span class="child-record-copy"><strong>{{ r.title }}</strong><small>{{ kinds.find((k) => k.value === r.kind)?.title }}<span v-if="r.status === 'planned'"> · Dự kiến</span><span v-if="r.photos?.length"> · {{ r.photos.length }} ảnh/video</span></small></span>
             <span class="child-record-chevron" aria-hidden="true"><v-icon :icon="mdiChevronDown" size="22" /></span>
           </button>
@@ -1016,5 +1022,29 @@ load()
   .child-pair {
     grid-template-columns: 1fr 1fr;
   }
+}
+.journal-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:14px 0; }
+.journal-tools .v-icon + span { margin-left:6px; }
+.journal-tools > :last-child { margin-left:auto; }
+@media(max-width:959px) {
+  .journal-tools { gap:5px; }
+  .journal-tools .v-btn { min-width:40px; padding-inline:8px; border-radius:12px; height:42px; font-size:13px; }
+  .journal-tools .v-icon + span { display:none; }
+  .child-detail .history-controls .utility-toolbar form { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px; }
+  .child-detail .history-controls .utility-toolbar form > .v-btn { width:42px; min-width:42px; height:42px; padding:0; border-radius:12px; }
+  .child-detail .history-controls .utility-toolbar { margin-bottom:4px; }
+  .child-detail .child-timeline { margin:0; padding:0; border:0; }
+  .child-timeline .child-record::before { display:none; }
+  .child-timeline-month { font-size:15px; margin:14px 0 6px; }
+  .child-record-shell { align-items:center; gap:4px; padding:8px 0; }
+  .child-record-shell > .child-record { display:contents; }
+  .child-record-body { grid-column:1/-1; padding:0 0 6px; font-size:14px; min-width:0; }
+  .child-inline-actions { grid-row:1; grid-column:2; gap:3px; padding:0; }
+  .child-inline-actions .v-btn { width:38px; min-width:38px; height:40px; border-radius:12px; background:var(--soft); }
+  .child-inline-actions .v-btn:last-child { background:#de375410; }
+  .child-record-summary { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 6px; padding:2px 0; }
+  .child-record-summary time { font-size:12px; color:var(--accent); font-weight:600; }
+  .child-record-copy { grid-column:1; gap:2px; }
+  .child-record-chevron { grid-column:2; grid-row:1/3; align-self:center; height:30px; width:30px; }
 }
 </style>

@@ -7,6 +7,7 @@ const FootballBoard = defineAsyncComponent(() => import('./FootballBoard.vue'))
 const DepositRates = defineAsyncComponent(() => import('./DepositRates.vue'))
 const VehicleInspection = defineAsyncComponent(() => import('./VehicleInspection.vue'))
 const MarketBoard = defineAsyncComponent(() => import('./MarketBoard.vue'))
+const MealIdeas = defineAsyncComponent(() => import('./MealIdeas.vue'))
 const OutageSchedule = defineAsyncComponent(() => import('./OutageSchedule.vue'))
 const WeatherCard = defineAsyncComponent(() => import('../weather/WeatherCard.vue'))
 const current = defineModel<{ key: DailyKey; title: string }>()
@@ -17,7 +18,8 @@ defineProps<{ fixtures?: boolean }>()
       <v-card v-if="current" class="daily-dialog">
         <header><h2>{{ current.title }}</h2><v-btn variant="text" icon aria-label="Đóng" @click="current = undefined"><v-icon :icon="mdiClose" /></v-btn></header>
         <div class="daily-body">
-          <MarketBoard v-if="current.key === 'gold' || current.key === 'fuel' || current.key === 'coffee'" :product="current.key" />
+          <MarketBoard v-if="current.key === 'gold' || current.key === 'fuel' || current.key === 'coffee'" :key="current.key" :product="current.key" />
+          <MealIdeas v-else-if="current.key === 'meals'" />
           <WeatherCard v-else-if="current.key === 'rain'" />
           <OutageSchedule v-else-if="current.key === 'outage'" />
           <FootballBoard v-else-if="current.key === 'football'" :fixtures="fixtures" />

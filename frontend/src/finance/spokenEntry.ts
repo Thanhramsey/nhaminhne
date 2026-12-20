@@ -21,13 +21,15 @@ function group(words: string[]) {
 }
 
 export function spokenEntry(text: string) {
-  const line = text.trim().toLowerCase().replace(/[.!?]+$/, '')
+  const line = text.normalize('NFC').trim().toLowerCase().replace(/[.!?]+$/, '')
+    .replace(/[\u00a0\u202f]/g,' ').replace(/(\d)(?=triệu|ngàn|nghìn|đồng)/g,'$1 ')
+    .replace(/(\d) (?=\d{3}(?: |$|₫|đ))/g,'$1')
     .replace(/(\d+)[.,](\d{1,2})\s*(triệu|nghìn|ngàn|k)(?!\p{L})/gu,
       (_, whole, fraction, unit) => String(Number(whole + fraction.padEnd(2,'0')) * (scales[unit] / 100)))
     .replace(/(\d)([.,])(?=\d{3}(?:\D|$))/g, '$1')
     .replace(/(\d)(k|đ|₫|vnd)/g, '$1 $2').replace(/\s+/g,' ')
   if (/\d[.,:/-]\d|-\d|hôm kia|ngày mai|chuyển (tiền|ví)|\d+\s*(usd|đô|euro)|[$€]/.test(line)) return
-  const tokens = line.replace(/[,!]/g,' ').split(/\s+/)
+  const tokens = line.replace(/[,!:]/g,' ').trim().split(/\s+/)
   const isNumber = (w: string) => /^\d+$/.test(w) || Object.hasOwn(digits,w)
     || Object.hasOwn(scales,w) || ['trăm','mười','mươi','lẻ','linh','rưỡi'].includes(w)
   const start = tokens.findIndex(isNumber)

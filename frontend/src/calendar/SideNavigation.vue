@@ -16,7 +16,6 @@ import {
   mdiPiggyBankOutline,
   mdiNotebookOutline,
   mdiBabyFaceOutline,
-  mdiFoodOutline,
   mdiPackageVariantClosed,
   mdiContactsOutline,
   mdiCarOutline,
@@ -94,15 +93,16 @@ const navGroups = computed<NavGroup[]>(() => {
       id: 'family',
       title: 'Gia đình & nhà cửa',
       items: personal
-        ? [link('children', 'Bé nhà mình', mdiBabyFaceOutline)]
+        ? [link('posts', 'Góc chia sẻ', mdiAccountGroupOutline), link('children', 'Bé nhà mình', mdiBabyFaceOutline)]
         : family
           ? [
+              link('posts', 'Góc chia sẻ', mdiAccountGroupOutline),
               link('children', 'Bé nhà mình', mdiBabyFaceOutline),
               link('registry:people', 'Gia phả', mdiFamilyTree),
             ]
           : [
+              link('posts', 'Góc chia sẻ', mdiAccountGroupOutline),
               link('children', 'Bé nhà mình', mdiBabyFaceOutline),
-              link('kitchen', 'Bếp nhà mình', mdiFoodOutline),
               link('items', 'Đồ cất đâu', mdiPackageVariantClosed),
               link(
                 'registry:assets',

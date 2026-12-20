@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InstallGuide from '../reminders/InstallGuide.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { VCard, VDialog, VExpandTransition } from 'vuetify/components'
 import { mdiBookmark, mdiBookmarkOutline, mdiClose, mdiChevronDown, mdiChevronLeft, mdiChevronRight, mdiMagnify, mdiLightbulbOnOutline } from '@mdi/js'
@@ -72,6 +73,8 @@ const index = computed(() => {
 })
 const expanded = ref(featured.id)
 const browsing = computed(() => !topic.value && !query.value.trim() && !onlySaved.value && mode.value === 'all')
+const guide = computed(() => mode.value === 'all' && !topic.value && !onlySaved.value && page.value === 1 &&
+  normalize(query.value).trim().split(/\s+/).every(w => 'huong dan cai dat app ung dung nha minh ne iphone ipad ios safari android chrome pwa'.includes(w)))
 const matches = computed<(Tip | Article)[]>(() => {
   if (browsing.value) {
     const feed = articles.value.filter(a => !a.wiki)
@@ -128,6 +131,10 @@ watch(last,n => { if (page.value > n) page.value = n })
         <small v-if="temporary" role="status">Không lưu được dấu trang trên thiết bị này.</small>
       </div>
       <div ref="list" class="tips-list">
+        <details v-if="guide" class="install-tip">
+          <summary>📲 Hướng dẫn cài app · iPhone và Android</summary>
+          <InstallGuide />
+        </details>
         <div v-for="t in items" :key="t.id" class="tip" :class="{ featured:browsing && t === featured }">
           <div class="tip-row">
             <button class="tip-toggle" :aria-expanded="expanded === t.id" :aria-controls="'tip-'+t.id"
@@ -149,9 +156,13 @@ watch(last,n => { if (page.value > n) page.value = n })
           </div>
           <v-expand-transition>
             <div v-show="expanded === t.id" :id="'tip-'+t.id" class="tip-body">
-              <p v-if="t.ingredients"><strong>Nguyên liệu cho 2 người</strong><br />{{ t.ingredients }}</p>
+              <p v-if="t.ingredients" style="white-space:pre-line"><strong>{{ isArticle(t)?'Nguyên liệu theo nguồn':'Nguyên liệu cho 2 người' }}</strong><br />{{ t.ingredients }}</p>
               <template v-if="isArticle(t)">
                 <WikiRecipe v-if="t.wiki && expanded === t.id" :page="t.wiki" :url="t.url" />
+                <template v-else-if="t.foodApi">
+                  <ol><li v-for="(step,i) in t.steps" :key="i">{{ step }}</li></ol>
+                  <small>Nguồn <a :href="t.url" target="_blank" rel="noopener noreferrer">{{ t.source }}</a> · MIT · © 2026 dangduycuong</small>
+                </template>
                 <template v-else-if="!t.wiki">
                   <p>{{ t.steps[0] }}</p>
                   <a :href="t.url" target="_blank" rel="noopener noreferrer">Đọc tiếp trên {{ t.source }} ↗</a>
@@ -161,7 +172,7 @@ watch(last,n => { if (page.value > n) page.value = n })
             </div>
           </v-expand-transition>
         </div>
-        <div v-if="!matches.length && !loading" class="tips-empty">
+        <div v-if="!matches.length && !loading && !guide" class="tips-empty">
           <p>{{ onlySaved && !saved.length ? 'Bấm biểu tượng đánh dấu bên cạnh mẹo để lưu vào đây.' : 'Không có mẹo phù hợp.' }}</p>
           <v-btn color="primary" variant="tonal" @click="topic = ''; query = ''; onlySaved = false; mode = 'all'">Xem tất cả</v-btn>
         </div>
@@ -179,6 +190,8 @@ watch(last,n => { if (page.value > n) page.value = n })
 </template>
 
 <style scoped>
+.install-tip { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px }
+.install-tip summary { color:var(--accent); cursor:pointer; font-weight:600; font-size:14px }
 .v-card.tips-panel { display:flex; flex-direction:column; height:88vh; height:88dvh; overflow:hidden; background:var(--card); color:var(--ink); }
 .tips-head,.tips-foot,.tip-row { display:flex; align-items:center; flex:none; }
 .tips-head { padding:10px 12px 8px 22px; gap:8px; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { VDialog, VCard, VSlider, VProgressLinear } from 'vuetify/components'
 import {
   mdiRadio, mdiMicrophoneOutline, mdiWaves, mdiClose, mdiChevronDown, mdiHeart, mdiHeartOutline,
@@ -10,6 +10,7 @@ import {
 import { episodes, normalize, regions, shows, stations, type Track } from './library'
 import { sounds, prepareSounds } from './ambient'
 import { usePlayer } from './usePlayer'
+const RelaxScene = defineAsyncComponent(()=>import('./RelaxScene.vue'))
 
 const props = defineProps<{ userId: number }>()
 const open = defineModel<boolean>({ required: true })
@@ -160,6 +161,7 @@ function reopen() {
         </div>
         <small v-if="temporary">Thiết bị chưa cho phép lưu tùy chọn lâu dài.</small>
         <template v-if="tab === 2">
+          <RelaxScene v-if="open" :user-id="userId" />
           <div class="mix-presets">
             <v-btn v-for="p in presets" :key="p.name" variant="tonal" color="primary" size="small"
               :disabled="preparing || missing.some(i => i in p.levels)" @click="preset(p.levels)">{{ p.name }}</v-btn>

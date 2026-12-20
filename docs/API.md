@@ -1,5 +1,19 @@
 # REST /api/v1
 
+## Giá thị trường · 20/12/2026
+- GET market/{product}, product là gold/coffee/fuel, history=1 lấy lịch sử. Auth, throttle 40/phút, private no-store. Nguồn/DTO/phạm vi lịch sử và bản giá cũ ở docs/MARKET_DATA.md.
+
+## Góc chia sẻ · 20/12/2026
+- GET/POST families/{family}/posts, PUT/DELETE families/{family}/posts/{post}, GET/POST families/{family}/posts/{post}/replies và DELETE families/{family}/posts/{post}/replies/{reply}. Auth, throttle 40/phút, private no-store. DTO và quyền ở docs/FAMILY_POSTS.md.
+
+## Bóng đá · Diễn biến 20/12/2026
+- GET football/{league}/matches/{match} chỉ auth, giới hạn 30/phút. league thuộc epl/ucl/vleague, match là ID số trong report của feed giải hiện tại. ID không có trả 404, lỗi nguồn 503.
+- DTO gồm goals (player, assist nullable, minute chuỗi giữ phút bù giờ, side home/away, kind goal/penalty/own_goal), players (name, number nullable, side, rating nullable), ratingsAvailable và source. Hiện nguồn không có điểm cầu thủ, ratingsAvailable=false và rating=null.
+- URL nguồn resolve phía server, không nhận URL client, không redirect, timeout 9 giây, body tối đa 3 MB. Cache nguồn 180 giây, HTTP private no-store.
+
+## Bóng đá · Chi tiết trận 20/12/2026
+- GET football/{league}/results và fixtures thêm half (tỷ số hiệp một), corners (phạt góc) theo thứ tự chủ – khách và report (trang trận đấu trên bongda24h.vn). Các trường có thể null. Dialog đối chiếu standings hiện tại bằng homeId/awayId khi có cả hai đội.
+
 ## Mẹo vặt · 20/12/2026
 
 `GET /tips/{channel}` yêu cầu phiên hợp lệ, 30 lượt/phút. `life` đọc RSS Đời sống của [VnExpress](https://vnexpress.net/rss). `tech` và `travel` đọc Thủ thuật và Chơi gì, ăn đâu, đi thế nào của [Báo Thanh Niên](https://thanhnien.vn/rss.html). Không nhận URL tùy ý. Mỗi kênh trả tối đa 12 bài trong 90 ngày, gồm id, title, topic, published (ISO UTC), summary, url. Cache nguồn công khai 30 phút phía máy chủ khi có yêu cầu, trả private/no-store. Kênh không có bài phù hợp trả mảng rỗng, lỗi nguồn trả 503.

@@ -1,5 +1,60 @@
 # Tiến độ Nhà Mình Nè!
 
+## 20/12/2026 · Sửa nguồn giá và mở rộng Bộ tính toán
+- Xác nhận DuLieu.dev trả 503, không tiếp tục gọi từ MarketBoard/PriceChart. Thêm MarketFeed/MarketController và GET market/{product} theo mẫu API Laravel hiện có. Nguồn vàng Vang.today, cà phê Giacaphe theo tỉnh, xăng Webgia/Petrolimex; URL cố định, cache public server, private no-store trên API.
+- Chẩn đoán thực tế provider bằng nguồn công khai chỉ xuất metadata. Vàng có 30 mốc, cà phê 21 mốc/3 tỉnh (Gia Lai, Lâm Đồng, Đắk Nông), xăng 12 dòng/6 sản phẩm/2 vùng. Đắk Lắk phụ thuộc JavaScript nên để thiếu dữ liệu, không nội suy. Lịch sử xăng từ liên kết nguồn hiện không đọc được, chỉ giữ các mốc quan sát thực trong cache.
+- marketFeed.ts thay luồng gọi nguồn ngoài trực tiếp và priceHistory.ts bỏ tải hàng chục nghìn dòng. Biểu đồ giữ ngày nguồn, nhóm theo ngày/tháng/năm trên dữ liệu thật, ghi rõ khoảng có dữ liệu và bản cache cũ. Chi tiết ở docs/MARKET_DATA.md.
+- Calculators.vue làm gọn theo nhóm, chọn thẻ desktop/VSelect mobile, kết quả bên cạnh hoặc bên dưới. Giữ tiết kiệm/vay/chia chi phí, thêm BHTN, BHXH một lần, mục tiêu tiết kiệm, giảm giá liên tiếp, so đơn giá và tiền xăng chuyến đi.
+- benefits.ts đối chiếu Luật Việc làm 2025, lương tối thiểu 2026 và Luật BHXH 2024. BHXH dùng bình quân đã điều chỉnh do người dùng nhập, thời gian dưới một năm cần tổng thực đóng quỹ hưu trí/tử tuất. Không kết luận quyền hưởng. lifeCalculators.ts xử lý đầu vào, không lưu/gửi form hoặc ghi thu chi. Chi tiết ở docs/CALCULATORS.md.
+- Route mới đã được Laravel nhận, PHP syntax, TypeScript và build PWA cuối thành công. Vite còn cảnh báo chunk trên 500 kB. Không chạy suite test/lint hoặc dùng dữ liệu cá nhân. Chưa nghiệm thu UI/thiết bị thật. Không thêm migration.
+
+## 20/12/2026 · Three.js và nguồn nội dung độc lập
+- Thêm three/@types 0.187.0, package-lock cập nhật. ListenPlayer tải động RelaxScene/RelaxSceneCanvas chỉ trong tab Thư giãn đang mở. Ba cảnh Chiều bên hồ, Đêm mưa ấm, Sớm trong rừng, vuốt/keyboard đổi góc, mở rộng, bật/tắt và tùy chọn thiết bị theo auth ID.
+- Dựng hình học tự host, không asset mô hình hoặc dịch vụ ngoài. Giới hạn animation 24 fps/pixel ratio 1.5, không shadow/postprocessing, dừng khi ẩn trang hoặc ngoài vùng nhìn, dispose khi rời/đóng. Reduced motion dùng cảnh tĩnh, fallback khi lỗi WebGL. Không tác động player/âm lượng.
+- Nguồn recipe độc lập Vietnamese Food API gồm 69 mục tại commit đã ghi trong docs/CONTENT_SOURCES.md. Chuẩn hóa công thức/ghi công MIT, render đủ bước trong MealIdeas và LifeTips. Nguồn chạy độc lập, hiện phần đã tải trước, Wiki lỗi không làm mất kết quả; catalogue bộ nhớ 15 phút và có làm mới.
+- reader/openBooks.ts thêm 21 đầu sách Khu đọc mở, lọc trùng, lấy TXT trực tiếp từ repo nguồn, chia phần dài theo đoạn, giữ ba cuốn trong bộ nhớ. Có bộ lọc nguồn trong tủ truyện, giữ tiến độ. Đã truy cập TXT Số đỏ, Đoạn tuyệt, Sống mòn, chưa duyệt hết các cuốn.
+- Giấy phép ở frontend/public/licenses và docs/CONTENT_SOURCES.md. Chưa dùng API công thức phải trả tiền hoặc thêm nguồn truyện chưa rõ quyền tích hợp. Không thay DB trong lượt này.
+- Không chạy test/lint, không phát âm thanh/đăng bài thử. Chưa nghiệm thu hình ảnh WebGL, FPS, pin hoặc thiết bị thật.
+- TypeScript và build PWA cuối thành công. Precache khoảng 4.87 MB, tăng khoảng 0.56 MB so với trước cảnh 3D. Vite còn cảnh báo chunk trên 500 kB. Không tuyên bố đã đo hiệu năng thiết bị.
+
+## 20/12/2026 · Truyện, thực đơn và Góc chia sẻ
+- reader/indexedBooks.ts thêm 23 đầu tiểu thuyết tiếng Việt, gồm Đông Chu liệt quốc, Ngọc lê hồn, Tuyết hồng lệ sử và 20 tác phẩm Hồ Biểu Chánh. Root ID đã đối chiếu danh mục Wikisource; mục lục/chapter ID lấy theo thứ tự nguồn khi mở, dùng lại trong bộ nhớ. Giữ dấu đọc theo root/chương, không đánh dấu sách nguyên bản thành bản kể lại.
+- API Wikisource trả 429 trong đợt đối chiếu chương, đã dừng quét. Chưa xác nhận nội dung từng chương mới. UI xử lý giới hạn lượt rõ ràng, không tự retry.
+- Bếp tạm ẩn trong sidebar, Tiện ích và shortcut; URL kitchen quay về màn được phép. Giữ source/API/dữ liệu.
+- daily/MealIdeas.vue và mealRecipes.ts thêm Hôm nay ăn gì trong Tiện ích cho mọi không gian. Ba nhóm món chính/canh/rau, đổi món, nguyên liệu/cách nấu, 12 công thức tiếng Việt biên soạn sẵn, tìm kiếm/nhóm/phân trang 12 món. Dùng lại WikiRecipe và mở rộng catalogue qua MediaWiki namespace Nấu ăn, tối đa 1500 mục bổ sung. Nguồn lỗi vẫn dùng món có sẵn, catalogue giữ trong bộ nhớ.
+- Góc chia sẻ có bài của tôi, lọc tác giả/tìm kiếm, tạo/sửa/xóa mềm bài, phản hồi/xóa phản hồi và phân trang. Mỗi bài chọn một đại gia đình theo quyết định người dùng. Không tự sao chép nhật ký bé, không mở quyền tài chính/hộ khác, chưa có tệp hoặc Push.
+- Migration 000047 đã áp dụng riêng trên local, tạo hai bảng mới trống; không seed hoặc ghi đè dữ liệu. docs/FAMILY_POSTS.md mô tả quyền, DTO và giới hạn nghiệm thu. Mọi vai trò còn membership được đăng/phản hồi trong module mới; viewer module cũ không đổi.
+- docs/THREEJS_REVIEW.md đánh giá các vị trí ứng dụng, ưu tiên cảnh tùy chọn ở Nghe & thư giãn. Chưa cài Three.js.
+- Không chạy suite test/lint, không đăng/gửi thử thay người dùng. Cú pháp PHP, TypeScript và build PWA cuối thành công, Vite còn cảnh báo chunk trên 500 kB. Chưa nghiệm thu chéo tenant/PWA trên thiết bị cho module mới.
+
+## 20/12/2026 · Giảm chờ biểu đồ giá
+- PriceChart.vue và daily/priceHistory.ts — hiện dữ liệu từng đợt, không đợi toàn bộ lịch sử. Đổi vùng/loại cùng sản phẩm lọc tại client, không phát request mới.
+- Chế độ tháng lấy 12 cửa sổ tháng và năm lấy 5 cửa sổ năm, tối đa 300 dòng/cửa sổ thay tải tới 25.000 dòng. Chạy tối đa 3 request đồng thời, timeout 12 giây/request, dừng xếp request mới khi đóng hoặc đổi chế độ.
+- Dùng lại request đang chạy và giữ tối đa 48 cửa sổ giá công khai trong bộ nhớ 10 phút. Không ghi localStorage/IndexedDB/service worker. Giữ ngày gốc, nguồn, đơn vị và giá cuối kỳ có dữ liệu. Thử lại làm mới, lỗi một phần vẫn giữ phần đã tải.
+- Không chạy test/lint theo yêu cầu. Chưa đo độ trễ thực tế trên điện thoại hoặc bảo đảm tốc độ nguồn bên ngoài.
+- TypeScript và build PWA thành công. Vite còn cảnh báo chunk trên 500 kB.
+
+## 20/12/2026 · Chi tiết diễn biến bóng đá
+- FootballBoard.vue bỏ dòng nguồn/giờ lấy dữ liệu khỏi danh sách, thay so sánh thứ hạng trong dialog bằng tab Ghi bàn và Cầu thủ. Tải diễn biến khi mở, hủy request khi đóng/đổi trận, có thử lại.
+- FootballFeed và FootballController thêm GET football/{league}/matches/{match}, vẫn trong middleware auth và throttle. URL nguồn phải resolve từ trận có trong feed của giải, chỉ HTTPS cố định, không theo redirect. Cache dữ liệu nguồn 180 giây, API private no-store.
+- Diễn biến có người ghi bàn, phút và kiến tạo theo nguồn, đội hình xuất phát theo hai đội. Nguồn Bóng đá 24h không có điểm cầu thủ, giữ rating=null và báo thiếu dữ liệu. Endpoint FotMob tham khảo trả 403, không tích hợp hoặc tự tạo điểm.
+- PHP syntax và TypeScript đạt. Không chạy test/lint hoặc gửi thông báo, chưa nghiệm thu điện thoại.
+
+## 20/12/2026 · Sửa bố cục trình đọc mobile
+- StoryReader.vue và theme.css — tách giới hạn dialog thông thường khỏi trình đọc toàn màn hình. Bám vùng nhìn khi bàn phím mở, giữ safe area. Tìm kiếm/thể loại/phân trang cố định ngoài danh sách cuộn.
+- Mobile dùng VSelect thể loại, tránh hàng thể loại bị cắt và thanh cuộn ngang. Thu gọn nút thanh đọc bằng icon, co hàng chọn chương trên máy nhỏ.
+- Chưa nghiệm thu trên điện thoại thật. Không chạy test/lint theo yêu cầu hiện hành.
+- Typecheck và build PWA thành công. Vite còn cảnh báo chunk trên 500 kB.
+
+## 20/12/2026 · Đọc truyện, nhật ký, giọng nói và tiện ích
+- reader/library.ts, retellings.ts, StoryReader.vue — bổ sung 7 tác phẩm Wikisource và 4 bản kể lại rút gọn bằng tiếng Việt, lọc Nước ngoài, nhớ chương, tua và đọc tập trung.
+- children/ChildrenView.vue, JournalMedia.vue — thu gọn lọc và nút mobile, lưới ảnh theo số lượng, bỏ ép zoom lúc mở.
+- finance/VoiceEntry.vue, spokenEntry.ts — Dừng chờ nhận dạng trả chữ, giữ bản tạm và hỗ trợ nhập qua bàn phím. Không tự lưu giao dịch.
+- FootballFeed.php, FootballBoard.vue, docs/API.md — chi tiết lịch đấu và kết quả, so sánh BXH khi có dữ liệu.
+- DailyTools.vue, MarketBoard.vue, PriceChart.vue — giá cuối kỳ có dữ liệu từ DuLieu.dev theo ngày/tháng/năm, SJC bán DOJI, cà phê theo vùng và nhiên liệu theo loại/vùng.
+- InstallGuide.vue dùng chung trong InstallPrompt.vue, DeviceSettings.vue, LifeTips.vue. Minh họa cài app theo ba bước.
+- npm.cmd run typecheck và build thành công, Vite cảnh báo chunk trên 500 kB. SW công khai khớp local. Không test/lint, chưa nghiệm thu thiết bị, không thay DB hay triển khai production.
+
 ## 20/12/2026 · Mở rộng Đọc truyện
 
 Tăng từ 20 lên 92 tác phẩm. Thêm 33 truyện thiếu nhi Global African Storybook, 21 truyện dân gian, 16 truyện ngắn và 2 truyện dài trên Wikisource. Chia 12 mục/trang. Đã đối chiếu tệp nguồn tiếng Việt, danh mục giấy phép, một số ảnh và chương. Typecheck và build PWA đạt, còn cảnh báo chunk trên 500 kB. Service worker tunnel khớp local. Chưa chạy test/lint, chưa duyệt từng tranh hoặc chương trên thiết bị.

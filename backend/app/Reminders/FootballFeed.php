@@ -25,7 +25,7 @@ final class FootballFeed
             'standings' => 'bang-xep-hang',
         };
         $url = "https://bongda24h.vn/{$path}/{$page}-{$id}.html";
-        $data = Cache::remember("football.v3.{$league}.{$view}", 180, function () use ($url, $view) {
+        $data = Cache::remember("football.v4.{$league}.{$view}", 180, function () use ($url, $view) {
             $response = Http::connectTimeout(4)->timeout(9)->withoutRedirecting()->get($url);
             if (!$response->ok() || strlen($response->body()) > 3000000) {
                 throw new RuntimeException();
@@ -44,6 +44,63 @@ final class FootballFeed
         }
 
         return $data;
+    }
+
+    public function detail(string $league, int $id): ?array
+    {
+        // Resolve the remote URL only from the league feed, never from a client URL.
+        $match = null;
+        foreach (['results', 'fixtures'] as $view) {
+            foreach ($this->get($league, $view)['items'] as $item) {
+                if (str_ends_with($item['report'] ?? '', "-{$id}.html")) {
+                    $match = $item;
+                    break 2;
+                }
+            }
+        }
+        if (!$match) return null;
+
+        return Cache::remember("football.detail.v1.{$league}.{$id}", 180, function () use ($match) {
+            $response = Http::connectTimeout(4)->timeout(9)->withoutRedirecting()->get($match['report']);
+            if (!$response->ok() || strlen($response->body()) > 3000000) throw new RuntimeException();
+            $doc = new DOMDocument();
+            $doc->loadHTML('<?xml encoding="UTF-8">'.$response->body(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new DOMXPath($doc);
+            $goals = [];
+            foreach ($xpath->query('//*[@id="sec1"]//div[contains(concat(" ",normalize-space(@class)," ")," item_cell ")]') as $row) {
+                $read = static fn (string $expr) => trim($xpath->evaluate("string(.//{$expr})", $row));
+                $icon = basename(parse_url($read('img/@src'), PHP_URL_PATH) ?? '');
+                if (!in_array($icon, ['goal.png', 'penalty.png', 'own_goal.png', 'own-goal.png'], true)) continue;
+                $minute = preg_replace('/[\s\'’′]+/u', '', $read('div[contains(@class,"time_cell1")]'));
+                if (!preg_match('/^\d{1,3}(?:\+\d{1,2})?$/', $minute)) continue;
+                $text = $read('div[contains(@class,"text_cell")]');
+                if (!$text || mb_strlen($text) > 250) continue;
+                $assist = null;
+                if (preg_match('/^(.*?)\s*\(Kiến tạo:\s*(.*?)\)$/u', $text, $m)) {
+                    $text = trim($m[1]);
+                    $assist = trim($m[2]);
+                }
+                $goals[] = [
+                    'player' => $text, 'assist' => $assist, 'minute' => $minute,
+                    'side' => $xpath->evaluate('count(ancestor::td[1]/preceding-sibling::td)', $row) == 0 ? 'home' : 'away',
+                    'kind' => str_contains($icon, 'own') ? 'own_goal' : ($icon === 'penalty.png' ? 'penalty' : 'goal'),
+                ];
+            }
+            $players = [];
+            foreach ($xpath->query('//div[@class="box-kqbd24h"]/div[@class="team"]') as $i => $team) {
+                if ($i > 1) break;
+                foreach ($xpath->query('.//div[@class="team-player"]', $team) as $player) {
+                    $name = trim($xpath->evaluate('string(.//div[@class="text-name"])', $player));
+                    $number = trim($xpath->evaluate('string(.//div[@class="team-number"])', $player));
+                    if (!$name || mb_strlen($name) > 100) continue;
+                    $players[] = ['name' => $name, 'number' => preg_match('/^\d{1,3}$/', $number) ? $number : null,
+                        'side' => $i === 0 ? 'home' : 'away', 'rating' => null];
+                }
+            }
+
+            return ['goals' => $goals, 'players' => $players, 'ratingsAvailable' => false,
+                'source' => $match['report']];
+        });
     }
 
     private function logo(string $url): ?string
@@ -76,7 +133,12 @@ final class FootballFeed
             if (!$home || !$away || !preg_match('~^\d{1,2}/\d{1,2}$~', $date)) {
                 throw new RuntimeException();
             }
+            $link = $read('a[@class="btn-f-more"]/@href');
+            $pair = static fn (string $value) => preg_match('/(\d{1,2})\s*-\s*(\d{1,2})$/', $value, $m) ? "$m[1] – $m[2]" : null;
             $game = compact('home', 'away', 'date', 'round') + [
+                'half' => $pair($read('span[span[@title="Tỷ số hiệp 1"]]')),
+                'corners' => $pair($read('span[contains(@class,"ic-pgoc")]')),
+                'report' => preg_match('~^/truc-tiep-ket-qua/[a-z0-9-]+-\d+\.html$~iD', $link) ? 'https://bongda24h.vn'.$link : null,
                 'homeId' => $this->clubId($read('a[contains(@class,"club1")]/@href')),
                 'awayId' => $this->clubId($read('a[contains(@class,"club2")]/@href')),
                 'homeLogo' => $this->logo($read('a[contains(@class,"club1")]//img/@data-src')),

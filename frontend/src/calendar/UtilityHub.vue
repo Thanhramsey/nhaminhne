@@ -66,7 +66,7 @@ function open(tool: Tool, showFine: () => void) {
     case 'listen': return emit('listen')
     case 'fine': return showFine()
     case 'convert': return emit('convert')
-    case 'fuel': case 'gold': case 'coffee': case 'outage': case 'rain': case 'football': case 'rates': case 'inspection':
+    case 'fuel': case 'gold': case 'coffee': case 'outage': case 'rain': case 'football': case 'rates': case 'inspection': case 'meals':
       current.value = { key, title }
       return
     default: emit('navigate', key)

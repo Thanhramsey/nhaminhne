@@ -1,5 +1,43 @@
 # Bàn giao Nhà Mình Nè!
 
+## 20/12/2026 · Nguồn giá mới và 9 công cụ tính
+- Sửa bảng/biểu đồ giá bằng API same-origin market/{product}, auth/no-store. DuLieu.dev đang 503. Vang.today có lịch sử SJC 30 ngày, Giacaphe hiện 3 tỉnh/21 mốc, Webgia có đủ 6 loại xăng/2 vùng. Đắk Lắk thiếu giá dạng văn bản, lịch sử xăng nguồn không khả dụng. Không tạo dữ liệu giả, phạm vi thật thể hiện trên chart.
+- Cache công khai server và memory client, có trạng thái dữ liệu cũ. Quan sát xăng được giữ trong cache, có thể mất khi clear cache. docs/MARKET_DATA.md ghi rõ giới hạn.
+- Calculators.vue mới chia nhóm bảo hiểm/tiền bạc/đời sống, có 9 công cụ. BHTN áp dụng mốc lương vùng 2026. BHXH một lần cần nhập bình quân đã điều chỉnh, dưới 12 tháng cần tổng phần đã đóng đúng quỹ. Chưa tính hồ sơ đủ điều kiện hoặc hỗn hợp tự nguyện. docs/CALCULATORS.md và benefits.ts chứa công thức/nguồn.
+- Chưa chạy test/lint hoặc kiểm UI thiết bị, không sửa DB. Cần người dùng review theo yêu cầu hiện hành.
+- PHP syntax, TypeScript và build PWA cuối đã đạt, Vite còn cảnh báo chunk trên 500 kB.
+
+## 20/12/2026 · Thư giãn 3D, nguồn truyện/món ăn
+- Tab Thư giãn có cảnh Three.js tải động, ba màu cảnh, vuốt đổi góc, mở rộng/tắt, lưu tùy chọn. Hình học thủ tục, không texture/model ngoài. Có dừng ngoài vùng nhìn, reduced-motion và dispose. Chưa đo/kiểm thiết bị thật.
+- Sửa nguyên nhân mất công thức khi Wiki lỗi. Thêm nguồn Vietnamese Food API 69 mục tiếng Việt, ghi công/license và hiện từng nguồn khi xong. Có nút làm mới catalogue. Mẹo vặt cũng xem được đủ các bước.
+- Thêm 21 đầu sách Khu đọc mở qua TXT nguồn, không phụ thuộc MediaWiki. Có bộ lọc Khu đọc mở. Chưa đọc/đối chiếu mọi cuốn; ba bản TXT mẫu truy cập thành công.
+- File mới chính gồm listen/RelaxScene.vue, RelaxSceneCanvas.vue, reader/openBooks.ts, docs/CONTENT_SOURCES.md và public/licenses. Three.js/@types 0.187.0 đã khóa phiên bản. Giữ không chạy test/lint hoặc phát âm thanh thay người dùng.
+- TypeScript/build PWA cuối đạt, Vite còn cảnh báo chunk trên 500 kB, precache khoảng 4.87 MB. Cần người dùng xác nhận cảnh trên điện thoại thật.
+
+## 20/12/2026 · Nguồn truyện, thực đơn và bài cá nhân
+- Đã ẩn Bếp trong điều hướng và URL cũ, giữ dữ liệu. Tiện ích mới Hôm nay ăn gì có thực đơn ba món, đổi món/cách nấu, tìm kiếm/nhóm/phân trang và nguồn Wikibooks tiếng Việt, 12 công thức sẵn khi lỗi mạng.
+- Thêm 23 đầu tiểu thuyết vào reader/indexedBooks.ts. Mục lục tải khi mở và nhớ chương. Đã xác minh root ID, API Wikisource giới hạn 429 nên chưa kiểm từng chương mới. Trình đọc có thông báo chờ khi bị giới hạn.
+- Người dùng đồng ý mỗi bài chọn nơi chia sẻ. Góc chia sẻ hoạt động ở cả ba không gian qua lựa chọn đại gia đình còn membership. Có bài của tôi, bài từng tác giả, phản hồi, phiên bản/UUID và xóa mềm. Không tích hợp dữ liệu Bé nhà mình hoặc Push. Quyền ở docs/FAMILY_POSTS.md.
+- Migration 000047 đã chạy riêng local, chỉ tạo family_posts và family_post_replies. Không tạo bài/fixture, không ghi đè dữ liệu. Chưa chạy test/lint hoặc nghiệm thu quyền chéo nhóm thực tế.
+- Three.js mới đánh giá ở docs/THREEJS_REVIEW.md, chưa thêm dependency. Phù hợp nhất với cảnh thư giãn tùy chọn.
+- Cú pháp PHP, TypeScript và build PWA cuối thành công, còn cảnh báo chunk trên 500 kB.
+
+## 20/12/2026 · Biểu đồ giá tải từng phần
+- daily/priceHistory.ts dùng bộ nhớ giá công khai 10 phút, chia sẻ request đang chạy, tối đa 3 request đồng thời. Tháng/năm lấy tối đa 300 dòng/cửa sổ thay quét hàng chục nghìn dòng. Không đổi nguồn, không cache API trong service worker.
+- PriceChart.vue hiện dữ liệu ngay từng đợt và lọc sản phẩm/vùng tại client. Có thông báo thiếu mốc và thử lại. Chưa đo trên điện thoại, vẫn phụ thuộc phản hồi nguồn ngoài.
+
+## 20/12/2026 · Bóng đá ghi bàn và cầu thủ
+- Danh sách bỏ dòng nguồn và giờ cập nhật theo ảnh người dùng. Dialog bỏ so sánh BXH, có tab Ghi bàn/Cầu thủ, tên cầu thủ, phút, kiến tạo và đội hình nguồn cung cấp. Route mới GET football/{league}/matches/{match}, không migration.
+- Chấm điểm chưa có nguồn truy cập được. Bóng đá 24h chỉ có đội hình, FotMob trả 403. Không hiển thị điểm giả. Chưa kiểm tra điện thoại thật, giữ không chạy test/lint.
+
+## 20/12/2026 · Trình đọc mobile
+- Sửa theme.css cho riêng reader-dialog toàn màn hình, không còn nhận max-width/max-height trừ lề 24px của dialog thường. StoryReader.vue giữ thanh tìm kiếm, VSelect thể loại và phân trang ngoài vùng sách cuộn. Thanh đọc dùng icon, hàng chương co trên mobile.
+- Cần người dùng xác nhận trên điện thoại thật khi mở bàn phím, đổi trang và đọc truyện nhiều chương. Không chạy test/lint.
+
+## 20/12/2026 · Bảy nâng cấp web/PWA
+- Người dùng tự kiểm tra và commit. Ưu tiên thử nói tiếng Việt rồi bấm Dừng (chờ tối đa 5 giây sau khi dừng), mở ảnh đầu tiên trên mobile, đổi chương rồi mở lại và xem hướng dẫn cài trong Mẹo vặt. Typecheck và build đã chạy, chưa chạy test/lint.
+- Tủ truyện có bộ lọc Nước ngoài và nhãn kể lại. Kết quả bóng đá tùy dữ liệu Bóng đá 24h. Biểu đồ chỉ lấy mốc thật, nguồn DuLieu.dev hiện có ít năm. SJC bán DOJI trên biểu đồ khác nguồn bảng giá Vang.today. Không cần migration.
+
 ## 20/12/2026 · Mở rộng tủ truyện
 
 frontend/src/reader/africanStories.ts chứa siêu dữ liệu 33 truyện tiếng Việt CC BY 3.0 từ [Global African Storybook](https://github.com/global-asp/global-asp/tree/37aa41c3bf929b09adaebbefb763d8c6770ff2bf/vi). library.ts dùng ID âm cho nguồn này, giữ ID dương của Wikisource. Chỉ sử dụng tranh có tên họa sĩ và giấy phép BY trong [GSN Imagebank](https://github.com/global-asp/gsn-imagebank/tree/0df409752c86adc92685816e19e6085c4e4496f1). Nếu thêm truyện phải đối chiếu lại giấy phép từng bộ hình. Tệp truyện và tranh tải trực tiếp khi đọc, cần kết nối GitHub. StoryReader.vue chia tủ truyện thành trang 12 mục, giữ cài đặt và dấu đọc. Khi commit nhớ cả thư mục reader chưa được Git theo dõi.

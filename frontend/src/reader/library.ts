@@ -1,12 +1,23 @@
 import { africanStories } from './africanStories'
+import { retellings } from './retellings'
+import { indexedBooks } from './indexedBooks'
+import { openBooks, openBookFor, openBookUrl, openBookSections } from './openBooks'
 
-export type Story = { title: string; author: string; genre: string; pages: number[] }
+export type Story = { title: string; author: string; genre: string; pages: number[]; foreign?:boolean; edition?:string; indexPage?:number; source?:'khudocmo'; slug?:string }
+export const storyId = (book:Story) => book.indexPage ?? book.pages[0]
 function collection(author: string, genre: string, items: [number,string][]): Story[] {
   return items.map(([id,title]) => ({ title, author, genre, pages:[id] }))
 }
 
 // Stable page IDs on Vietnamese Wikisource. Each entry of the novel is a chapter, in print order.
 export const books: Story[] = [
+  ...indexedBooks,
+  ...retellings.map(({title,author,genre,id}) => ({title,author,genre,pages:[id],foreign:true,edition:'Kể lại rút gọn'})),
+  ...collection('Jacob và Wilhelm Grimm','Kỳ ảo',[[56506,'Rapunzel'],[51839,'Cô bé Lọ Lem'],[2453,'Nàng Bạch Tuyết và bảy chú lùn'],[54382,'Con gái của Đức Trinh Nữ Maria']]).map(b => ({...b,foreign:true})),
+  {title:'Món quà Giáng sinh',author:'O. Henry',genre:'Truyện ngắn',foreign:true,pages:[21322]},
+  {title:'Ba ẩn sĩ',author:'Lev Tolstoy',genre:'Truyện ngắn',foreign:true,pages:[21399]},
+  {title:'Tam quốc diễn nghĩa', author:'La Quán Trung',genre:'Lịch sử',foreign:true,edition:'Phan Kế Bính dịch, Bùi Kỷ hiệu đính',
+    pages:[3981,4049,4053,4054,4114,4115,4116,4117,4118,4119,4120,4121,4122,4123,4193,4194,4195,4196,4197,4198,4201,4202,4203,4204,4205,4206,4207,4208,4209,4210,4216,4217,4218,4219,4220,4221,4222,4223,4224,4225,4226,4227,4228,4229,4230,4231,4232,4233,4234,4240,4241,4242,4243,4244,4245,4246,4247,4248,4249,4250,4251,4252,4253,4254,4255,4256,4257,4258,4259,4260,4268,4269,4270,4271,4272,4273,4274,4275,4276,4277,4278,4279,4280,4281,4282,4283,4284,4285,4286,4287,4559,4560,4561,4562,4563,4564,4565,4566,4567,4568,4569,4570,4571,4572,4573,4574,4575,4576,4577,4578,4579,4580,4581,4582,4583,4584,4585,4586,4587,4588]},
   ...collection('Thạch Lam','Truyện ngắn', [
     [7700,'Gió lạnh đầu mùa'], [7702,'Hai đứa trẻ'], [7772,'Dưới bóng hoàng lan'],
     [7760,'Cô hàng xén'], [7823,'Nhà mẹ Lê'],
@@ -38,14 +49,52 @@ export const books: Story[] = [
     [7314,'Mua nhà'], [7318,'Cái chết của con Mực'], [7320,'Bài học quét nhà'], [7322,'Nghèo'],
   ]),
   // Negative IDs separate Global ASP bookmarks from existing Wikisource page IDs.
-  ...africanStories.map(([id,title,author]) => ({ title, author, genre:'Thiếu nhi', pages:[-id] })),
+  ...africanStories.map(([id,title,author]) => ({ title, author, genre:'Thiếu nhi', pages:[-id],foreign:true })),
 ]
 
 const source = 'https://vi.wikisource.org/'
+const normalizeTitle = (title:string)=>title.toLocaleLowerCase('vi').normalize('NFC')
+const knownTitles = new Set(books.map(b=>normalizeTitle(b.title)+'|'+b.author))
+books.push(...openBooks.filter(b=>!knownTitles.has(normalizeTitle(b.title)+'|'+b.author)))
+export async function resolveStory(book:Story,signal:AbortSignal):Promise<Story> {
+  if(book.source==='khudocmo') {
+    const parts=await openBookSections(book,signal)
+    book.pages=parts.map((_,i)=>book.indexPage!-i)
+    return book
+  }
+  if (!book.indexPage || book.pages[0]!==book.indexPage) return book
+  const response = await fetch(source+'w/api.php?action=parse&prop=text&formatversion=2&format=json&origin=*&pageid='+book.indexPage,
+    {signal,credentials:'omit',referrerPolicy:'no-referrer'})
+  if (!response.ok) throw new Error(response.status===429?'rate-limit':'source')
+  const {parse} = await response.json()
+  if (parse?.pageid!==book.indexPage || typeof parse.text!=='string' || typeof parse.title!=='string') throw new Error('page')
+  const template = document.createElement('template')
+  template.innerHTML = parse.text
+  const titles = [...new Set(Array.from(template.content.querySelectorAll('a[title]'))
+    .filter(a=>!a.classList.contains('new'))
+    .map(a=>a.getAttribute('title')!)
+    .filter(title=>title.startsWith(parse.title+'/')))]
+  if (titles.length>500) throw new Error('chapters')
+  if (!titles.length) return book
+  const ids = new Map<string,number>()
+  for (let i=0;i<titles.length;i+=50) {
+    const params = new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',titles:titles.slice(i,i+50).join('|')})
+    const response = await fetch(source+'w/api.php?'+params,{signal,credentials:'omit',referrerPolicy:'no-referrer'})
+    if (!response.ok) throw new Error(response.status===429?'rate-limit':'source')
+    const {query} = await response.json()
+    for (const page of query?.pages ?? []) if (page.ns===0 && Number.isSafeInteger(page.pageid) && page.pageid>0) ids.set(page.title,page.pageid)
+  }
+  const pages = titles.map(t=>ids.get(t))
+  if (pages.some(p=>!p)) throw new Error('chapters')
+  book.pages = pages as number[]
+  return book
+}
 const version = '37aa41c3bf929b09adaebbefb763d8c6770ff2bf'
 const images = '0df409752c86adc92685816e19e6085c4e4496f1'
 const code = (id:number) => String(-id).padStart(4,'0')
 export function original(id:number) {
+  const open = openBookFor(id)
+  if(open) return 'https://khudocmo.github.io/tac-pham/'+open.slug+'/'
   return id < 0 ? 'https://github.com/global-asp/global-asp/blob/' + version + '/vi/' +
     encodeURIComponent(africanStories.find(([n]) => n === -id)![3]) : source+'?curid='+id
 }
@@ -69,10 +118,19 @@ async function readAfrican(id:number, signal:AbortSignal) {
 }
 
 export async function readPage(id: number, signal: AbortSignal) {
+  const open = openBookFor(id)
+  if(open) {
+    const sections=await openBookSections(open,signal)
+    const lines=sections[open.indexPage!-id]
+    if(!lines) throw Error('page')
+    return {lines,url:original(id),sourceLabel:'Khu đọc mở',credits:'https://github.com/khudocmo/'+open.slug+'/blob/main/LICENSE.md'}
+  }
+  const local = retellings.find(t => t.id === id)
+  if (local) return {lines:local.text.split('\n\n'),original:local.original}
   if (id < 0) return readAfrican(id,signal)
   const url = source + 'w/api.php?action=parse&prop=text%7Crevid&formatversion=2&format=json&origin=*&pageid=' + id
   const response = await fetch(url, { signal, credentials:'omit', referrerPolicy:'no-referrer' })
-  if (!response.ok) throw new Error('source')
+  if (!response.ok) throw new Error(response.status===429?'rate-limit':'source')
   const data = (await response.json()).parse
   if (data?.pageid !== id || typeof data.text !== 'string' || !Number.isSafeInteger(data.revid)) throw new Error('page')
   // Template contents stay inert. Only plain text is passed to Vue, never source markup.
@@ -83,5 +141,5 @@ export async function readPage(id: number, signal: AbortSignal) {
   root.querySelectorAll('br').forEach(br => br.replaceWith('\n'))
   const lines = Array.from(root.querySelectorAll('p'), p => p.textContent?.trim() || '').filter(Boolean)
   if (lines.join('').length < 150) throw new Error('empty')
-  return { lines, url:source+'w/index.php?oldid='+data.revid }
+  return { lines, url:source+'w/index.php?oldid='+data.revid, license:[21322,21399].includes(id) ? '3.0' : '4.0' }
 }
