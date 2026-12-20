@@ -18,6 +18,9 @@ import {
 } from '@mdi/js'
 import FamilyAccounts from './FamilyAccounts.vue'
 import { api, useAccount, scopes, roles } from './store'
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const account = useAccount()
 const creating = ref(false)
 const roleItems = [
@@ -49,10 +52,10 @@ function invite() {
     await account.load()
   })
 }
-function change(path: string, next?: string) {
+async function change(path: string, next?: string) {
   if (
     !next &&
-    !window.confirm('Bạn muốn gỡ thành viên hoặc thu hồi lời mời này?')
+    !await ask('Gỡ', 'Bạn muốn gỡ thành viên hoặc thu hồi lời mời này?')
   )
     return
   account.run(async () => {

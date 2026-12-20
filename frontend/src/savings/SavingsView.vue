@@ -11,6 +11,9 @@ import { api, useAccount } from "../account/store";
 import DateField from "../calendar/DateField.vue";
 import { today, viDate } from "../calendar/dates";
 import { money } from "../finance/ledger";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Goal = {
   closed: boolean;
   id: number;
@@ -184,8 +187,8 @@ function save() {
       "Đã lưu quỹ. Đây là ghi chép, số dư ví thu chi không thay đổi.";
   });
 }
-function remove(row: Goal) {
-  if (!confirm("Xóa quỹ chưa có khoản ghi này?")) return;
+async function remove(row: Goal) {
+  if (!await ask('Xóa', "Xóa quỹ chưa có khoản ghi này?")) return;
   run(async () => {
     await api.delete(root + "/" + row.id, {
       data: { version: row.version },

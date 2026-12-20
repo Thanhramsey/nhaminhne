@@ -1,30 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useAccount } from '../account/store'
 import { viDate } from '../calendar/dates'
-import type { useChildNotices, ChildNotice } from './childNotices'
-const props = defineProps<{ feed: ReturnType<typeof useChildNotices> }>()
-const emit = defineEmits<{ open: [selection: { childId: number; date: string; title: string }] }>()
-const account = useAccount(), switching = ref(false), switchError = ref(false)
-function current(item: ChildNotice) { return account.profile?.active.type === 'family_group' && account.profile.active.id === item.family_group_id }
-async function open(item: ChildNotice) {
-  if (switching.value) return
-  if (!current(item)) {
-    switching.value = true; switchError.value = false
-    try { await account.select('family_group', item.family_group_id) } catch { switchError.value = true } finally { switching.value = false }
-    return
-  }
-  if (await props.feed.read(item)) emit('open', { childId: item.child_id, date: item.recorded_on, title: item.title })
-}
+import type { useChildNotices } from './childNotices'
+defineProps<{ feed: ReturnType<typeof useChildNotices> }>()
+const emit = defineEmits<{ open: [id: number] }>()
 </script>
 <template>
   <div v-if="feed.items.value.length || feed.error.value" class="child-notice-list">
     <div class="child-notice-heading"><h3>Nhật ký mới của bé</h3><small>{{ feed.unread.value }} chưa đọc</small></div>
     <p class="child-notice-caption">Hồ sơ được chia sẻ với bạn trong đại gia đình.</p>
-    <v-alert v-if="feed.error.value || switchError" type="warning" variant="tonal">Chưa tải được nhật ký hoặc quyền xem đã thay đổi. <v-btn variant="text" @click="feed.sync()">Tải lại</v-btn></v-alert>
+    <v-alert v-if="feed.error.value" type="warning" variant="tonal">Chưa tải được nhật ký hoặc quyền xem đã thay đổi. <v-btn variant="text" @click="feed.sync()">Tải lại</v-btn></v-alert>
     <article v-for="item in feed.items.value" :key="item.id" :class="{ fresh: !item.read_at }">
       <div><strong>{{ item.child_name }} · {{ item.title }}</strong><small>{{ item.family_name }} · Nhật ký ngày {{ viDate(item.recorded_on) }}</small></div>
-      <div class="child-notice-actions"><v-btn color="primary" variant="tonal" :disabled="feed.busy.value || switching" @click="open(item)">{{ current(item) ? 'Xem nhật ký' : 'Mở đại gia đình' }}</v-btn><v-btn v-if="!item.read_at" variant="text" :disabled="feed.busy.value || switching" @click="feed.read(item)">Đã đọc</v-btn></div>
+      <div class="child-notice-actions"><v-btn color="primary" variant="tonal" @click="emit('open', item.id)">Xem nhật ký</v-btn><v-btn v-if="!item.read_at" variant="text" :disabled="feed.busy.value" @click="feed.read(item)">Đã đọc</v-btn></div>
     </article>
     <div v-if="feed.last.value > 1" class="child-notice-pages"><v-btn :disabled="feed.busy.value || feed.page.value <= 1" variant="text" @click="feed.sync(feed.page.value - 1)">Trước</v-btn><small>{{ feed.page.value }} / {{ feed.last.value }}</small><v-btn :disabled="feed.busy.value || feed.page.value >= feed.last.value" variant="text" @click="feed.sync(feed.page.value + 1)">Sau</v-btn></div>
   </div>

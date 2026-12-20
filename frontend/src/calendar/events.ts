@@ -20,11 +20,15 @@ export type Draft = {
   reminder_repeat_days?: number
 }
 export type Item = Draft & {
+  source_scope?: 'personal' | 'household' | 'family_group'
+  source_space_id?: number
+  source_name?: string | null
+  aggregated?: boolean
   id: number
   editable: boolean
   occurrences: { date: string; done: boolean; remind: string | null }[]
 }
-export function useEvents(from: () => string, to: () => string) {
+export function useEvents(from: () => string, to: () => string, includeFamily: () => boolean = () => true) {
   const account = useAccount()
   const path = computed(
     () =>
@@ -43,6 +47,7 @@ export function useEvents(from: () => string, to: () => string) {
     const url = path.value
     const start = from(),
       end = to()
+    const family = includeFamily()
     loading.value = true
     error.value = ''
     events.value = []
@@ -57,13 +62,14 @@ export function useEvents(from: () => string, to: () => string) {
               from: start < min ? min : start,
               to: end > max ? max : end,
               page,
+              include_family: family ? 1 : 0,
             },
           },
         )
         all.push(...data.events)
         if (page++ >= data.last_page) break
       }
-      if (request === generation) events.value = all
+      if (request === generation) events.value = [...new Map(all.map(event => [event.id, event])).values()]
     } catch {
       if (request === generation)
         error.value =
@@ -72,15 +78,16 @@ export function useEvents(from: () => string, to: () => string) {
       if (request === generation) loading.value = false
     }
   }
-  watch([from, to], load, { immediate: true })
+  watch([from, to, includeFamily], load, { immediate: true })
   const rows = computed(() =>
     events.value
       .flatMap((event) => event.occurrences.map((o) => ({ event, ...o })))
       .sort((a, b) => a.date.localeCompare(b.date)),
   )
-  async function mark(id: number, date: string, action: string) {
+  async function mark(id: number, date: string, action: string, source?: Item) {
     await account.run(async () => {
-      await api.put(path.value + '/' + id + '/reminder', { date, action })
+      const origin = source?.aggregated && source.source_scope === 'family_group' && source.source_space_id ? `/calendar/family_group/${source.source_space_id}/events` : path.value
+      await api.put(origin + '/' + id + '/reminder', { date, action })
       await load()
     })
   }

@@ -12,7 +12,7 @@ export default defineConfig({
       injectRegister: false,
       registerType: 'prompt',
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,woff2}', 'assets/*.mp3'],
         globIgnores: ['ocr/**'],
       },
       manifest: {

@@ -11,6 +11,9 @@ import { api, useAccount } from "../account/store";
 import DateField from "../calendar/DateField.vue";
 import { today, viDate } from "../calendar/dates";
 import { money } from "../finance/ledger";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Debt = {
   closed: boolean;
   id: number;
@@ -176,8 +179,8 @@ function save() {
     notice.value = "Đã lưu ghi chép. Ví thu chi không thay đổi.";
   });
 }
-function remove(r: Debt) {
-  if (!confirm("Xóa khoản nợ chưa có lịch sử?")) return;
+async function remove(r: Debt) {
+  if (!await ask('Xóa', "Xóa khoản nợ chưa có lịch sử?")) return;
   run(async () => {
     await api.delete("/debts/" + r.id, {
       data: { version: r.version },
@@ -207,9 +210,9 @@ function history(r: Debt, n = 1) {
   if (!historyOpen.value || historyDebt.value?.id !== r.id) historyQuery.value = "";
   run(() => fetchHistory(r, n));
 }
-function voidPayment(p: Payment) {
+async function voidPayment(p: Payment) {
   if (
-    !confirm(
+    !await ask('Xác nhận hủy',
       "Hủy khoản trả ghi nhầm? Giữ dấu hủy trong lịch sử và tính lại số còn lại.",
     )
   )

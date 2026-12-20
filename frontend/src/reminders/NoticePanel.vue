@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DeviceSettings from './DeviceSettings.vue'
+import BirthdayCard from './BirthdayCard.vue'
 import ChildNoticeList from './ChildNoticeList.vue'
 import type { useChildNotices } from './childNotices'
 import { mdiBellOutline } from '@mdi/js'
@@ -7,7 +8,7 @@ import { viDate } from '../calendar/dates'
 import type { useInbox } from './inbox'
 const props = defineProps<{ inbox: ReturnType<typeof useInbox>; childNotices: ReturnType<typeof useChildNotices> }>()
 const { items, unread, error, page, last, busy, sync, read } = props.inbox
-const emit = defineEmits<{ pick: [date: string]; child: [selection: { childId: number; date: string; title: string }] }>()
+const emit = defineEmits<{ pick: [date: string]; child: [id: number] }>()
 async function openNotice(item: (typeof items.value)[number]) {
   if (await read(item)) emit('pick', item.occurrence)
 }
@@ -38,6 +39,7 @@ async function openNotice(item: (typeof items.value)[number]) {
             {{ viDate(item.occurrence) }} · Nhắc
             {{ viDate(item.due_on) }} · {{ item.reminder_time ?? '08:00' }}
             <span v-if="item.personal_lunar"> · Nhắc mùng 1/rằm cá nhân</span>
+            <span v-if="item.source_name"> · {{ item.source_name }}</span>
           </button>
           <v-btn
             v-if="!item.read_at"
@@ -57,6 +59,7 @@ async function openNotice(item: (typeof items.value)[number]) {
         >
       </div>
     </section>
+    <BirthdayCard />
     <DeviceSettings />
   </div>
 </template>

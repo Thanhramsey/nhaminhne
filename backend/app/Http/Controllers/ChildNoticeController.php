@@ -17,6 +17,21 @@ final class ChildNoticeController
         return response()->json(['items' => $page->items(), 'unread' => $unread, 'last_page' => $page->lastPage()])->header('Cache-Control', 'private, no-store');
     }
 
+    public function show(int $id)
+    {
+        $entry = ChildNotices::visible(auth()->id())->where('n.id', $id)
+            ->join('family_groups as f', 'f.id', '=', 'n.family_group_id')
+            ->first(['n.read_at', 'n.family_group_id', 'f.name as family_name', 'p.name as child_name',
+                'r.id', 'r.child_id', 'r.title', 'r.recorded_on', 'r.status', 'r.note', 'r.height_cm', 'r.weight_kg']) ?? abort(404);
+        $entry->photos = DB::table('child_record_photos')->where('child_record_id', $entry->id)
+            ->orderBy('id')->get(['id', 'mime'])->map(fn ($photo) => [
+                'id' => $photo->id, 'mime' => $photo->mime,
+                'url' => "/api/v1/children/{$entry->child_id}/records/{$entry->id}/photos/{$photo->id}?family_group={$entry->family_group_id}",
+            ]);
+
+        return response()->json($entry)->header('Cache-Control', 'private, no-store');
+    }
+
     public function read(int $id)
     {
         $notice = ChildNotices::visible(auth()->id())->where('n.id', $id)->first(['n.id']) ?? abort(404);

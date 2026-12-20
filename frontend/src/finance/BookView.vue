@@ -9,6 +9,7 @@ import {
   mdiArrowBottomLeft,
   mdiSwapHorizontal,
   mdiPencilOutline,
+  mdiContentCopy,
   mdiTrashCanOutline,
   mdiDotsHorizontal,
   mdiDownload,
@@ -21,6 +22,9 @@ import { viDate, today } from '../calendar/dates'
 import { useAccount } from '../account/store'
 import { useLedger, money, net, kinds, type Entry, type Rule, type Category, type WalletMeta } from './ledger'
 import BookEditor from './BookEditor.vue'
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const ExpenseChart = defineAsyncComponent(() => import('./ExpenseChart.vue'))
 const { mdAndUp } = useDisplay()
 const transactionsTop = ref<HTMLElement>()
@@ -69,8 +73,15 @@ const confirmation = ref<{ title: string; message: string; run: () => void }>()
 const mode = ref<'entry' | 'budget' | 'wallet' | 'category'>('entry'),
   open = ref(false),
   editing = ref<Entry>()
+const duplicate = ref<Entry>()
+function copyEntry(item: Entry) {
+  if (!write || busy.value) return
+  editor('entry')
+  duplicate.value = item
+}
 function editor(kind: typeof mode.value, item?: Entry, category?: Category, wallet?: WalletMeta) {
   if (busy.value) return
+  duplicate.value = undefined
   error.value = notice.value = ''
   mode.value = kind
   editing.value = item
@@ -128,9 +139,9 @@ function filter(reset = false) {
   to.value = end.value
   load(1)
 }
-function remove(e: Entry) {
+async function remove(e: Entry) {
   if (
-    confirm(
+    await ask('Xóa',
       e.kind === 'transfer'
         ? 'Xóa cả hai bên của lần chuyển ví này?'
         : 'Xóa vĩnh viễn giao dịch này? Các kỳ khác vẫn được giữ.',
@@ -138,14 +149,14 @@ function remove(e: Entry) {
   )
     change('delete', '/transactions/' + e.id, { version: e.version })
 }
-function stop(r: Rule) {
-  if (confirm('Dừng các kỳ sau và giữ giao dịch đã ghi?'))
+async function stop(r: Rule) {
+  if (await ask('Dừng', 'Dừng các kỳ sau và giữ giao dịch đã ghi?'))
     change('delete', '/recurring/' + r.id, {})
 }
-function toggle(enabled: boolean) {
+async function toggle(enabled: boolean) {
   if (
     !enabled &&
-    !confirm(
+    !await ask('Tắt sổ',
       'Tắt sổ sẽ dừng mọi lịch ghi định kỳ. Các giao dịch đã ghi vẫn được giữ. Tiếp tục?',
     )
   )
@@ -303,7 +314,11 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
                   · Người ghi: {{ e.created_by === user ? 'Bạn' : (e.created_by_name || 'Tài khoản trước đây') }}
                 </p>
                 <p v-if="e.note">{{ e.note }}</p>
-                <div v-if="canEdit(e)" class="actions book-entry-actions">
+                <div v-if="write" class="actions book-entry-actions">
+                  <v-btn variant="text" :icon="mdiContentCopy" :disabled="busy"
+                    :aria-label="'Nhân bản giao dịch ' + (e.category || kinds[e.kind])"
+                    title="Nhân bản giao dịch" @click="copyEntry(e)" />
+                  <template v-if="canEdit(e)">
                   <v-btn
                     variant="text"
                     color="primary"
@@ -322,6 +337,7 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
                     title="Xóa giao dịch"
                     @click="remove(e)"
                   />
+                  </template>
                 </div>
               </article>
               <div v-if="book.last_page > 1" class="book-pagination book-pagination-bottom">
@@ -437,6 +453,7 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
           v-if="open"
           :mode="mode"
           :entry="editing"
+          :duplicate="duplicate"
           :category="categoryEditing"
           :wallet="walletEditing"
           :busy="busy"
@@ -635,6 +652,9 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
 .ledger .book-pagination-bottom { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; }
 .ledger .book-entry .book-entry-actions .v-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
 .ledger .book-entry-actions .v-icon { font-size: 18px; }
+@media (max-width: 480px) {
+  .ledger .book-entry .book-entry-actions { grid-column:1 / -1; grid-row:auto; justify-content:flex-end; }
+}
 .ledger .book-secondary { min-width: 0; margin: 0; }
 .ledger .book-secondary > summary { display: none; }
 @media (max-width: 959px) {

@@ -1,5 +1,12 @@
 # Thiết kế dữ liệu
 
+## Tùy chọn nhắc cá nhân · 000046
+- users 1 → 0..1 personal_alert_settings. user_id là PK/FK cascade, clubs JSON chứa id CLB nguồn và tên hiển thị, football_minutes nullable (15/30), birthday_days nullable (0/1/3/7), version và timestamps. NULL tắt từng loại Push. Không sao chép ngày sinh hoặc sự kiện vào bảng này. Ghi khóa user, kiểm version. Down bị chặn khi bảng còn dữ liệu.
+
+## Điện nước · 000045
+Đã gỡ UI và API. Giữ migration đã áp dụng cùng bảng hiện có để bảo toàn dữ liệu. Không dùng bảng này cho tra cứu lịch cúp điện.
+finance_books 1–n utility_readings, users 1–n qua created_by. Duy nhất (book_id, kind, period), kind power/water, period ngày đầu tháng Việt Nam. opening/closing là cặp chỉ số nguyên không âm hoặc cùng NULL, closing ≥ opening. amount là VND nguyên tùy chọn, bắt buộc khi thiếu chỉ số. version tăng mỗi lần sửa. Không thay đổi số dư ví. Không rollback bảng khi có dữ liệu.
+
 Migration000044 (18/12/2026): lunar_reminder_settings PK/FK user_id, enabled(defaulttrue),days_before(default3),reminder_time(default08:00),version,timestamps; lunar_reminder_events PK(user_id,occurrence), FK user/event, event_id unique. Events personal được sinh trước60ngày bằng bảng lunar-months cũ, chỉ của user đã đồng bộ cấu hình. Thay/tắt xóa event/state/delivery quản lý, không sự kiện tự tạo; unique event/inbox/device chống trùng. Không schema reset/backfill người dùng. Xem docs/LUNAR_PUSH.md.
 
 

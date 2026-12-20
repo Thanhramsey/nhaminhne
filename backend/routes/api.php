@@ -36,6 +36,17 @@ Route::prefix('v1')->middleware('web')->group(function () {
         });
         require __DIR__.'/calendar.php';
         require __DIR__.'/finance.php';
+        Route::get('outages/gia-lai', \App\Http\Controllers\OutageController::class)->middleware('throttle:20,1');
+        Route::match(['get', 'put'], 'me/alerts', \App\Http\Controllers\PersonalAlertController::class)
+            ->middleware('throttle:40,1');
+        Route::get('tips/{channel}', \App\Http\Controllers\TipFeedController::class)
+            ->whereIn('channel', ['life', 'tech', 'travel'])->middleware('throttle:30,1');
+        Route::get('podcasts/{show}', \App\Http\Controllers\PodcastController::class)
+            ->whereIn('show', ['today', 'explain', 'box', 'innovators', 'green', 'vi', 'talk', 'en', 'stories'])->middleware('throttle:30,1');
+        Route::get('football/{league}/{view}', \App\Http\Controllers\FootballController::class)
+            ->whereIn('league', ['epl', 'ucl', 'vleague'])
+            ->whereIn('view', ['results', 'fixtures', 'standings'])
+            ->middleware('throttle:30,1');
         require __DIR__.'/activities.php';
         require __DIR__.'/tools.php';
         require __DIR__.'/kitchen.php';
@@ -53,6 +64,7 @@ Route::prefix('v1')->middleware('web')->group(function () {
         Route::put('calendar/{scope}/{space}/notifications/{item}', [InboxController::class, 'read'])->whereNumber(['space', 'item']);
         Route::get('push-subscriptions', [PushController::class, 'index']);
         Route::get('child-notifications', [\App\Http\Controllers\ChildNoticeController::class, 'index']);
+        Route::get('child-notifications/{id}', [\App\Http\Controllers\ChildNoticeController::class, 'show'])->whereNumber('id');
         Route::put('child-notifications/{id}', [\App\Http\Controllers\ChildNoticeController::class, 'read'])->whereNumber('id')->middleware('throttle:60,1');
         Route::post('push-subscriptions', [PushController::class, 'store'])->middleware('throttle:10,1');
         Route::post('push-subscriptions/test', [PushController::class, 'test'])->middleware('throttle:3,1');

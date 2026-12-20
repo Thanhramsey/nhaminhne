@@ -1,5 +1,14 @@
 # Nhắc Push khi đóng PWA
 
+## Nhắc sinh nhật và đội yêu thích
+- Tùy chọn riêng, mặc định tắt. Batch CLI hiện có kiểm tra 5 phút/lần khi Push sẵn sàng. Sinh nhật từ 08 giờ Việt Nam, đúng ngày và thêm một mốc nếu chọn. Đọc lại membership và ngày sinh được phép trước gửi. 29/02 nhắc vào 28/02 ở năm thường. Bóng đá chỉ gửi khi còn trong khoảng nhắc và trước giờ bắt đầu, TTL giới hạn đến giờ đá. Lỗi nguồn có thể làm lỡ trận.
+- Không tạo event hay lịch sử inbox. Chạm thông báo vào màn Thông báo có mục sinh nhật và lối mở lịch đội yêu thích. Cache chống trùng từng thiết bị và lần nhắc trong 24 giờ. Xóa cache có thể gây nhắc lại. Các sự kiện nhập tay độc lập. Không chạy worker thủ công trên dữ liệu thật để thử.
+
+## Hiện nội dung theo lựa chọn người dùng · 19/12/2026
+Người dùng đã chọn luôn hiện tiêu đề sự kiện/nhật ký, tên bé và ngày nhắc. Push hiện gửi title/body sau khi resolve recipient từ fingerprint subscription và kiểm lại quyền dữ liệu. Lịch/giấy tờ/mùng1-rằm: tiêu đề + ngày sự kiện/ngày giờ nhắc Việt Nam. Nhật ký: tên bé + tiêu đề + ngày nhật ký. Không ghi chú/số đo/media, không lưu/log payload. Test notification vẫn giữ câu thử chung.
+
+SW đọc title/body có giới hạn độ dài, giữ logo/tag/chạm mở Thông báo và fallback cho payload cũ. Cần cập nhật PWA/SW một lần; thông báo đã nhận không tự đổi. Hệ điều hành có thể ẩn/rút gọn preview theo cài đặt riêng. Quy ước này thay các đoạn payload chung/ẩn nội dung bên dưới, theo yêu cầu mới. Không chạy worker/gửi thử hoặc nghiệm thu thiết bị trong lần sửa.
+
 18/12/2026: đã thêm Push mùng1/rằm theo tài khoản, default trước3ngày08:00, cấu hình ở Xem ngày. Không còn chỉ nhắc local; cần mở app mới để đồng bộ ban đầu và bật Push thiết bị. Tự tạo lịch personal bằng dữ liệu âm lịch sẵn có, unique/chống trùng qua pipeline cũ. Xem [LUNAR_PUSH.md](LUNAR_PUSH.md). Chưa chạy worker/gửi thử/UAT thiết bị.
 
 18/12/2026: thêm Push nhật ký bé mới, qua cùng CLI Batch/VAPID/opt-in nhưng notice/delivery riêng, không giả thành sự kiện lịch. Kiểm share/membership hiện tại trước gửi, payload chung không tên/nội dung, không tự phát khi sửa/media; xem [CHILD_NOTIFICATIONS.md](CHILD_NOTIFICATIONS.md). Chưa gửi thử/nghiệm thu điện thoại trong lần thay đổi. Bước rà mùng1/rằm ban đầu chỉ local; phần Push đã được bổ sung sau đó theo LUNAR_PUSH.md.

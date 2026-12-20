@@ -10,7 +10,7 @@ final class SecurityHeaders
     public function handle(Request $request, Closure $next)
     {
         $response = $next($request);
-        foreach (['X-Content-Type-Options' => 'nosniff', 'X-Frame-Options' => 'DENY', 'Referrer-Policy' => 'same-origin', 'Permissions-Policy' => 'geolocation=(self), microphone=(), camera=(self), payment=()', 'Content-Security-Policy' => "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"] as $name => $value) {
+        foreach (['X-Content-Type-Options' => 'nosniff', 'X-Frame-Options' => 'DENY', 'Referrer-Policy' => 'same-origin', 'Permissions-Policy' => 'geolocation=(self), microphone=(self), camera=(self), payment=()', 'Content-Security-Policy' => "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"] as $name => $value) {
             $response->headers->set($name, $value);
         }
         if ($request->is('api/*') || $request->is('sanctum/*')) {

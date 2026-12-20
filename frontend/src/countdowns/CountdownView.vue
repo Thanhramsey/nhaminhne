@@ -8,6 +8,9 @@ import axios from "axios";
 import { api, useAccount } from "../account/store";
 import DateField from "../calendar/DateField.vue";
 import { today, viDate } from "../calendar/dates";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Countdown = {
   id: number;
   created_by: number;
@@ -122,8 +125,8 @@ function save() {
       "Đã lưu cột mốc. Nếu ngày nằm ngoài bộ lọc, chọn Tất cả để xem.";
   });
 }
-function remove(row: Countdown) {
-  if (!confirm("Xóa cột mốc này?")) return;
+async function remove(row: Countdown) {
+  if (!await ask('Xóa', "Xóa cột mốc này?")) return;
   run(async () => {
     await api.delete(root + "/" + row.id, {
       data: { version: row.version },

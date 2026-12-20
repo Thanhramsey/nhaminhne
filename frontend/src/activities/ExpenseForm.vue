@@ -3,6 +3,9 @@ import { ref, computed } from 'vue'
 import { methods, units, type Member, type Method, type Send } from './types'
 import { money } from '../finance/ledger'
 import { useAccount } from '../account/store'
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const props = defineProps<{ members: Member[]; busy: boolean; send: Send }>()
 const emit = defineEmits<{ close: [] }>()
 const title = ref(''),
@@ -35,7 +38,7 @@ const valid = computed(
 )
 const request_id = crypto.randomUUID()
 async function save() {
-  if (!valid.value || !confirm('Ghi khoản chi này cho nhóm?')) return
+  if (!valid.value || !await ask('Ghi nhận', 'Ghi khoản chi này cho nhóm?')) return
   if (
     await props.send('post', '/expenses', {
       request_id,

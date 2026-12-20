@@ -20,6 +20,9 @@ import {
   type Meal,
   type Shopping,
 } from "./types";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const account = useAccount(),
   space = account.profile!.active,
   user = account.profile!.user.id;
@@ -138,11 +141,11 @@ function usePicked() {
     tab.value = "meals";
   }
 }
-function plan() {
+async function plan() {
   const previous = data.value.meals.find(
     (m) => m.day === day.value && m.slot === slot.value,
   );
-  if (previous && !confirm("Thay món đã lên lịch cho bữa này?")) return;
+  if (previous && !await ask('Thay thế', "Thay món đã lên lịch cho bữa này?")) return;
   mutate("put", "/meals", {
     day: day.value,
     slot: slot.value,
@@ -152,21 +155,21 @@ function plan() {
 }
 const canEdit = (created: number) =>
   space.role === "owner" || (writable && created === user);
-function removeMeal(m: Meal) {
-  if (confirm("Bỏ món khỏi bữa này?"))
+async function removeMeal(m: Meal) {
+  if (await ask('Gỡ', "Bỏ món khỏi bữa này?"))
     mutate("delete", "/meals/" + m.id, { version: m.version });
 }
-function removeRecipe(r: Recipe) {
+async function removeRecipe(r: Recipe) {
   if (
-    confirm(
+    await ask('Xóa',
       "Xóa món này khỏi kho? Món đang có trong thực đơn phải được bỏ khỏi lịch trước.",
     )
   )
     mutate("delete", "/recipes/" + r.id, { version: r.version });
 }
-function generate() {
+async function generate() {
   if (
-    confirm(
+    await ask('Tính lại',
       "Tính lại nguyên liệu cho tuần đang xem? Mục tự thêm được giữ. Lượng thay đổi sẽ bỏ đánh dấu đã mua.",
     )
   )
@@ -181,9 +184,9 @@ function check(item: Shopping) {
     version: item.version,
   });
 }
-function removeItem(item: Shopping) {
+async function removeItem(item: Shopping) {
   if (
-    confirm(
+    await ask('Xóa',
       "Xóa mục đi chợ này? Mục từ thực đơn có thể trở lại khi tạo lại danh sách.",
     )
   )

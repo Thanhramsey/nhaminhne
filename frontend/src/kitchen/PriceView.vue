@@ -11,6 +11,9 @@ import { money } from "../finance/ledger";
 import { units } from "./types";
 import { unitPrice, comparison } from "./receipt";
 import ReceiptImport from "./ReceiptImport.vue";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Price = {
   id: number;
   purchase_batch_id: number;
@@ -119,7 +122,7 @@ async function saveFinanceLink() {
 }
 async function remove(row: Price) {
   if (
-    !confirm(
+    !await ask('Xác nhận hủy',
       "Hủy dòng lịch sử giá này? Lô đã đưa vào tủ vẫn được giữ để bạn kiểm tra riêng.",
     )
   )

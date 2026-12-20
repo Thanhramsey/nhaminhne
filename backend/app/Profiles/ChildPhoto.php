@@ -18,7 +18,8 @@ final class ChildPhoto
         $post = $bytes(ini_get('post_max_size'));
         $ceiling = min($upload > 0 ? $upload : PHP_INT_MAX, $post > 0 ? max(0, $post - 128 * 1024) : PHP_INT_MAX);
 
-        return ['image_bytes' => min(20 * 1024 * 1024, $ceiling), 'video_bytes' => min(100 * 1024 * 1024, $ceiling)];
+        return ['image_bytes' => min(20 * 1024 * 1024, $ceiling), 'video_bytes' => ChildVideoParts::MAX_BYTES,
+            'part_bytes' => min(4 * 1024 * 1024, $ceiling)];
     }
 
     public static function store(UploadedFile $file): string

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Profiles\ChildPhoto;
+use App\Profiles\ChildVideoParts;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -234,16 +235,27 @@ final class ChildController
                     $limits = ChildPhoto::limits();
                     $r->validate(['media' => 'required|file|max:'.(int) ceil($limits['video_bytes'] / 1024)]);
                     $file = $r->file('media');
+                    $partPath = null;
+                    if ($r->hasAny(['offset', 'total'])) {
+                        [$partPath, $offset] = ChildVideoParts::append($r, $limits['part_bytes']);
+                        if (!$partPath) return response()->json(['offset' => $offset]);
+                        $file = new \Illuminate\Http\File(Storage::disk('local')->path($partPath));
+                    }
                     $mime = $file->getMimeType();
                     $image = in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true);
+                    if ($partPath && !in_array($mime, ['video/mp4', 'video/webm', 'video/quicktime'], true)) {
+                        Storage::disk('local')->delete($partPath);
+                        abort(422);
+                    }
                     abort_unless($image || in_array($mime, ['video/mp4', 'video/webm', 'video/quicktime'], true), 422);
                     if ($image) {
                         $r->validate(['media' => 'image|dimensions:max_width=8192,max_height=8192|max:'.(int) floor($limits['image_bytes'] / 1024)]);
                         $path = ChildPhoto::store($file);
                     } else {
                         $extension = ['video/mp4' => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mov'][$mime];
-                        $path = $file->storeAs('child-photos', \Illuminate\Support\Str::uuid().'.'.$extension, 'local');
+                        $path = Storage::disk('local')->putFileAs('child-photos', $file, \Illuminate\Support\Str::uuid().'.'.$extension);
                         abort_unless($path, 503);
+                        if ($partPath) $deletedPhotos[] = $partPath;
                     }
                     $newPhotos[] = $path;
                     $subject = (int) $r->route('record');
@@ -385,6 +397,8 @@ final class ChildController
             return $response;
         } catch (QueryException) {
             abort(503, 'Không cập nhật được sổ của bé.');
+        } finally {
+            if (!$committed && $newPhotos) Storage::disk('local')->delete($newPhotos);
         }
     }
 

@@ -10,6 +10,9 @@ import axios from "axios";
 import { api, useAccount } from "../account/store";
 import DateField from "../calendar/DateField.vue";
 import { today, viDate } from "../calendar/dates";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 
 type Task = { id: string; text: string; checked: boolean };
 type Trip = {
@@ -124,8 +127,8 @@ function edit(row?: Trip) {
   error.value = "";
   open.value = true;
 }
-function applyPreset() {
-  if (!confirm("Thay các việc đang soạn bằng mẫu đã chọn?")) return;
+async function applyPreset() {
+  if (!await ask('Thay thế', "Thay các việc đang soạn bằng mẫu đã chọn?")) return;
   tasks.value = templates[preset.value]!.map((text) => task(text));
 }
 function addTask() {
@@ -167,8 +170,8 @@ function check(row: Trip, item: Task) {
       : "Đã đánh dấu chuẩn bị xong.";
   });
 }
-function remove(row: Trip) {
-  if (!confirm("Xóa chuyến đi và toàn bộ checklist?")) return;
+async function remove(row: Trip) {
+  if (!await ask('Xóa', "Xóa chuyến đi và toàn bộ checklist?")) return;
   run(async () => {
     await api.delete(root + "/" + row.id, {
       data: { version: row.version },

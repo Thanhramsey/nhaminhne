@@ -5,6 +5,9 @@ import { api, useAccount } from '../account/store'
 import type { Index, Plan, Group, Send } from './types'
 import PlanView from './PlanView.vue'
 import GroupView from './GroupView.vue'
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const account = useAccount()
 const active = account.profile!.active
 const user = account.profile!.user.id
@@ -142,9 +145,9 @@ async function create() {
     await reload(data.id)
   })
 }
-function share() {
+async function share() {
   if (
-    !confirm(
+    !await ask('Lưu thay đổi',
       'Cập nhật tên hộ bạn đại diện trong đại gia đình này? Việc này không thay đổi nhóm chi cũ.',
     )
   )

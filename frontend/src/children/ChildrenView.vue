@@ -5,13 +5,17 @@ import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from '../shared/UtilityToolbar.vue'
 import RecordView from '../shared/RecordView.vue'
 import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
-import { VDialog, VTextarea, VFileInput, VCard, VCardActions, VExpandTransition } from 'vuetify/components'
+import { VCheckbox, VDialog, VTextarea, VFileInput, VCard, VCardActions, VExpandTransition } from 'vuetify/components'
 import axios from 'axios'
-import BiggerPicture from '@twistedandy/bigger-picture'
-import '@twistedandy/bigger-picture/css'
+import JournalUploadList from './JournalUploadList.vue'
+import { useJournalUploads, type Upload } from './journalUploads'
+import JournalMedia from './JournalMedia.vue'
 import { api, useAccount } from '../account/store'
 import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Child = {
   id: number
   name: string
@@ -65,71 +69,16 @@ const timelineTop = ref<HTMLElement>()
 const sortOrder = ref('desc')
 const periods = ref<{ year: number; month: number; count: number }[]>([])
 const yearChoices = computed(() => [...new Set(periods.value.map((p) => p.year))].sort((a, b) => b - a))
-const selectedPhotos = ref<File[]>([])
+const uploads = useJournalUploads()
+const { queue, limits: mediaLimits, compress } = uploads
 const removedPhotos = ref<number[]>([])
-const previewUrls = ref<string[]>([])
-let photoGallery: ReturnType<typeof BiggerPicture> | null = null
-onMounted(() => { photoGallery = BiggerPicture({ dialog: true }) })
-function openPhoto(entry: Entry, element: HTMLAnchorElement) {
-  if (!photoGallery) return
-  const anchors = Array.from(element.closest('.child-record')?.querySelectorAll<HTMLAnchorElement>('[data-child-media]') ?? [])
-  const items = entry.photos.map((photo, index) => {
-    const downloadUrl = photo.url + (photo.url.includes('?') ? '&' : '?') + 'download=1'
-    const item: {
-      link: string
-      type: 'image' | 'video'
-      width: number
-      height: number
-      element?: HTMLAnchorElement
-      thumb?: HTMLImageElement
-      download: string
-      alt: string
-    } = {
-      link: photo.url,
-      type: isVideo(photo.mime) ? 'video' : 'image',
-      width: 1600,
-      height: 1200,
-      element: anchors[index],
-      download: downloadUrl,
-      alt: 'Ảnh hoặc video nhật ký của bé',
-    }
-    const image = anchors[index]?.querySelector('img')
-    if (image) {
-      item.thumb = image
-      item.width = image.naturalWidth || item.width
-      item.height = image.naturalHeight || item.height
-    }
-    return item
-  })
-  photoGallery.open({
-    items,
-    current: element,
-    imageSize: 'fit',
-    maxZoom: 4,
-    thumbs: items.length > 1,
-    download: true,
-    onOpen: (container, item) => {
-      if (item.type === 'image' && ((item.width ?? 0) > container.clientWidth || (item.height ?? 0) > container.clientHeight))
-        item.zoom = true
-    },
-    labels: { close: 'Đóng', download: 'Tải xuống', prev: 'Trước', next: 'Tiếp', thumb: 'Mở tệp', gallery: 'Nhật ký của bé' },
-  })
-}
-const uploadProgress = ref('')
 const contentSaved = ref(false)
-const mediaLimits = ref({ image_bytes: 20 * 1024 * 1024, video_bytes: 100 * 1024 * 1024 })
-const uploadIds = new WeakMap<File, string>()
 const isVideo = (mime: string) => mime.startsWith('video/')
-const fileLimit = (file: File) => isVideo(file.type) ? mediaLimits.value.video_bytes : mediaLimits.value.image_bytes
 function mediaValidationMessage() {
   const mb = (bytes: number) => Math.floor(bytes / 1024 / 1024)
   return `Chọn ảnh JPEG/PNG/WebP tối đa ${mb(mediaLimits.value.image_bytes)} MB hoặc video MP4/WebM/MOV tối đa ${mb(mediaLimits.value.video_bytes)} MB mỗi tệp.`
 }
 const retainedPhotos = computed(() => (editingRecord.value?.photos ?? []).filter((p) => !removedPhotos.value.includes(p.id)))
-watch(selectedPhotos, (files) => {
-  previewUrls.value.forEach((url) => URL.revokeObjectURL(url))
-  previewUrls.value = files.map((file) => URL.createObjectURL(file))
-})
 const active = account.profile!.active
 const context =
   active.type === 'household'
@@ -189,7 +138,7 @@ const open = ref(false),
   height = ref(''),
   weight = ref(''),
   confirmation = ref('')
-watch(open, (value) => { if (!value) selectedPhotos.value = [] })
+watch(open, value => { if (!value) { uploads.reset(); contentSaved.value = false } })
 const kinds = [
   { value: 'milestone', title: '🌟 Cột mốc' },
   { value: 'growth', title: '📏 Chiều cao / cân nặng' },
@@ -205,8 +154,6 @@ const controller = new AbortController(),
   signal = controller.signal
 onUnmounted(() => {
   controller.abort()
-  photoGallery?.close()
-  previewUrls.value.forEach((url) => URL.revokeObjectURL(url))
 })
 async function list() {
   const { data } = await api.get('/children', { params: context, signal })
@@ -264,7 +211,7 @@ async function run(work: () => Promise<void>) {
     if (code === 422 && mode.value === 'profile' && axios.isAxiosError(e) && !e.response?.data?.errors && e.response?.data?.message)
       error.value = e.response.data.message
     if (contentSaved.value && mode.value === 'record') {
-      error.value = 'Nội dung nhật ký đã lưu. Còn tệp chưa tải xong; các tệp còn lại được giữ để bạn bấm Lưu thử lại. ' + error.value
+      error.value = 'Nội dung nhật ký đã lưu. ' + error.value
     }
   } finally {
     busy.value = false
@@ -297,7 +244,6 @@ function pick(id: number, n = 1) {
     filterYear.value = filterMonth.value = null
     filterKind.value = null
     journalQuery.value = ''
-    photoGallery?.close()
   }
   run(async () => {
     await detail(id, n)
@@ -327,7 +273,7 @@ function record(r?: Entry) {
   contentSaved.value = false
   mode.value = 'record'
   editingRecord.value = r
-  selectedPhotos.value = []
+  uploads.reset()
   removedPhotos.value = []
   kind.value = r?.kind ?? 'milestone'
   status.value = r?.status ?? 'done'
@@ -344,6 +290,39 @@ function askDelete() {
   confirmation.value = ''
   error.value = ''
   open.value = true
+}
+async function finishUpload() {
+  const id = child.value!.id
+  open.value = false
+  await detail(id)
+  await list()
+  notice.value = 'Đã cập nhật sổ của bé.'
+}
+async function sendFiles(only?: Upload) {
+  const c = child.value!
+  const url = '/children/' + c.id + '/records/' + editingRecord.value!.id + '/media'
+  const pending = only ? [only] : queue.value.filter(item => item.status !== 'done')
+  for (const item of pending) item.status = 'waiting'
+  for (const item of pending) {
+    if (signal.aborted) return
+    if (item.status === 'paused') continue
+    const result = await uploads.transfer(item, url, context, c.version)
+    if (signal.aborted) return
+    if (result) c.version = result.version
+  }
+  if (queue.value.every(item => item.status === 'done')) await finishUpload()
+}
+function retry(item: Upload) {
+  run(() => sendFiles(item))
+}
+async function closeEditor() {
+  if (!contentSaved.value) {
+    open.value = false
+    return
+  }
+  if (queue.value.some(item => item.status !== 'done') &&
+    !await ask('Xác nhận', 'Đóng nhật ký? Nhật ký và tệp đã tải xong vẫn được lưu. Bạn sẽ cần chọn lại các tệp chưa xong.')) return
+  run(finishUpload)
 }
 function save() {
   run(async () => {
@@ -387,8 +366,8 @@ function save() {
       await list()
     } else {
       const r = editingRecord.value
-      const files = selectedPhotos.value
-      if (files.some((file) => !['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime'].includes(file.type) || file.size > fileLimit(file))) {
+      if (contentSaved.value) return sendFiles()
+      if (queue.value.some(item => uploads.invalid(item))) {
         error.value = mediaValidationMessage()
         return
       }
@@ -422,49 +401,14 @@ function save() {
         title: title.value, height_cm: height.value || null, weight_kg: weight.value || null, note: note.value,
       }
       removedPhotos.value = []
-      let uploaded = 0
-      try {
-        for (const file of files) {
-          uploadProgress.value = `${uploaded + 1}/${files.length}`
-          let requestId = uploadIds.get(file)
-          if (!requestId) {
-            requestId = crypto.randomUUID()
-            uploadIds.set(file, requestId)
-          }
-          const media = new FormData()
-          media.append('media', file)
-          media.append('version', String(child.value!.version))
-          media.append('request_id', requestId)
-          const result = await api.post<{ version: number; photo: Photo }>(`/children/${child.value!.id}/records/${saved.data.record_id}/media`, media, {
-            params: context, signal, timeout: 300000,
-          })
-          child.value!.version = result.data.version
-          if (!editingRecord.value.photos.some((photo) => photo.id === result.data.photo.id)) {
-            editingRecord.value.photos.push(result.data.photo)
-          }
-          uploaded++
-        }
-      } catch (e) {
-        selectedPhotos.value = files.slice(uploaded)
-        try {
-          await detail(child.value!.id)
-          editingRecord.value = rows.value.find((entry) => entry.id === saved.data.record_id) ?? editingRecord.value
-        } catch { /* Preserve pending files and record identity for manual retry. */ }
-        throw e
-      } finally {
-        uploadProgress.value = ''
-      }
-      selectedPhotos.value = []
-      contentSaved.value = false
-      await detail(child.value!.id)
-      await list()
+      return sendFiles()
     }
     open.value = false
     notice.value = 'Đã cập nhật sổ của bé.'
   })
 }
-function removeRecord(r: Entry) {
-  if (!confirm('Xóa vĩnh viễn mục nhật ký này?')) return
+async function removeRecord(r: Entry) {
+  if (!await ask('Xóa', 'Xóa vĩnh viễn mục nhật ký này?')) return
   run(async () => {
     await api.delete('/children/' + child.value!.id + '/records/' + r.id, {
       data: { version: child.value!.version },
@@ -593,21 +537,7 @@ load()
             }}{{ r.weight_kg ? ' · ' + r.weight_kg + ' kg' : '' }}
           </p>
           <p v-if="r.note">{{ r.note }}</p>
-          <div v-if="r.photos?.length" class="child-photo-grid">
-            <a
-              v-for="photo in r.photos"
-              :key="photo.id"
-              class="child-media-thumb"
-              :data-child-media="photo.id"
-              :href="photo.url"
-              :aria-label="(isVideo(photo.mime) ? 'Xem video nhật ký ' : 'Xem ảnh nhật ký ') + r.title"
-              @click.prevent="openPhoto(r, $event.currentTarget as HTMLAnchorElement)"
-            >
-              <video v-if="isVideo(photo.mime)" :src="photo.url" muted playsinline preload="none" />
-              <img v-else :src="photo.url" :alt="r.title" loading="lazy" />
-              <span v-if="isVideo(photo.mime)" class="child-video-play" aria-hidden="true">▶</span>
-            </a>
-          </div>
+          <JournalMedia v-if="r.photos?.length" :r="r" />
           </div>
           </v-expand-transition>
         </div>
@@ -651,7 +581,7 @@ load()
       v-model="open"
       class="child-dialog"
       attach=".v-application"
-      :persistent="busy"
+      :persistent="busy || contentSaved"
       aria-label="Biểu mẫu của bé"
       ><section>
         <h2>
@@ -673,7 +603,7 @@ load()
           }}
         </p>
         <form @submit.prevent="save">
-          <fieldset :disabled="busy">
+          <fieldset v-if="!contentSaved" :disabled="busy">
             <template v-if="mode === 'profile'"
               ><v-text-field
                 label="Tên gọi của bé"
@@ -796,18 +726,16 @@ load()
                 maxlength="500"
                 rows="3"
               />
-              <v-file-input v-model="selectedPhotos" label="Thêm ảnh / video nhật ký" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov" multiple show-size clearable :hint="mediaValidationMessage() + ' Có thể thêm nhiều tệp và bổ sung về sau; tải lần lượt từng tệp.'" persistent-hint />
-              <p v-if="uploadProgress" role="status">Đang tải tệp {{ uploadProgress }}…</p>
+              <v-file-input :model-value="[]" @update:model-value="uploads.add" label="Thêm ảnh / video nhật ký"
+                accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov"
+                multiple :hint="mediaValidationMessage()" persistent-hint />
+              <v-checkbox v-if="queue.some(t => !isVideo(t.file.type))" v-model="compress"
+                label="Nén ảnh trước khi gửi để tiết kiệm dữ liệu" hide-details density="compact" />
               <div class="child-photo-grid child-photo-editor">
                 <div v-for="photo in retainedPhotos" :key="photo.id">
                   <video v-if="isVideo(photo.mime)" :src="photo.url" controls playsinline preload="metadata" />
                   <img v-else :src="photo.url" alt="Ảnh nhật ký hiện có" />
                   <v-btn variant="text" color="error" @click="removedPhotos.push(photo.id)">Gỡ tệp</v-btn>
-                </div>
-                <div v-for="(url, index) in previewUrls" :key="url">
-                  <video v-if="isVideo(selectedPhotos[index]?.type ?? '')" :src="url" controls playsinline preload="metadata" />
-                  <img v-else :src="url" alt="Ảnh mới chọn" />
-                  <v-btn variant="text" @click="selectedPhotos = selectedPhotos.filter((_, i) => i !== index)">Bỏ chọn</v-btn>
                 </div>
               </div>
             </template>
@@ -822,14 +750,18 @@ load()
                 required
                 maxlength="100"
             /></template>
+          </fieldset>
+          <JournalUploadList v-if="mode === 'record'" :items="queue" :busy="busy" :saved="contentSaved"
+            :invalid="uploads.invalid" @pause="uploads.pause" @remove="uploads.remove" @retry="retry" />
+          <fieldset :disabled="busy">
             <v-alert v-if="error" type="error">{{ error }}</v-alert>
             <div class="actions">
               <v-btn
                 type="submit"
                 :color="mode === 'delete' ? 'error' : 'primary'"
                 >{{
-                  mode === 'delete' ? 'Xóa vĩnh viễn hồ sơ' : 'Lưu sổ của bé'
-                }}</v-btn><v-btn @click="open = false">Hủy</v-btn>
+                  contentSaved ? (queue.some(t => t.status !== 'done') ? 'Tiếp tục tải' : 'Hoàn tất') : mode === 'delete' ? 'Xóa vĩnh viễn hồ sơ' : 'Lưu sổ của bé'
+                }}</v-btn><v-btn type="button" @click="closeEditor">{{ contentSaved ? 'Đóng' : 'Hủy' }}</v-btn>
             </div>
           </fieldset>
         </form>
@@ -843,12 +775,8 @@ load()
 .child-timeline-month { color: var(--accent); margin: 24px 0 6px; }
 .child-timeline .child-record { position: relative; }
 .child-timeline .child-record::before { content: ''; position: absolute; left: -29px; top: 25px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
-.child-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; margin: 14px 0; }
-.child-photo-grid img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; display: block; }
-.child-media-thumb { position: relative; display: block; min-width: 0; border-radius: 8px; overflow: hidden; background: #101c24; }
-.child-media-thumb img, .child-media-thumb video { width: 100%; height: 150px; object-fit: cover; display: block; }
-.child-media-thumb:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.child-video-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 28px; text-shadow: 0 2px 8px #000; background: #0002; pointer-events: none; }
+.child-photo-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; margin: 14px 0; }
+.child-photo-editor img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; display: block; }
 
 .children-toolbar {
   display: flex;

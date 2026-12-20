@@ -1,5 +1,8 @@
 # Lịch gia đình M2
 
+## Xem lịch hộ kèm đại gia đình · 19/12/2026
+Mặc định hộ hiển thị thêm sự kiện family mà chính auth còn membership, có nhãn nguồn và VSelect Chỉ hộ/Hộ+đại gia đình. Quyền ghi vẫn scope gốc, không kế thừa chủ hộ; mark là trạng thái riêng auth. Trung tâm Thông báo hộ vẫn kèm family có quyền dù filter view tắt, không copy event hoặc gửi nhắc trùng. Lịch cá nhân/family giữ phạm vi cũ. Chi tiết [COMBINED_CALENDAR.md](COMBINED_CALENDAR.md).
+
 ## Push mùng 1/rằm đã bổ sung · 18/12/2026
 Thiết lập Xem ngày nay lưu server theo tài khoản, nhắc nền default3ngày08:00,0–30ngày/giờ tùy chọn và đồng bộ thiết bị. Dùng bảng âm lịch backend cũ, tự sinh trước60ngày, cả tháng nhuận, qua Batch/Inbox/Push hiện có. Mở app mới một lần để nhập thiết lập local cũ; mỗi máy cần bật thông báo. Không tự gửi thử/nghiệm thu điện thoại. Chi tiết [LUNAR_PUSH.md](LUNAR_PUSH.md); mục rà code bên dưới ghi trạng thái trước khi bổ sung Push.
 

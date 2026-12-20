@@ -443,6 +443,23 @@
 .page-heading strong {
   color: var(--accent);
 }
+.morning-brief {
+  padding: 10px 16px;
+  background: linear-gradient(110deg, var(--soft), var(--card));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 14px;
+}
+.morning-brief summary, .morning-brief button {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  min-height: 42px; width: 100%; text-align: left;
+}
+.morning-brief summary { justify-content: space-between; font-weight: 700; font-size: 16px; }
+.morning-brief summary::-webkit-details-marker { display: none; }
+.morning-brief[open] summary .v-icon { transform: rotate(180deg); }
+.morning-brief p { margin: 3px 0 8px; color: var(--muted); }
+.morning-brief button { border-top: 1px solid var(--line); }
+.morning-brief b { color: var(--accent); flex-shrink: 0; }
 .home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
@@ -1114,4 +1131,27 @@
   .shortcut-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+.calendar-source-filter {
+  width: min(100%, 320px);
+  margin: 0 0 16px auto;
+}
+.calendar-source-tag {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.calendar-shell .agenda > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.calendar-shell .agenda > b { flex-shrink: 0; }
+@media (max-width: 599px) {
+  .calendar-source-filter { width: 100%; margin-bottom: 12px; }
 }

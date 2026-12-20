@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { VDialog, VProgressCircular } from 'vuetify/components'
 import { useDisplay } from 'vuetify'
-import DateField from './DateField.vue'
+import HomeLayout from './HomeLayout.vue'
 import { useShellHistory } from './shellHistory'
 import CalendarFacts from './almanac/CalendarFacts.vue'
 import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
@@ -44,6 +44,7 @@ import { useChildNotices } from '../reminders/childNotices'
 import NoticePanel from '../reminders/NoticePanel.vue'
 import { useLunarReminder } from './lunarObservances'
 import UserMenu from '../account/UserMenu.vue'
+import HolidayEffects from './HolidayEffects.vue'
 import ProfileForm from '../account/ProfileForm.vue'
 import MiniCalendar from './MiniCalendar.vue'
 const { mdAndUp } = useDisplay()
@@ -51,13 +52,11 @@ import Spaces from '../account/Spaces.vue'
 import AccountForm from '../account/AccountForm.vue'
 import {
   holiday,
-  lunar,
   lunarLabel,
   max,
   min,
   monthDays,
   plus,
-  solar,
   today,
   viDate,
   weekday,
@@ -66,6 +65,7 @@ import { useEvents, repeats, type Item } from './events'
 import Editor from './Editor.vue'
 const DayView = defineAsyncComponent(() => import('./almanac/DayView.vue'))
 const MemoriesCard = defineAsyncComponent(() => import('../children/MemoriesCard.vue'))
+import BirthdayCard from '../reminders/BirthdayCard.vue'
 const HomeShortcuts = defineAsyncComponent(() => import('../shared/HomeShortcuts.vue'))
 const memorySelection = ref<{ childId: number; date: string; title: string }>()
 function openMemory(selection: { childId: number; date: string; title: string }) { go('children'); memorySelection.value = selection }
@@ -92,6 +92,8 @@ const KitchenView = defineAsyncComponent(
 const SideNavigation = defineAsyncComponent(
   () => import('./SideNavigation.vue'),
 )
+const DateConverter = defineAsyncComponent(() => import('./DateConverter.vue'))
+const converterOpen = ref(false)
 const UtilityHub = defineAsyncComponent(() => import('./UtilityHub.vue'))
 const ReadinessView = defineAsyncComponent(
   () => import('../operations/ReadinessView.vue'),
@@ -259,6 +261,10 @@ function closeScope() {
 
 const account = useAccount()
 const active = computed(() => account.profile!.active)
+const familyCalendarKey = `nhaminh.calendar.family.${account.profile!.user.id}.${active.value.type}.${active.value.id}`
+const includeFamily = ref(active.value.type === 'household')
+try { if (localStorage.getItem(familyCalendarKey) === 'household') includeFamily.value = false } catch { /* Use the default combined view. */ }
+watch(includeFamily, value => { try { localStorage.setItem(familyCalendarKey, value ? 'combined' : 'household') } catch { /* Keep the preference for this visit. */ } })
 const lunarReminder = useLunarReminder(account.profile!.user.id)
 const label = computed(
   () => scopes[active.value.type] + ' · ' + active.value.name,
@@ -299,6 +305,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', refreshOnVisible)
 })
 const showDay = ref(false)
+const holidaySettings = ref(false)
 const registryModule = ref<import('../tools/config').Module>()
 const registryVisit = ref(0)
 useShellHistory(
@@ -328,6 +335,7 @@ const viewing = computed(() => tab.value === 'month')
 const { rows, loading, error, load, path, mark } = useEvents(
   () => (viewing.value ? month.value[0].day : plus(now.value, -7)),
   () => (viewing.value ? month.value.at(-1)!.day : plus(now.value, 30)),
+  () => includeFamily.value,
 )
 const eventsByDate = computed(() => {
   const grouped = new Map<string, typeof rows.value>()
@@ -365,7 +373,7 @@ function dayLabel(date: string, holidayName: string) {
     viDate(date),
     holidayName,
     events.length
-      ? `${events.length} sự kiện: ${events.map((row) => row.event.title).join(', ')}`
+      ? `${events.length} sự kiện: ${events.map((row) => row.event.title + (row.event.aggregated ? ' · ' + row.event.source_name : '')).join(', ')}`
       : '',
   ]
     .filter(Boolean)
@@ -373,6 +381,10 @@ function dayLabel(date: string, holidayName: string) {
 }
 const inbox = useInbox(path.value.replace('/events', '/notifications'))
 const childNotices = useChildNotices()
+const emitListen = defineEmits<{ listen: [] }>()
+const childNoticeId = defineModel<number>('childNoticeId')
+const ChildNoticeDialog = defineAsyncComponent(() => import('../reminders/ChildNoticeDialog.vue'))
+onUnmounted(() => { childNoticeId.value = undefined })
 const refreshLunarCalendar = () => load()
 window.addEventListener('nhaminh:lunar-updated', refreshLunarCalendar)
 onUnmounted(() => window.removeEventListener('nhaminh:lunar-updated', refreshLunarCalendar))
@@ -394,6 +406,17 @@ const reminders = computed(() =>
       (o.date >= plus(now.value, -7) || o.remind === now.value),
   ),
 )
+const weatherSummary = ref('')
+watch(tab, () => { weatherSummary.value = '' })
+const briefItems = computed(() => {
+  const items = new Map<string, (typeof rows.value)[number]>()
+  for (const item of [...dayEvents(now.value), ...reminders.value]) {
+    if (!item.done) items.set(item.event.id + ':' + item.date, item)
+  }
+  return [...items.values()]
+})
+const showAllBrief = ref(false)
+watch(now, () => { showAllBrief.value = false })
 const editing = ref<Item>(),
   editor = ref(false)
 const scopeMenu = ref<HTMLDetailsElement>()
@@ -431,6 +454,7 @@ function move(delta: number) {
   selected.value = date.toISOString().slice(0, 10)
 }
 function open(item?: Item) {
+  if (item?.aggregated) return
   editing.value = item
   editor.value = true
 }
@@ -444,21 +468,12 @@ function saved(date: string) {
   pick(date)
   if (sameMonth) load()
 }
-const convert = ref(lunar(selected.value))
-watch(selected, (d) => (convert.value = lunar(d)))
-const result = computed(() =>
-  solar(
-    convert.value.date,
-    convert.value.month,
-    convert.value.year,
-    convert.value.isLeap,
-  ),
-)
 function changeView(key: keyof typeof views) {
   view.value = key
   showDay.value = false
 }
 function go(key: string) {
+  converterOpen.value = false
   memorySelection.value = undefined
   account.notice = account.error = ''
   if (key === 'add') {
@@ -491,6 +506,9 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
 </script>
 <template>
   <div class="calendar-shell" :class="{ collapsed }">
+    <DateConverter v-if="converterOpen" :initial="selected" @close="converterOpen = false" @pick="converterOpen = false; pick($event)" />
+    <ChildNoticeDialog v-if="childNoticeId" :key="childNoticeId" :id="childNoticeId"
+      @close="childNoticeId = undefined" @read="childNotices.refreshAfterRead()" />
     <div
       v-if="switchingSpace"
       class="space-loading-overlay"
@@ -603,7 +621,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
           Math.min(99, inbox.unread.value + childNotices.unread.value)
         }}</span>
       </button>
-      <UserMenu @navigate="go" />
+      <UserMenu @navigate="go" @holidays="holidaySettings = true" />
     </header>
     <div class="workspace">
       <div class="page-heading">
@@ -619,6 +637,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
             Xin chào, <strong>{{ account.profile!.user.name }}</strong>!
           </p>
         </div>
+        <HolidayEffects v-model="holidaySettings" :date="now" :user-id="account.profile!.user.id" />
         <v-btn
           v-if="writable && tab === 'home'"
           color="primary"
@@ -626,6 +645,9 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
           @click="go('add')"
           >Thêm sự kiện</v-btn
         >
+      </div>
+      <div v-if="active.type === 'household' && viewing && view === 'month'" class="calendar-source-filter">
+        <v-select v-model="includeFamily" label="Lịch hiển thị" :items="[{ title: 'Hộ + đại gia đình', value: true }, { title: 'Chỉ hộ gia đình', value: false }]" density="compact" hide-details="auto" />
       </div>
       <div
         v-if="viewing"
@@ -654,9 +676,34 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
         >{{ error }} <v-btn @click="load">Thử lại</v-btn></v-alert
       >
       <template v-if="tab === 'home'">
-        <div class="home-grid">
-          <div class="home-main">
-            <section class="sunrise">
+        <HomeLayout :desktop="mdAndUp" :storage-key="`nhaminh.layout.${account.profile!.user.id}.${active.type}.${active.id}`">
+          <template #filter>
+            <div v-if="active.type === 'household'" class="calendar-source-filter">
+              <v-select v-model="includeFamily" label="Lịch hiển thị" :items="[{ title: 'Hộ + đại gia đình', value: true }, { title: 'Chỉ hộ gia đình', value: false }]" density="compact" hide-details="auto" />
+            </div>
+          </template>
+          <template #brief="{ weatherVisible }">
+            <details class="morning-brief" :key="now" :open="reminderClock < '12:00'">
+              <summary>
+                <span>☀️ {{ reminderClock < '12:00' ? 'Bản tin buổi sáng' : 'Tóm tắt hôm nay' }} · {{ viDate(now).slice(0,5) }}</span>
+                <v-icon :icon="mdiChevronDown" size="20" />
+              </summary>
+              <p v-if="weatherVisible && weatherSummary">{{ weatherSummary }}</p>
+              <p v-if="loading">Đang cập nhật lịch…</p>
+              <p v-else-if="error">Chưa tải được lịch.</p>
+              <template v-else>
+                <p>{{ dayEvents(now).filter(o => !o.done).length }} sự kiện còn lại hôm nay · {{ reminders.length }} lời nhắc đến hạn</p>
+                <button v-for="item in briefItems.slice(0,showAllBrief ? undefined : 3)" :key="item.event.id + ':' + item.date" type="button" @click="pick(item.date)">
+                  <b>{{ viDate(item.date).slice(0,5) }}</b>
+                  <span>{{ item.event.title }}<small v-if="item.event.aggregated"> · {{ item.event.source_name }}</small></span>
+                </button>
+                <button v-if="briefItems.length > 3" type="button" @click="showAllBrief = !showAllBrief">{{ showAllBrief ? 'Thu gọn' : 'Xem thêm ' + (briefItems.length - 3) + ' mục' }}</button>
+              </template>
+            </details>
+          </template>
+          <template #today>
+            <MiniCalendar v-if="mdAndUp" :now="now" @pick="pick" />
+            <section v-else class="sunrise">
               <p>HÔM NAY · {{ weekday(now) }}</p>
               <h2>
                 {{ Number(now.slice(8)) }} tháng {{ Number(now.slice(5, 7)) }},
@@ -668,6 +715,8 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                 <v-btn rounded="xl" @click="go('month')">Xem lịch tháng</v-btn>
               </div>
             </section>
+          </template>
+          <template #lunar>
             <v-alert
               v-if="lunarReminderDue"
               class="lunar-reminder-alert"
@@ -683,6 +732,8 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                 Xem tờ lịch
               </v-btn>
             </v-alert>
+          </template>
+          <template #agenda>
             <div class="panels agenda-panels">
               <section>
                 <h2>
@@ -694,6 +745,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                 </p>
                 <article v-for="o in reminders" :key="o.event.id + o.date">
                   <strong>{{ o.event.title }}</strong>
+                  <small v-if="o.event.aggregated" class="calendar-source-tag">{{ o.event.source_name }}</small>
                   <p>{{ viDate(o.date) }}</p>
                   <div class="actions">
                     <v-btn
@@ -701,14 +753,14 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                       color="primary"
                       :prepend-icon="mdiCheckCircleOutline"
                       class="event-action-complete"
-                      @click="mark(o.event.id, o.date, 'done')"
+                      @click="mark(o.event.id, o.date, 'done', o.event)"
                       >Hoàn thành</v-btn
                     >
                     <v-btn
                       v-if="plus(o.date, 30) > now"
                       size="small"
                       variant="tonal"
-                      @click="mark(o.event.id, o.date, 'snooze')"
+                      @click="mark(o.event.id, o.date, 'snooze', o.event)"
                       >Để mai</v-btn
                     >
                   </div>
@@ -728,22 +780,24 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                   class="agenda"
                   @click="pick(o.date)"
                 >
-                  <b>{{ viDate(o.date).slice(0, 5) }}</b>{{ o.event.title }}
+                  <b>{{ viDate(o.date).slice(0, 5) }}</b><span>{{ o.event.title }}<small v-if="o.event.aggregated" class="calendar-source-tag">{{ o.event.source_name }}</small></span>
                 </button>
               </section>
             </div>
+          </template>
+          <template #birthdays><BirthdayCard :day="now" /></template>
+          <template #month>
             <details class="home-month-panel" :open="mdAndUp">
               <summary>Lịch tháng âm dương <v-icon :icon="mdiChevronDown" size="18" /></summary>
               <MiniCalendar class="home-month-calendar" :now="now" month-view @pick="pick" />
             </details>
-            <MemoriesCard :day="now" @open="openMemory" />
-          </div>
-          <div class="home-aside">
-            <MiniCalendar :now="now" @pick="pick" />
-            <WeatherCard />
+          </template>
+          <template #memories><MemoriesCard :day="now" @open="openMemory" /></template>
+          <template #weather><WeatherCard @summary="weatherSummary = $event" /></template>
+          <template #shortcuts>
             <HomeShortcuts :options="quickActions" :preference-key="`nhaminh.home.shortcuts.${account.profile!.user.id}.${active.type}`" @open="openQuick" />
-          </div>
-        </div>
+          </template>
+        </HomeLayout>
       </template>
       <ActivitiesView
         v-else-if="tab === 'activities' && active.type === 'family_group'"
@@ -788,13 +842,13 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
         v-else-if="tab === 'finance' && active.type !== 'family_group'"
         :space="label"
       />
-      <NoticePanel v-else-if="tab === 'inbox'" :inbox="inbox" :child-notices="childNotices" @pick="pick" @child="openMemory" />
+      <NoticePanel v-else-if="tab === 'inbox'" :inbox="inbox" :child-notices="childNotices" @pick="pick" @child="childNoticeId = $event" />
       <DayView
         v-else-if="viewing && view === 'day'"
         v-model:date="lookupDate"
         @pick="pick"
       />
-      <ZodiacView v-else-if="viewing && view === 'zodiac'" />
+      <ZodiacView v-else-if="viewing && view === 'zodiac'" @pick="pick" />
       <div
         v-else-if="viewing"
         class="panels calendar-grid"
@@ -870,7 +924,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
           </div>
           <div class="actions">
             <v-btn variant="tonal" @click="pick(now)">Hôm nay</v-btn
-            ><v-btn variant="text" @click="go('tools')"
+            ><v-btn variant="text" @click="converterOpen = true"
               >Đổi ngày âm dương</v-btn
             >
           </div>
@@ -909,6 +963,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
             :key="o.event.id"
           >
             <strong>{{ o.event.title }}</strong>
+            <small v-if="o.event.aggregated" class="calendar-source-tag">{{ o.event.source_name }}</small>
             <p>{{ repeats[o.event.recurrence] }}</p>
             <p v-if="o.remind">
               {{ o.done ? 'Đã hoàn thành' : 'Nhắc ngày ' + viDate(o.remind) + ' · ' + (o.event.reminder_time ?? '08:00') }}
@@ -922,74 +977,24 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                 :color="o.done ? 'secondary' : 'success'"
                 :prepend-icon="mdiCheckCircleOutline"
                 class="event-action-complete"
-                @click="mark(o.event.id, o.date, o.done ? 'reset' : 'done')"
+                @click="mark(o.event.id, o.date, o.done ? 'reset' : 'done', o.event)"
                 >{{ o.done ? 'Mở lại' : 'Hoàn thành' }}</v-btn
               >
               <v-btn v-if="o.event.editable" size="small" variant="tonal" color="primary" :prepend-icon="mdiPencilOutline" class="event-action-edit" @click="open(o.event)"
                 >Sửa</v-btn
               >
+              <v-btn v-if="o.event.aggregated && o.event.source_space_id" size="small" variant="tonal" color="primary" :disabled="switchingSpace || account.busy" @click="switchSpace('family_group', o.event.source_space_id)">Mở lịch gốc</v-btn>
             </div>
           </article>
         </section>
       </div>
       <UtilityHub
         v-else-if="tab === 'tools'"
+        @listen="emitListen('listen')"
+        @convert="converterOpen = true"
         :scope="active.type"
-        :name="active.name"
         @navigate="go"
-      >
-        <h2>Đổi ngày âm dương</h2>
-        <div class="converter-solar">
-          <DateField v-model="selected" label="Ngày dương lịch" />
-          <p>Âm lịch · {{ lunarLabel(selected) }}</p>
-          <v-btn class="my-3" variant="tonal" @click="pick(selected)"
-            >Mở ngày dương</v-btn
-          >
-        </div>
-        <div class="converter-lunar">
-          <div class="trio">
-            <label
-              >Ngày âm<input
-                v-model.number="convert.date"
-                type="number"
-                min="1"
-                max="30"
-            /></label>
-            <label
-              >Tháng<input
-                v-model.number="convert.month"
-                type="number"
-                min="1"
-                max="12"
-            /></label>
-            <label
-              >Năm<input
-                v-model.number="convert.year"
-                type="number"
-                min="1999"
-                max="2099"
-            /></label>
-          </div>
-          <label
-            ><input v-model="convert.isLeap" type="checkbox" /> Tháng
-            nhuận</label
-          >
-          <p>
-            {{
-              result
-                ? 'Dương lịch · ' + viDate(result)
-                : 'Ngày không tồn tại hoặc ngoài khoảng 2000–2099.'
-            }}
-          </p>
-          <v-btn
-            v-if="result"
-            class="mt-3"
-            color="primary"
-            @click="pick(result)"
-            >Mở ngày âm</v-btn
-          >
-        </div>
-      </UtilityHub>
+      />
       <div v-else-if="tab === 'profile'" class="settings"><ProfileForm /></div>
       <div v-else-if="tab === 'password'" class="settings"><AccountForm /></div>
       <div v-else class="account-management">

@@ -8,6 +8,7 @@ type Notice = {
   read_at: string | null
   reminder_time?: string
   personal_lunar?: boolean
+  source_name?: string | null
 }
 type Result = {
   items: Notice[]

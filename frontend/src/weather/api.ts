@@ -8,6 +8,7 @@ export type Forecast = {
   wind: number
   code: number
   isDay: boolean
+  hours: { end: string; chance: number | null }[]
   days: { date: string; min: number; max: number; rain: number | null; code: number }[]
 }
 const cache = new Map<string, { value: Forecast; at: number }>()
@@ -33,7 +34,7 @@ export async function forecast(place: Place, signal: AbortSignal): Promise<Forec
   const cached = cache.get(key)
   if (cached && Date.now() - cached.at < 15 * 60_000) return cached.value
   const url = new URL('https://api.open-meteo.com/v1/forecast')
-  url.search = new URLSearchParams({ latitude: String(place.latitude), longitude: String(place.longitude), timezone: 'Asia/Ho_Chi_Minh', forecast_days: '3', temperature_unit: 'celsius', wind_speed_unit: 'kmh', current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' }).toString()
+  url.search = new URLSearchParams({ latitude: String(place.latitude), longitude: String(place.longitude), timezone: 'Asia/Ho_Chi_Minh', forecast_days: '3', hourly: 'precipitation_probability', temperature_unit: 'celsius', wind_speed_unit: 'kmh', current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' }).toString()
   const data = await json(url, signal)
   const c = data.current
   const d = data.daily
@@ -43,7 +44,11 @@ export async function forecast(place: Place, signal: AbortSignal): Promise<Forec
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || ![min, max, code].every(finite)) throw new Error('weather-unavailable')
     return { date, min, max, code, rain: finite(rain) ? rain : null }
   })
-  const value: Forecast = { time: c.time, temperature: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, isDay: c.is_day === 1, days }
+  const hours = Array.isArray(data.hourly?.time) ? data.hourly.time.map((end: string, i: number) => {
+    const chance = data.hourly.precipitation_probability?.[i]
+    return { end, chance: finite(chance) && chance >= 0 && chance <= 100 ? chance : null }
+  }) : []
+  const value: Forecast = { hours, time: c.time, temperature: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, isDay: c.is_day === 1, days }
   if (cache.size >= 10) cache.delete(cache.keys().next().value!)
   cache.set(key, { value, at: Date.now() })
   return value

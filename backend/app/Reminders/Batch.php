@@ -43,6 +43,7 @@ final class Batch
             foreach ($jobs as $job) {
                 $this->deliver($job);
             }
+            PersonalAlerts::dispatch($this->push);
             Cache::put('reminders:last_run', now()->timestamp, 86400);
         });
     }

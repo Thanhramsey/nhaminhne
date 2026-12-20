@@ -9,6 +9,9 @@ import { api, useAccount } from "../account/store";
 import DateField from "../calendar/DateField.vue";
 import { today, viDate } from "../calendar/dates";
 import { units } from "./types";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Lot = {
   id: number;
   name: string;
@@ -160,8 +163,8 @@ function consume(row: Lot) {
     notice.value = "Đã cập nhật lượng còn.";
   });
 }
-function remove(row: Lot) {
-  if (!confirm("Xóa lô " + row.name + " và gỡ lời nhắc hạn?")) return;
+async function remove(row: Lot) {
+  if (!await ask('Xóa', "Xóa lô " + row.name + " và gỡ lời nhắc hạn?")) return;
   run(async () => {
     await api.delete(root + "/" + row.id, {
       data: { version: row.version },

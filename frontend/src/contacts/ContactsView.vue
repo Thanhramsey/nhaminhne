@@ -6,6 +6,9 @@ import { ref, onUnmounted } from "vue";
 import { VDialog, VTextarea } from "vuetify/components";
 import axios from "axios";
 import { api, useAccount } from "../account/store";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Contact = {
   id: number;
   created_by: number;
@@ -117,11 +120,11 @@ function edit(row?: Contact) {
   error.value = "";
   open.value = true;
 }
-function save() {
+async function save() {
   if (
     visibility.value === "household" &&
     selected.value?.visibility !== "household" &&
-    !confirm(
+    !await ask('Chia sẻ',
       "Chia sẻ toàn bộ thông tin liên hệ và ghi chú này với mọi thành viên trong hộ?",
     )
   )
@@ -149,8 +152,8 @@ function save() {
     notice.value = "Đã lưu liên hệ.";
   });
 }
-function remove(row: Contact) {
-  if (!confirm("Xóa liên hệ này khỏi sổ tay?")) return;
+async function remove(row: Contact) {
+  if (!await ask('Xóa', "Xóa liên hệ này khỏi sổ tay?")) return;
   run(async () => {
     await api.delete(root + "/" + row.id, {
       data: { version: row.version },

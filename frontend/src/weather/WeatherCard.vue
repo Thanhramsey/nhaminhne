@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watchEffect } from 'vue'
 import { VBtn, VIcon, VSelect, VTextField } from 'vuetify/components'
 import { mdiWeatherSunny, mdiWeatherNight, mdiWeatherPartlyCloudy, mdiWeatherCloudy, mdiWeatherFog, mdiWeatherRainy, mdiWeatherPouring, mdiWeatherLightningRainy, mdiWeatherSnowy, mdiMapMarkerOutline, mdiRefresh } from '@mdi/js'
 import { viDate } from '../calendar/dates'
@@ -21,6 +21,29 @@ const searchMessage = ref('')
 let weatherRequest: AbortController | undefined
 let searchRequest: AbortController | undefined
 let unmounted = false
+const clock = ref(Date.now())
+const nextHours = computed(() => (weather.value?.hours ?? []).filter(h => Date.parse(h.end + ':00+07:00') > clock.value).slice(0,6))
+const warning = computed(() => nextHours.value.find(h => h.chance != null && h.chance >= 60))
+function interval(end: string) {
+  const hour = Number(end.slice(11,13))
+  return ((hour + 23) % 24) + '–' + (hour || 24) + 'h'
+}
+const emit = defineEmits<{ summary: [value:string] }>()
+watchEffect(() => {
+  const w = weather.value
+  const rain = warning.value
+  emit('summary', w ? [
+    place.value.label, Math.round(w.temperature) + '°C', condition(w.code, w.isDay).label,
+    rain ? 'Khả năng mưa ' + rain.chance + '% lúc ' + interval(rain.end) +
+      (rain.end.slice(0,10) !== w.time.slice(0,10) && !rain.end.endsWith('T00:00') ? ' ngày mai' : '') : '',
+  ].filter(Boolean).join(' · ') : '')
+})
+let refreshTimer: number
+function refreshVisible() {
+  clock.value = Date.now()
+  if (!document.hidden && !locating.value && !busy.value && weather.value &&
+      clock.value - Date.parse(weather.value.time + ':00+07:00') >= 30 * 60000) load()
+}
 function condition(code: number, day = true) {
   if (code === 0) return { label: day ? 'Trời quang' : 'Đêm quang', icon: day ? mdiWeatherSunny : mdiWeatherNight }
   if (code === 1 || code === 2) return { label: 'Ít mây', icon: mdiWeatherPartlyCloudy }
@@ -40,7 +63,7 @@ async function load() {
   busy.value = true
   message.value = ''
   const timer = window.setTimeout(() => current.abort(), 12_000)
-  try { weather.value = await forecast(place.value, current.signal) }
+  try { weather.value = await forecast(place.value, current.signal); clock.value = Date.now() }
   catch (e) {
     if (unmounted) return
     weather.value = undefined
@@ -96,10 +119,11 @@ async function locate() {
   if (!unmounted) await load()
 }
 onMounted(async () => {
-  await load()
-  if (!unmounted) locate()
+  refreshTimer = window.setInterval(refreshVisible, 60000)
+  document.addEventListener('visibilitychange', refreshVisible)
+  await locate()
 })
-onUnmounted(() => { unmounted = true; weatherRequest?.abort(); searchRequest?.abort() })
+onUnmounted(() => { window.clearInterval(refreshTimer); document.removeEventListener('visibilitychange', refreshVisible); unmounted = true; weatherRequest?.abort(); searchRequest?.abort() })
 </script>
 
 <template>
@@ -132,6 +156,15 @@ onUnmounted(() => { unmounted = true; weatherRequest?.abort(); searchRequest?.ab
         <div><b>{{ condition(weather.code, weather.isDay).label }}</b><span>Cảm giác {{ Math.round(weather.feels) }}°C</span></div>
       </div>
       <div class="weather-metrics"><span>Độ ẩm <b>{{ Math.round(weather.humidity) }}%</b></span><span>Gió <b>{{ Math.round(weather.wind) }} km/h</b></span></div>
+      <div v-if="!locating && nextHours.length" class="rain-window">
+        <strong v-if="warning" role="status">☔ Có thể mưa {{ interval(warning.end) }}{{ warning.end.slice(0,10) !== weather.time.slice(0,10) && !warning.end.endsWith('T00:00') ? ' ngày mai' : '' }} · {{ warning.chance }}%</strong>
+        <b v-else>Khả năng mưa theo giờ</b>
+        <div class="rain-hours">
+          <span v-for="hour in nextHours" :key="hour.end">
+            {{ interval(hour.end) }}<b :class="{ wet: (hour.chance ?? 0) >= 60 }">{{ hour.chance == null ? '—' : hour.chance + '%' }}</b>
+          </span>
+        </div>
+      </div>
       <div class="weather-days">
         <div v-for="(day, i) in weather.days" :key="day.date">
           <span>{{ i === 0 ? 'Hôm nay' : viDate(day.date).slice(0, 5) }}</span>
@@ -168,6 +201,11 @@ onUnmounted(() => { unmounted = true; weatherRequest?.abort(); searchRequest?.ab
 .weather-current span { color: var(--muted); font-size: 12px; }
 .weather-metrics { display: flex; flex-wrap: wrap; gap: 10px 24px; color: var(--muted); font-size: 12px; }
 .weather-metrics b { color: var(--ink); }
+.rain-window { margin-top: 12px; font-size: 13px; }
+.rain-window strong, .wet { color: var(--accent); }
+.rain-hours { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px,1fr)); gap: 5px; margin-top: 8px; }
+.rain-hours span { text-align: center; font-size: 11px; background: var(--soft); padding: 6px 0; border-radius: 7px; }
+.rain-hours b { display: block; font-size: 13px; }
 .weather-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 10px; }
 .weather-days > div { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; border-radius: 10px; background: var(--shade); font-size: 12px; }
 .weather-days .v-icon { color: var(--accent); }

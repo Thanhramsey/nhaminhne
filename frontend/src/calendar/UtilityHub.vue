@@ -1,319 +1,251 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-const props = defineProps<{
-  scope: 'personal' | 'household' | 'family_group'
-  name: string
-}>()
-const emit = defineEmits<{ navigate: [key: string] }>()
-const cards = computed(() =>
-  [
-    { key: 'documents', icon: '📄', title: 'Giấy tờ & hạn nhắc', text: 'Bảo hiểm, đăng kiểm, hộ chiếu và nhiều mốc nhắc trước.', show: props.scope !== 'family_group' },
-    {
-      key: 'readiness',
-      icon: '🛡️',
-      title: 'Kiểm tra ứng dụng',
-      text: 'Kết nối, khả năng cài và bộ nhớ đệm trên thiết bị.',
-      show: true,
-    },
-    {
-      key: 'children',
-      icon: '🧸',
-      title: 'Bé nhà mình',
-      text: 'Cột mốc, số đo và lịch tự nhập; xem trong phạm vi được chia sẻ.',
-      show: true,
-    },
-    {
-      key: 'debts',
-      icon: '📓',
-      title: 'Sổ nợ riêng',
-      text: 'Cho vay, đi vay và các lần trả, chỉ mình bạn xem.',
-      show: props.scope === 'personal',
-    },
-    {
-      key: 'installments',
-      icon: '💳',
-      title: 'Quản lý trả góp',
-      text: 'Tích kỳ đã đóng, theo dõi tiền tháng và phần còn lại.',
-      show: props.scope !== 'family_group',
-    },
-    {
-      key: 'savings',
-      icon: '🐷',
-      title: 'Quỹ tiết kiệm',
-      text: 'Mục tiêu và khoản góp/rút trong sổ đang bật.',
-      show: props.scope !== 'family_group',
-    },
-    {
-      key: 'finance',
-      icon: '👛',
-      title: 'Sổ thu chi',
-      text: 'Ví, thu chi và ngân sách trong đúng không gian.',
-      show: props.scope !== 'family_group',
-    },
-    {
-      key: 'activities',
-      icon: '🎉',
-      title: 'Lên kèo & chia tiền',
-      text: 'Hẹn gặp, bình chọn và chia khoản chi chung.',
-      show: props.scope === 'family_group',
-    },
-    {
-      key: 'countdowns',
-      icon: '⏳',
-      title: 'Đếm ngược ngày',
-      text: 'Cùng chờ những cột mốc đáng nhớ của nhà mình.',
-      show: props.scope === 'household',
-    },
-    {
-      key: 'trips',
-      icon: '🧳',
-      title: 'Checklist chuyến đi',
-      text: 'Du lịch hay về quê, chuẩn bị đủ và cùng đánh dấu.',
-      show: props.scope === 'household',
-    },
-    {
-      key: 'contacts',
-      icon: '📒',
-      title: 'Sổ tay gia đình',
-      text: 'Thợ sửa chữa, cửa hàng và liên hệ hữu ích.',
-      show: props.scope === 'household',
-    },
-    {
-      key: 'items',
-      icon: '🔎',
-      title: 'Đồ này cất đâu',
-      text: 'Tìm đồ theo phòng, tủ, ngăn và theo dõi cho mượn.',
-      show: props.scope === 'household',
-    },
-    {
-      key: 'kitchen',
-      icon: '🍲',
-      title: 'Căn bếp nhà mình',
-      text: 'Món ăn, thực đơn, tủ lạnh, đi chợ và giá lần trước.',
-      show: props.scope === 'household',
-    },
-    {
-      key: 'registry',
-      icon: props.scope === 'family_group' ? '🌳' : '🏡',
-      title: props.scope === 'family_group' ? 'Gia phả' : 'Sổ gia đình',
-      text:
-        props.scope === 'family_group'
-          ? 'Kết nối các thế hệ và ngày giỗ trong đại gia đình.'
-          : 'Bảo hành, xe cộ và những khoản định kỳ cần nhớ.',
-      show: true,
-    },
-    {
-      key: 'calculator',
-      icon: '🧮',
-      title: 'Bộ tính toán',
-      text: 'Tính nhanh theo các giả định bạn chủ động nhập.',
-      show: true,
-    },
-  ].filter((card) => card.show),
-)
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { mdiCheck, mdiMagnify, mdiPlus, mdiStar, mdiStarOutline, mdiMinus, mdiChevronLeft, mdiChevronRight, mdiDrag } from '@mdi/js'
+import { VueDraggable } from 'vue-draggable-plus'
+import { useAccount } from '../account/store'
+import DailyTools from '../daily/DailyTools.vue'
+import FineLookup from '../daily/FineLookup.vue'
+import { utilityCatalog, type Scope, type DailyKey, type Tool } from './utilityCatalog'
+
+const props = defineProps<{ scope: Scope }>()
+const emit = defineEmits<{ navigate: [key: string]; convert: []; listen: [] }>()
+const account = useAccount()
+const StoryReader = defineAsyncComponent(() => import('../reader/StoryReader.vue'))
+const reading = ref(false)
+const LifeTips = defineAsyncComponent(() => import('../daily/LifeTips.vue'))
+const tipsOpen = ref(false)
+const current = ref<{ key: DailyKey; title: string }>()
+const query = ref('')
+const editing = ref(false)
+const pins = ref<string[]>([])
+const temporary = ref(false)
+const storageKey = computed(() => account.profile && 'nhaminh.favorites.' + account.profile.user.id)
+watch(storageKey, key => {
+  pins.value = []
+  temporary.value = false
+  try {
+    const saved = key && JSON.parse(localStorage.getItem(key) ?? '[]')
+    if (Array.isArray(saved)) pins.value = [...new Set(saved.filter(k => typeof k === 'string'))]
+  } catch { temporary.value = true }
+}, { immediate: true })
+
+watch([storageKey, () => props.scope], () => {
+  reading.value = false
+  tipsOpen.value = false
+  editing.value = false
+  query.value = ''
+  current.value = undefined
+})
+
+function pinId(tool: Tool) {
+  return tool.key === 'registry' && props.scope === 'family_group' ? 'family-tree' : tool.key
+}
+
+function toggleEditing() {
+  editing.value = !editing.value
+  if (!editing.value) query.value = ''
+}
+
+function toggle(tool: Tool) {
+  const id = pinId(tool)
+  pins.value = pins.value.includes(id) ? pins.value.filter(k => k !== id) : [...pins.value, id]
+  persist()
+}
+function persist() {
+  try {
+    if (storageKey.value) localStorage.setItem(storageKey.value, JSON.stringify(pins.value))
+  } catch { temporary.value = true }
+}
+
+function open(tool: Tool, showFine: () => void) {
+  if (editing.value) return toggle(tool)
+  const { key, title } = tool
+  switch (key) {
+    case 'reader': reading.value = true; return
+    case 'tips': tipsOpen.value = true; return
+    case 'listen': return emit('listen')
+    case 'fine': return showFine()
+    case 'convert': return emit('convert')
+    case 'fuel': case 'gold': case 'coffee': case 'outage': case 'rain': case 'football': case 'rates': case 'inspection':
+      current.value = { key, title }
+      return
+    default: emit('navigate', key)
+  }
+}
+
+const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd')
+const catalog = computed(() => utilityCatalog(props.scope))
+const visible = computed(() => catalog.value.flatMap(g => g.items))
+const favorites = computed({
+  get: () => pins.value.flatMap(id => visible.value.filter(t => pinId(t) === id)),
+  set(next: Tool[]) {
+    // Keep favorites outside this space in their original slots.
+    const before = new Set(visible.value.map(pinId).filter(id => pins.value.includes(id)))
+    const ids = next.map(pinId)
+    if (before.size !== ids.length || new Set(ids).size !== ids.length || ids.some(id => !before.has(id))) return
+    let i = 0
+    pins.value = pins.value.map(id => before.has(id) ? ids[i++] : id)
+    persist()
+  },
+})
+function move(index: number, step: number) {
+  const next = [...favorites.value]
+  next.splice(index + step, 0, ...next.splice(index, 1))
+  favorites.value = next
+}
+const groups = computed(() => {
+  const words = normalize(query.value.trim()).split(/\s+/)
+  if (words[0]) {
+    const items = catalog.value.flatMap(group => group.items.filter(tool => {
+      const text = normalize([group.title, tool.title, tool.keywords].join(' '))
+      return words.every(word => text.includes(word))
+    }))
+    return items.length ? [{ title: 'Kết quả tìm kiếm', items }] : []
+  }
+  if (editing.value || !favorites.value.length) return catalog.value
+  return [{ title: 'Yêu thích', items: favorites.value }, ...catalog.value]
+})
 </script>
+
 <template>
   <div class="utility-hub">
-    <div class="utility-intro">
-      <p class="utility-kicker">CHUYỆN NHÀ NHẸ NHÀNG HƠN</p>
-      <h2>Mọi tiện ích, ngay trong nhà mình</h2>
-      <p>Chọn công cụ bạn cần cho {{ name }}. Mỗi việc một chỗ, mở là dùng.</p>
+    <div class="hub-toolbar">
+      <v-text-field :model-value="query" clearable hide-details density="compact" variant="outlined"
+        rounded="xl" bg-color="surface" :prepend-inner-icon="mdiMagnify" aria-label="Tìm tiện ích"
+        placeholder="Tìm tiện ích" @update:model-value="query = $event ?? ''" />
+      <v-btn color="primary" :variant="editing ? 'flat' : 'tonal'" rounded="xl"
+        :prepend-icon="editing ? mdiCheck : mdiStarOutline" :aria-pressed="editing"
+        @click="toggleEditing">
+        {{ editing ? 'Xong' : favorites.length ? 'Sửa yêu thích' : 'Thêm yêu thích' }}
+      </v-btn>
     </div>
-    <div class="utility-grid">
-      <button
-        v-for="card in cards"
-        :key="card.key"
-        class="utility-card"
-        :aria-label="
-          (card.key === 'finance' || card.key === 'activities'
-            ? ''
-            : card.icon + ' ') + card.title
-        "
-        @click="emit('navigate', card.key)"
-      >
-        <span class="utility-icon" aria-hidden="true">{{ card.icon }}</span>
-        <span class="utility-card-content"
-          ><strong>{{ card.title }}</strong
-          ><span>{{ card.text }}</span></span
-        >
-        <span class="utility-arrow" aria-hidden="true">↗</span>
-      </button>
+    <p v-if="editing" class="pin-guide">Chạm để ghim hoặc bỏ ghim. Kéo biểu tượng để đổi vị trí.</p>
+    <section v-if="editing && favorites.length" class="hub-section pinned sort-panel">
+      <h2><v-icon :icon="mdiStar" size="20" color="#e59d16" />Yêu thích · {{ favorites.length }}</h2>
+      <VueDraggable v-model="favorites" class="hub-grid" handle=".grip" ghost-class="sort-ghost"
+        :animation="160" :force-fallback="true" :fallback-tolerance="4" :fallback-on-body="false">
+        <div v-for="(tool, i) in favorites" :key="pinId(tool)" class="sort-tile">
+          <div class="grip">
+            <span class="hub-icon" :class="tool.tone"><v-icon :icon="tool.icon" size="24" />
+              <v-icon class="grip-mark" :icon="mdiDrag" size="16" /></span>
+            {{ tool.title }}
+          </div>
+          <div v-if="favorites.length > 1" class="move-buttons">
+            <button type="button" :aria-label="'Đưa ' + tool.title + ' lên trước'" :disabled="!i" @click="move(i, -1)">
+              <v-icon :icon="mdiChevronLeft" />
+            </button>
+            <button type="button" :aria-label="'Đưa ' + tool.title + ' ra sau'" :disabled="i === favorites.length - 1" @click="move(i, 1)">
+              <v-icon :icon="mdiChevronRight" />
+            </button>
+          </div>
+        </div>
+      </VueDraggable>
+    </section>
+    <p v-if="temporary" class="pin-guide" role="status">Thiết bị chưa cho phép lưu yêu thích lâu dài.</p>
+
+    <FineLookup v-slot="{ show }">
+      <div class="hub-groups">
+        <section v-for="group in groups" :key="group.title" class="hub-section"
+          :class="{ compact: scope !== 'personal' && (group.title === 'Tài chính' || group.title === 'Kế hoạch & sự kiện'),
+            system: group.title === 'Hệ thống', pinned: group.title === 'Yêu thích' }">
+          <h2 v-if="group.title !== 'Hệ thống'">
+            <v-icon v-if="group.title === 'Yêu thích'" :icon="mdiStar" size="20" color="#e59d16" />
+            {{ group.title }}
+          </h2>
+          <div class="hub-grid">
+            <button v-for="tool in group.items" :key="tool.key" type="button"
+              :aria-pressed="editing ? pins.includes(pinId(tool)) : undefined"
+              :aria-label="editing ? (pins.includes(pinId(tool)) ? 'Bỏ ghim ' : 'Ghim ') + tool.title : tool.title"
+              @click="open(tool, show)">
+              <span class="hub-icon" :class="tool.tone">
+                <v-icon :icon="tool.icon" size="25" />
+                <span v-if="editing" class="pin-mark">
+                  <v-icon :icon="pins.includes(pinId(tool)) ? mdiMinus : mdiPlus" size="15" />
+                </span>
+              </span>
+              {{ tool.title }}
+            </button>
+          </div>
+        </section>
+      </div>
+    </FineLookup>
+    <div v-if="!groups.length" class="hub-empty" role="status">
+      Không tìm thấy tiện ích phù hợp.
+      <v-btn color="primary" variant="text" @click="query = ''">Xóa tìm kiếm</v-btn>
     </div>
-    <section class="utility-converter"><slot /></section>
+    <DailyTools v-model="current" />
+    <StoryReader v-if="reading && account.profile" :user-id="account.profile.user.id" @close="reading = false" />
+    <LifeTips v-if="tipsOpen && account.profile" :user-id="account.profile.user.id" @close="tipsOpen = false" />
   </div>
 </template>
-<style>
-.utility-hub {
-  width: 100%;
-  min-width: 0;
-}
-.utility-intro {
-  margin-bottom: 24px;
-}
-.utility-intro h2 {
-  font-size: clamp(20px, 2vw, 28px);
-  margin: 8px 0;
-}
-.utility-intro p {
-  margin: 8px 0;
-  color: var(--muted);
-}
-.utility-intro .utility-kicker {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
-  color: rgb(var(--v-theme-primary));
-}
-.utility-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
-  gap: 20px;
-  margin-bottom: 28px;
-}
-.utility-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 24px;
-  min-height: 156px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
-  color: inherit;
-  text-align: left;
-  width: 100%;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-.utility-card:hover,
-.utility-card:focus-visible {
-  border-color: rgb(var(--v-theme-primary));
-  box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
-}
-.utility-card:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
-  outline-offset: 3px;
-}
-.utility-icon {
-  display: grid;
-  place-items: center;
-  font-size: 26px;
-  width: 52px;
-  height: 52px;
-  border-radius: 8px;
-  background: var(--soft);
-  flex-shrink: 0;
-}
-.utility-card-content {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.utility-card-content strong {
-  font-size: 17px;
-}
-.utility-card-content > span {
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--muted);
-}
-.utility-arrow {
-  margin-left: auto;
-  color: rgb(var(--v-theme-primary));
-  font-size: 22px;
-}
-.utility-converter {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-}
-.utility-converter h2 {
-  margin: 0;
-}
-.utility-converter .converter-solar,
-.utility-converter .converter-lunar {
-  min-width: 0;
-}
-.utility-converter p {
-  margin: 12px 0;
-}
-.utility-converter input[type='number'] {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--card);
-  color: inherit;
-  min-height: 48px;
-}
-.utility-converter input[type='checkbox'] {
-  width: 20px;
-  height: 20px;
-  vertical-align: middle;
-  margin: 12px 4px 12px 0;
-}
-@media (min-width: 960px) {
-  .utility-converter {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .utility-converter h2 {
-    grid-column: 1/-1;
-  }
-}
-@media (max-width: 599px) {
-  .utility-card {
-    padding: 20px;
-    min-height: 132px;
-  }
-  .utility-grid {
-    gap: 12px;
-  }
-}
-</style>
 
-<style>
-@media (max-width: 599px) {
-  .utility-intro {
-    margin-bottom: 16px;
-  }
-  .utility-intro h2 {
-    font-size: 20px;
-  }
-  .utility-intro p {
-    font-size: 13px;
-  }
-  .utility-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-  .utility-card {
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 12px 6px;
-    min-height: 108px;
-    gap: 8px;
-    text-align: center;
-    box-sizing: border-box;
-  }
-  .utility-icon {
-    width: 40px;
-    height: 40px;
-    font-size: 23px;
-  }
-  .utility-card-content strong {
-    font-size: 11px;
-    line-height: 1.45;
-    font-weight: 600;
-  }
-  .utility-card-content > span,
-  .utility-arrow {
-    display: none;
-  }
+<style scoped>
+.utility-hub { width: 100%; min-width: 0; container-type: inline-size; }
+.hub-toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.hub-toolbar .v-text-field { min-width: 0; }
+.hub-toolbar .v-btn { min-height: 44px; }
+.pin-guide { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.hub-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.hub-section { grid-column: 1/-1; min-width: 0; border-radius: 18px; padding: 18px; margin: 0; }
+.hub-section.compact { grid-column: span 1; }
+.hub-section.pinned { background: linear-gradient(115deg,var(--soft),var(--card) 75%); }
+.sort-panel { margin-bottom: 14px; }
+.sort-tile { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.grip { flex: 1; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 9px 2px 4px;
+  font-size: 12px; text-align: center; font-weight: 600; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.grip-mark { position: absolute; right: -7px; top: -4px; background: var(--card); border-radius: 50%; }
+.sort-ghost { opacity: .35; }
+.move-buttons { display: flex; justify-content: center; }
+.move-buttons button { padding: 0; justify-content: center; width: 44px; max-width: 50%; height: 44px; color: var(--accent); }
+.move-buttons button:disabled { opacity: .25; }
+.hub-section h2 { display: flex; align-items: center; gap: 7px; font-size: 16px; margin: 0 0 10px 6px; }
+.hub-grid { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 6px; }
+.compact .hub-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.hub-grid button { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 9px 3px;
+  font-size: 13px; line-height: 1.4; font-weight: 600; border-radius: 14px; color: var(--ink);
+  transition: background .16s ease, transform .16s ease; }
+.hub-icon { position: relative; display: grid; place-items: center; width: 48px; height: 48px;
+  border-radius: 16px; background: var(--tint); color: var(--symbol); }
+.mint { --tint: #dcf6ed; --symbol: #08775d; }
+.orange { --tint: #ffebde; --symbol: #b54817; }
+.rose { --tint: #ffe5ef; --symbol: #c8326e; }
+.blue { --tint: #e2efff; --symbol: #275fb8; }
+.purple { --tint: #eee7ff; --symbol: #7344bc; }
+.gold { --tint: #fff1cb; --symbol: #a36a04; }
+.pin-mark { position: absolute; top: -5px; right: -6px; display: grid; place-items: center;
+  border: 2px solid var(--card); border-radius: 50%; width: 22px; height: 22px; background: #167c68; color: white; }
+[aria-pressed=true] .pin-mark { background: #bd3c4c; }
+.hub-grid button[aria-pressed=true] { background: var(--soft); }
+.hub-section.system { padding: 0; background: transparent; border: none; box-shadow: none; }
+.system .hub-grid { display: flex; }
+.system button { flex-direction: row; color: var(--muted); min-height: 44px; padding: 6px 10px; }
+.system .hub-icon { width: 34px; height: 34px; border-radius: 11px; }
+.hub-empty { text-align: center; padding: 24px 4px; }
+@media (hover:hover) {
+  .hub-grid button:hover { background: var(--shade); transform: translateY(-2px); }
+}
+.hub-grid button:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) {
+  .hub-grid button { transition: none; transform: none !important; }
+}
+@container (max-width: 920px) {
+  .hub-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .hub-section.compact { grid-column: 1/-1; }
+  .compact .hub-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}
+@container (max-width: 660px) {
+  .hub-groups { gap: 12px; }
+  .hub-section { padding: 14px 6px 8px; border-radius: 15px; }
+  .hub-section h2 { font-size: 15px; margin: 0 0 6px 8px; }
+  .hub-grid, .compact .hub-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+  .hub-grid button { padding: 7px 1px; gap: 6px; font-size: 12px; }
+  .hub-icon { width: 42px; height: 42px; border-radius: 14px; }
+  .hub-toolbar { gap: 6px; margin-bottom: 12px; }
+  .hub-toolbar .v-btn { font-size: 12px; padding-inline: 11px; }
+}
+@container (max-width: 355px) {
+  .hub-toolbar { flex-wrap: wrap; }
+  .hub-toolbar .v-text-field { flex-basis: 100%; }
+  .hub-grid button { font-size: 11px; }
 }
 </style>

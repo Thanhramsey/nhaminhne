@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { lunar, today } from '../dates'
+import { lunar, today, viDate } from '../dates'
 import { yearInfo } from './calculate'
-import { symbols, topics } from './culture'
+import { symbols } from './culture'
 import { annualSource } from './annualSources'
 import {
   yearDetails,
   cycleYears,
   relations,
   compareBranch,
-  reflections,
 } from './knowledge'
+import { elementReading, monthsOfYear } from './yearReading'
+const emit = defineEmits<{ pick: [date: string] }>()
 const animals = [
   '🐭',
   '🐃',
@@ -52,19 +53,16 @@ const relation = computed(() =>
     ? null
     : compareBranch(branch.value, viewing.value.branch),
 )
-const annualReading = computed(() => {
-  if (!animal.value || !viewing.value || !relation.value) return ''
-  const targetBranch = symbols[viewing.value.branch][0]
-  if (relation.value === 'Cùng địa chi')
-    return `Tuổi ${animal.value[0]} và năm ${target} cùng chi ${targetBranch}. Cùng địa chi trở lại sau 12 năm; cùng đủ Can Chi trở lại sau 60 năm. Đây là mô tả chu kỳ lịch, không dự báo năm tốt hay xấu.`
-  if (relation.value === 'Lục hợp')
-    return `Theo bảng quan hệ địa chi, ${animal.value[0]} và ${targetBranch} thuộc cặp lục hợp. Đây là tên một quy ước dân gian giữa hai chi, không khẳng định điều gì sẽ xảy ra trong năm.`
-  if (relation.value === 'Lục xung')
-    return `Theo bảng quan hệ địa chi, ${animal.value[0]} và ${targetBranch} ở vị trí lục xung. Đây là tên gọi biểu tượng giữa hai chi, không dự báo xung đột hay kết quả cá nhân.`
-  if (relation.value === 'Cùng nhóm tam hợp')
-    return `${animal.value[0]} và ${targetBranch} nằm trong cùng nhóm tam hợp theo bảng địa chi. Đây là cách nhóm trong quy ước dân gian, không phải dự báo may rủi.`
-  return `Bảng tra cứu không xếp ${animal.value[0]} và ${targetBranch} vào các nhóm cùng chi, lục hợp, lục xung hoặc tam hợp đã chọn. Điều này không đánh giá con người hay kết quả của năm.`
+const months = computed(() => branch.value === undefined || !viewing.value
+  ? [] : monthsOfYear(Number(target.value), branch.value))
+const birthYears = computed(() => {
+  const last = current - ((current - 4 - choice.value) % 12)
+  return Array.from({ length: 9 }, (_, i) => last - 12 * i).filter(y => y >= 1900)
 })
+function chooseBirth(year: number) {
+  birth.value = year
+  mode.value = 'year'
+}
 const nominalAge = computed(() =>
   mode.value === 'year' &&
   origin.value &&
@@ -157,6 +155,21 @@ const nominalAge = computed(() =>
             <p>{{ animal[2] }}</p>
           </div>
         </div>
+        <article v-if="annual" class="annual-summary">
+          <small>Góc đọc vui · Tuổi {{ animal[0] }} năm {{ target }}</small>
+          <h3>{{ annual.reading[0] }}</h3>
+          <div class="annual-topics">
+            <div v-for="(label, i) in ['💼 Công việc', '🪙 Tài lộc', '💛 Tình cảm']" :key="label">
+              <strong>{{ label }}</strong>
+              <p>{{ annual.reading[i + 1] }}</p>
+            </div>
+          </div>
+          <small>Diễn giải ngắn theo <a :href="annual.url" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{ annual.publisher }} ↗</a>.
+            Chỉ để giải trí, không dùng để quyết định chuyện tiền bạc hay gia đình.</small>
+        </article>
+        <p v-else class="note">Chưa có bài theo tuổi cho năm {{ target }}.
+          <v-btn variant="text" color="primary" @click="target = 2026">Đọc bài năm 2026</v-btn>
+        </p>
         <div class="almanac-fact-grid">
           <article v-if="mode === 'year' && origin" class="birth-profile">
             <h3>🪷 Năm sinh {{ birth }}</h3>
@@ -188,11 +201,10 @@ const nominalAge = computed(() =>
           </article>
           <article v-else>
             <h3>🐾 Con giáp {{ animal[0] }}</h3>
-            <p>
-              Một con giáp có 5 thiên can khác nhau trong chu kỳ 60 năm. Chọn
-              Năm sinh âm lịch để tra nạp âm cụ thể; chỉ chọn con giáp chưa đủ
-              xác định nạp âm.
-            </p>
+            <p>Chọn năm sinh âm lịch để xem nạp âm và tuổi mụ.</p>
+            <div class="birth-options">
+              <v-btn v-for="y in birthYears" :key="y" color="primary" variant="tonal" @click="chooseBirth(y)">{{ y }}</v-btn>
+            </div>
           </article>
           <article class="target-profile">
             <h3>🧧 Năm đang xem {{ target }}</h3>
@@ -210,13 +222,22 @@ const nominalAge = computed(() =>
                 <dd>{{ relation }}</dd>
               </div>
             </dl>
-            <small
-              >Đối chiếu theo chi {{ animal[0] }} và
-              {{ symbols[viewing.branch][0] }} của năm xem; không phải kết luận
-              năm tốt/xấu.</small
-            >
+            <p v-if="origin">{{ elementReading(origin.napAm, viewing.napAm) }}</p>
+            <small>Quan hệ giữa các ký hiệu trong lịch không quyết định vận may của bạn.</small>
           </article>
         </div>
+        <details v-if="months.length" class="zodiac-months">
+          <summary>📆 {{ months.length }} tháng âm lịch năm {{ target }} · Tuổi {{ animal[0] }}</summary>
+          <p>Chọn tháng để mở ngày mùng 1 trên lịch. Các nhãn chỉ đối chiếu địa chi tháng với tuổi {{ animal[0] }}.</p>
+          <p v-if="Number(target) === 2099">Chỉ hiển thị đến 31/12/2099.</p>
+          <div class="month-links">
+            <button v-for="m in months" :key="m.start" type="button" @click="emit('pick', m.start)">
+              <strong>Tháng {{ m.number }}{{ m.leap ? ' nhuận' : '' }} · {{ m.name }}</strong>
+              <small>{{ viDate(m.start) }} – {{ viDate(m.end) }}</small>
+              <span>{{ m.relation === 'Không thuộc các nhóm trên' ? 'Xem lịch →' : m.relation }}</span>
+            </button>
+          </div>
+        </details>
         <h3>🧩 Các nhóm con giáp theo quy ước</h3>
         <div class="zodiac-relations">
           <article>
@@ -253,79 +274,13 @@ const nominalAge = computed(() =>
           </li>
         </ol>
         <p v-if="!years.length">Lần kế tiếp nằm ngoài phạm vi năm 2099.</p>
-        <h3>Thông tin năm {{ target }} theo dữ liệu tra cứu</h3>
-        <article class="annual-reading-panel">
-          <h4>Đối chiếu tuổi {{ animal[0] }} với năm {{ target }}</h4>
-          <div class="annual-reading-facts">
-            <div>
-              <small>Can Chi năm</small>
-              <strong>{{ viewing.canChi }}</strong>
-            </div>
-            <div>
-              <small>Nạp âm của năm</small>
-              <strong>{{ viewing.napAm }}</strong>
-            </div>
-            <div>
-              <small>Quan hệ địa chi</small>
-              <strong>{{ relation }}</strong>
-            </div>
-          </div>
-          <p>{{ annualReading }}</p>
-          <small
-            >Nạp âm ở đây là của năm xem, không suy ra mệnh cá nhân chỉ từ con
-            giáp. Nội dung này mô tả lịch và quy ước dân gian, không phải dự
-            đoán.</small
-          >
-        </article>
-        <h3>Luận giải từ nguồn bên ngoài</h3>
-        <article v-if="annual" class="annual-source-card">
-          <span class="annual-source-icon" aria-hidden="true">📖</span>
-          <div>
-            <h4>Đọc luận giải tuổi {{ animal[0] }} · {{ target }}</h4>
-            <p>
-              Bài tham khảo tại {{ annual.publisher }} về công việc, tài lộc,
-              tình cảm và sinh hoạt. Mở trang nguồn để đọc đầy đủ.
-            </p>
-            <a
-              :href="annual.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              referrerpolicy="no-referrer"
-              >Mở bài tuổi {{ animal[0] }} năm {{ target }} ↗</a
-            >
-            <small
-              >Nguồn ngoài · cần có mạng · kiểm tra {{ annual.checked }}</small
-            >
-          </div>
-        </article>
-        <p class="note">
-          Chưa có bộ luận giải dự báo theo {{ topics.join(', ').toLowerCase() }}
-          có nguồn và quyền sử dụng để phát hành trong ứng dụng. Chưa cung cấp
-          dự báo ngày/tháng/năm, sao hạn hoặc lá số Tử Vi Đẩu Số.
-        </p>
-        <p v-if="annual" class="note">
-          Bài nguồn là quan niệm giải trí, không phải kết quả được xác thực cho
-          riêng bạn. Ứng dụng chỉ dẫn liên kết, không sao chép nội dung; năm
-          sinh không được gửi sang trang nguồn.
-        </p>
-        <h3>💡 Gợi ý tự nhìn lại năm</h3>
-        <p class="note">
-          Câu hỏi biên soạn cho mọi người, không phải luận giải cá nhân theo
-          tuổi.
-        </p>
-        <div class="almanac-fact-grid reflection-grid">
-          <article v-for="r in reflections" :key="r.title">
-            <h4>{{ r.icon }} {{ r.title }}</h4>
-            <p>{{ r.text }}</p>
-          </article>
-        </div>
         <details>
           <summary>Nguồn và giới hạn</summary>
           <p>
             Can Chi, nạp âm và quan hệ địa chi theo vietnamese-lunar 2.3.0
             (MIT). Biểu tượng con giáp tóm lược theo Báo Tin tức (2015). Năm âm
             đổi vào Tết; không đổi năm vào Lập Xuân trong mục này. Bản nội dung
-            2.0.
+            2.1.
           </p>
           <p>
             <a
@@ -334,6 +289,7 @@ const nominalAge = computed(() =>
               rel="noopener noreferrer"
               >Chu kỳ Can Chi · HKO</a
             >
+            · <a href="https://se.ueh.edu.vn/wp-content/uploads/STBI-2017-03-02-Thuyet-ngu-hanh-nhu-cau.pdf#page=6" target="_blank" rel="noopener noreferrer">Vòng sinh khắc · UEH</a>
             ·
             <a
               href="https://www.npmjs.com/package/vietnamese-lunar/v/2.3.0"
@@ -355,69 +311,18 @@ const nominalAge = computed(() =>
     </section>
   </div>
 </template>
-<style>
-.annual-reading-panel {
-  padding: 18px;
-  margin: 16px 0;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.annual-reading-panel h4 {
-  margin: 0 0 12px;
-}
-.annual-reading-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-}
-.annual-reading-facts > div {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--card);
-}
-.annual-reading-facts small,
-.annual-reading-panel > small {
-  color: var(--muted);
-}
-.annual-reading-panel > p {
-  margin: 14px 0 8px;
-}
-.annual-source-card {
-  display: flex;
-  gap: 16px;
-  padding: 20px;
-  margin: 16px 0;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.annual-source-icon {
-  font-size: 32px;
-}
-.annual-source-card p {
-  margin: 10px 0;
-}
-.annual-source-card a {
-  display: inline-block;
-  padding: 10px 0;
-  font-weight: 600;
-  color: var(--accent);
-}
-.annual-source-card small {
-  display: block;
-  color: var(--muted);
-}
-@media (max-width: 599px) {
-  .annual-source-card {
-    padding: 16px;
-    gap: 10px;
-  }
-  .annual-source-icon {
-    font-size: 24px;
-  }
-}
+<style scoped>
+.annual-summary, .zodiac-months { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.annual-summary h3 { margin: 5px 0 14px; font-size: 20px; }
+.annual-summary small, .month-links small { color: var(--muted); }
+.annual-summary a, .month-links span { color: var(--accent); font-weight: 600; }
+.annual-topics, .month-links { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 10px; }
+.annual-topics { margin-bottom: 12px; }
+.annual-topics div, .month-links button { padding: 14px; background: var(--soft); border-radius: 9px; }
+.annual-topics p { margin: 6px 0 0; font-size: 14px; }
+.birth-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.birth-options .v-btn { min-height: 44px; }
+.month-links button { display: grid; gap: 6px; text-align: left; font-size: 14px; }
+.month-links button:hover { outline: 1px solid var(--accent); }
+.zodiac-months summary { cursor: pointer; font-weight: 600; }
 </style>

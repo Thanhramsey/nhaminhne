@@ -1,5 +1,7 @@
 # Push mùng 1 và rằm
 
+19/12/2026: theo lựa chọn mới, Push hiện tiêu đề mùng1/rằm và ngày sự kiện/ngày giờ nhắc thay câu chung. Không đổi lịch/thiết lập/chống trùng; kiểm lại recipient/visible/read/done/hoãn trước tạo payload. Cần nhận SW mới. Xem PUSH.md.
+
 ## Sử dụng và kích hoạt
 Lịch → Xem ngày → Nhắc mua đồ thắp hương. Mặc định bật, trước3ngày lúc08:00 Việt Nam; chọn0–30ngày và giờ theo bước15phút (0 là đúng ngày). Cấu hình theo tài khoản, dùng chung các thiết bị/không gian; không cấu hình thay người khác hoặc theo hộ.
 

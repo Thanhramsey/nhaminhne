@@ -5,12 +5,13 @@ import {
   mdiAccountEditOutline,
   mdiChevronDown,
   mdiWeatherNight,
+  mdiCreation,
   mdiWhiteBalanceSunny,
   mdiLockOutline,
   mdiLogout,
 } from '@mdi/js'
 import { useAccount } from './store'
-const emit = defineEmits<{ navigate: [key: string] }>()
+const emit = defineEmits<{ navigate: [key: string]; holidays: [] }>()
 const account = useAccount()
 const user = computed(() => account.profile!.user)
 const initials = computed(() =>
@@ -92,6 +93,9 @@ function toggle() {
       <button @click="toggle" role="switch" :aria-checked="dark">
         <v-icon :icon="dark ? mdiWhiteBalanceSunny : mdiWeatherNight" />Giao
         diện tối<span class="theme-track"></span>
+      </button>
+      <button aria-haspopup="dialog" @click="escape(); emit('holidays')">
+        <v-icon :icon="mdiCreation" />Hiệu ứng lễ hội
       </button>
       <button @click="navigate('password')">
         <v-icon :icon="mdiLockOutline" />Đổi mật khẩu

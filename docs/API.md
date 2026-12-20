@@ -1,5 +1,39 @@
 # REST /api/v1
 
+## Mẹo vặt · 20/12/2026
+
+`GET /tips/{channel}` yêu cầu phiên hợp lệ, 30 lượt/phút. `life` đọc RSS Đời sống của [VnExpress](https://vnexpress.net/rss). `tech` và `travel` đọc Thủ thuật và Chơi gì, ăn đâu, đi thế nào của [Báo Thanh Niên](https://thanhnien.vn/rss.html). Không nhận URL tùy ý. Mỗi kênh trả tối đa 12 bài trong 90 ngày, gồm id, title, topic, published (ISO UTC), summary, url. Cache nguồn công khai 30 phút phía máy chủ khi có yêu cầu, trả private/no-store. Kênh không có bài phù hợp trả mảng rỗng, lỗi nguồn trả 503.
+
+Trình duyệt truy vấn riêng MediaWiki API tại vi.wikibooks.org, danh mục Món ăn đã hoàn thành (namespace 106). Khi chọn món mới nạp nội dung theo pageid, chỉ hiển thị văn bản và ghi nguồn theo revision, CC BY-SA 4.0. Không gửi từ khóa hoặc danh sách lưu ra nguồn.
+
+## Podcast · 20/12/2026
+
+GET `/podcasts/{show}` mở rộng danh sách cố định với today, explain, box (VnExpress), green và innovators (Anchor). Bổ sung published dạng YYYY-MM-DD theo giờ Việt Nam hoặc null nếu thiếu ngày. Mới nhất trước, giữ thứ tự chương cho stories. Cache RSS công khai 30 phút, tối đa 40 tập, trả liên kết MP3 hoặc M4A, không lưu audio podcast. Giữ nguồn VOA cũ trong kho.
+
+Nhân bản giao dịch vẫn dùng POST tạo giao dịch trong sổ đang hoạt động với UUID mới. Phân loại chi tiêu tại trình duyệt, không thêm API.
+
+## Nghe & thư giãn · 19/12/2026
+
+GET `/podcasts/{show}` trong phiên đã đăng nhập, tối đa 30 lượt/phút. Giá trị `vi`, `talk`, `en` đọc RSS của VOA và `stories` đọc LibriVox 5428. Trả mảng tối đa 40 mục gồm id, title, url MP3 HTTPS theo danh sách nguồn cố định. Không nhận URL từ người dùng. 404 với nguồn ngoài danh sách, 503 nếu không đọc được nguồn. Máy chủ giữ danh mục công khai một giờ. Phản hồi private, no-store. Không lưu audio hoặc lịch sử nghe ở Laravel.
+
+Radio Browser được gọi từ trình duyệt khi mở danh sách. Chọn kênh hoặc tập mới kết nối trực tiếp đến nguồn phát bên ngoài. Nguồn có thể thấy IP của thiết bị. Không chuyển dữ liệu hồ sơ hoặc cookie phiên ứng dụng. Âm thanh thư giãn tạo trên thiết bị.
+
+## Nhật ký bé · tải video theo đoạn · 19/12/2026
+
+GET `/children` trả `media_limits` gồm `image_bytes`, `video_bytes` và `part_bytes`. POST `/children/{id}/records/{record}/media` giữ cách gửi một tệp. Với video lớn, gửi multipart `media` từng đoạn liên tiếp kèm `offset` tính bằng byte từ 0, `total` là dung lượng video, cùng `request_id` UUID, `version` và ngữ cảnh như cũ. Mỗi đoạn kiểm lại quyền. Dùng `offset` máy chủ trả về cho đoạn tiếp theo, kể cả khi gửi lại. Chỉ khi đủ và đúng MIME mới trả `photo`, `version` và tăng phiên bản một lần. Giữ UUID khi thử lại cùng tệp. 409 cần làm mới hồ sơ. Tối đa 6 tệp tạm mỗi người, dọn sau 24 giờ không ghi qua lịch hằng ngày hoặc khi bắt đầu video lớn tiếp theo.
+
+## Đội bóng và sinh nhật
+- GET/PUT `me/alerts` chỉ auth, 40 lượt/phút, private no-store. GET trả ready, pushReady (cấp tài khoản), version, clubs, football_minutes, birthday_days. Thêm `?birthdays=1` để xem sinh nhật 30 ngày tới từ các cây gia phả có quyền. PUT gửi version (0 khi mới) và các trường cần đổi. clubs tối đa 50 cặp id và name, football_minutes 15/30, birthday_days 0/1/3/7, null để tắt. Lỗi 409 tải lại, không replay. Chưa có migration 000046 thì ready=false, PUT trả 503.
+- FootballFeed dùng chung cho màn bóng đá và scheduler. BXH thêm clubId, lịch và kết quả thêm homeId/awayId từ liên kết CLB của nguồn. Đội thiếu mã không thể ghim.
+
+## Tiện ích đời sống · 19/12/2026
+- Bổ sung `GET football/{league}/fixtures` cho cả ba giải. Mỗi trận có home, away, homeLogo, awayLogo, round, date (dd/mm/yyyy), time (HH:mm giờ Việt Nam), kickoff (Unix giây). Lọc trận chưa đến giờ sau khi đọc cache, xếp gần nhất trước. Kết quả cũng có homeLogo, awayLogo. BXH có logo. Logo có thể null, chỉ dùng HTTPS từ static.bongda24h.vn/Medias/icon/.
+- GET `football/{league}/{view}` cần phiên đăng nhập, 30 lượt/phút. Giải gồm `epl`, `ucl`, `vleague`. Trả `source`, `checked` (giờ Việt Nam) và `items`. Với `results` mỗi trận có date, round, status, home, away, homeGoals, awayGoals. Chỉ hiển thị trận đã kết thúc (FT/AET/PEN), giữ thứ tự nguồn và ngày theo nguồn. Với `standings` mỗi đội có rank, name, played, won, drawn, lost, difference, points. BXH C1 là giai đoạn vòng bảng. Máy chủ đọc trang công khai bongda24h.vn theo URL cố định, dùng chung dữ liệu 180 giây theo giải và tab. API no-store, không cache PWA. Lỗi nguồn trả 503.
+- GET `outages/gia-lai` yêu cầu phiên đăng nhập, tối đa 20 lượt/phút. Trả checked (giờ Việt Nam), items gồm day, start, end, provider, area, status. Máy chủ đọc lịch công khai từ https://lichcupdien.org/lich-cup-dien-gia-lai và dùng chung kết quả 15 phút. Không chuyển từ khóa người dùng đến nguồn. Lỗi nguồn hoặc thiếu lịch trả 503, không kết luận không mất điện.
+- Đã gỡ API điện nước và endpoint đặt nhanh bảo dưỡng. Quản lý mốc qua hồ sơ xe.
+
+19/12/2026: calendar household GET events hỗ trợ include_family0|1 (default1), chỉ family từ membership auth hiện hành. DTOsource_scope/source_space_id/source_name/aggregated; aggregated editable=false, ghi/mark qua scope gốc. Inbox hộ cũng default kèm nhắc family có quyền, source_name; đọc/lịch không mở dữ liệu personal khác hay hộ khác. Không sao chép event/đổi Push. Xem COMBINED_CALENDAR.md.
+
 18/12/2026: GET/PUT me/lunar-reminders (enabled,days_before0–30,reminder_timeH:i,version; GET thêm exists/push_ready), auth-self/CSRF/no-store/throttle30. Migration000044, auto-events cá nhân được quản lý riêng. Inbox scoped bổ sung chỉ mùng1/rằm của chính auth (personal_lunar flag); không mở dữ liệu cá nhân khác. Chi tiết LUNAR_PUSH.md.
 
 18/12/2026: Thu chi thêm created_by_name theo created_by gốc, CSV/XLSX thêm Người ghi, vẫn qua Book, không trả liên hệ. GET child-notifications + PUT child-notifications/{id}: feed nhật ký mới của recipient còn membership/share,12/trang/30ngày/no-store; xem CHILD_NOTIFICATIONS.md. Không gửi Push trong HTTP lưu nhật ký.

@@ -1,4 +1,9 @@
 # M2b • Xem ngày và xem tử vi
+
+## Cập nhật 2.1 · 19/12/2026
+Thay phần câu hỏi chung và bảng lặp ở các phiên bản dưới. Năm 2026 có 12 phần giới thiệu ngắn do dự án biên soạn theo chủ đề của từng bài VietNamNet, dẫn đúng bài trong annualSources.ts (đối chiếu 19/12), không nhúng bài gốc. Chỉ để giải trí. Năm khác không dùng lại nội dung 2026. Không lưu năm sinh.
+
+Chọn nhanh năm sinh âm theo chi để đối chiếu hai hành nạp âm theo [vòng sinh khắc](https://se.ueh.edu.vn/wp-content/uploads/STBI-2017-03-02-Thuyet-ngu-hanh-nhu-cau.pdf#page=6). Các tháng âm từ 2000 đến hết 31/12/2099 lấy theo lịch Việt hiện có, tháng nhuận giữ Can Chi tháng, mùng 1 mở Lịch. [Bảng Can Chi HKO](https://www.hko.gov.hk/en/gts/time/stemsandbranches.htm). Không chấm điểm hay dự báo tốt xấu theo tháng.
 Phiên bản 1.0, 14/12/2026. Dữ liệu tham khảo văn hóa. Không khẳng định kết quả trong tương lai. Không dùng để quyết định việc y tế, tiền bạc hoặc việc quan trọng.
 
 ## Xem ngày

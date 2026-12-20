@@ -4,6 +4,9 @@ import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
 import { useAccount } from '../account/store'
 import { type Plan, type Send, type Summary } from './types'
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const props = defineProps<{
   info: Plan
   busy: boolean
@@ -38,8 +41,8 @@ async function propose() {
 async function add() {
   if (await props.send('post', '/tasks', { title: task.value })) task.value = ''
 }
-function choose(id: number) {
-  if (confirm('Chốt phương án này và kết thúc bình chọn?'))
+async function choose(id: number) {
+  if (await ask('Xác nhận', 'Chốt phương án này và kết thúc bình chọn?'))
     props.send('put', '/choose', { option_id: id })
 }
 </script>

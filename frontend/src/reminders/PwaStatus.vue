@@ -8,26 +8,64 @@ const offline = ref(!navigator.onLine)
 const waiting = shallowRef<ServiceWorker>()
 const failed = ref(false)
 const confirmUpdate = ref(false)
+let registration: ServiceWorkerRegistration | undefined
+let deferred: ServiceWorker | undefined
+let lastCheck = 0
+let checking = false
+let timer: number | undefined
+const listeners = new AbortController()
+function checkWaiting() {
+  const next = registration?.waiting
+  if (next && next !== deferred && navigator.serviceWorker.controller)
+    waiting.value = next
+}
+async function checkUpdate() {
+  if (!registration || document.hidden || offline.value || checking) return
+  checkWaiting()
+  if (registration.installing || Date.now() - lastCheck < 60000) return
+  checking = true
+  lastCheck = Date.now()
+  try {
+    await registration.update()
+    checkWaiting()
+  } catch {
+    // A network interruption must not discard the current working version.
+    lastCheck = 0
+  } finally {
+    checking = false
+  }
+}
+function postpone() {
+  deferred = waiting.value
+  waiting.value = undefined
+}
 function network() {
   offline.value = !navigator.onLine
-  if (!offline.value) health.check()
+  if (!offline.value) {
+    health.check()
+    lastCheck = 0
+    if (registration) void checkUpdate()
+    else if (failed.value) void register()
+  }
 }
 async function register() {
   if (!import.meta.env.PROD || !navigator.serviceWorker) return
   try {
-    const reg = await navigator.serviceWorker.register('/sw.js')
-    function check() {
-      if (reg.waiting && navigator.serviceWorker.controller)
-        waiting.value = reg.waiting
-    }
-    check()
+    const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+    if (listeners.signal.aborted) return
+    registration = reg
+    failed.value = false
+    const options = { signal: listeners.signal }
     function observe() {
-      reg.installing?.addEventListener('statechange', check)
+      reg.installing?.addEventListener('statechange', checkWaiting, options)
     }
     observe()
-    reg.addEventListener('updatefound', observe)
-    // Check on app reopen; still require the user to confirm before reloading.
-    await reg.update().catch(() => undefined)
+    reg.addEventListener('updatefound', observe, options)
+    document.addEventListener('visibilitychange', checkUpdate, options)
+    window.addEventListener('pageshow', checkUpdate, options)
+    window.addEventListener('focus', checkUpdate, options)
+    timer = window.setInterval(checkUpdate, 5 * 60000)
+    await checkUpdate()
   } catch {
     failed.value = true
   }
@@ -52,6 +90,8 @@ onMounted(() => {
   register()
 })
 onUnmounted(() => {
+  listeners.abort()
+  window.clearInterval(timer)
   window.removeEventListener('online', network)
   window.removeEventListener('offline', network)
 })
@@ -74,7 +114,7 @@ onUnmounted(() => {
     >
     <template v-else
       >Có bản mới. <v-btn variant="text" @click="confirmUpdate = true">Cập nhật</v-btn
-      ><v-btn variant="text" @click="waiting = undefined"
+      ><v-btn variant="text" @click="postpone"
         >Để sau</v-btn
       ></template
     >

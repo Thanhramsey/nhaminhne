@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, onUnmounted } from 'vue'
+import { ref, onUnmounted, defineAsyncComponent, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { VProgressLinear } from 'vuetify/components'
 import PwaStatus from './reminders/PwaStatus.vue'
+import ConfirmationDialog from './shared/ConfirmationDialog.vue'
 import { mdiHomeHeart } from '@mdi/js'
 import { useHealth } from './health'
 import { useAccount } from './account/store'
@@ -12,8 +13,20 @@ import { useMobileViewport } from './shared/useMobileViewport'
 useMobileViewport()
 const health = useHealth()
 const account = useAccount()
+const ListenPlayer = defineAsyncComponent(() => import('./listen/ListenPlayer.vue'))
+const listening = ref(false)
+const playerOpen = ref(false)
+watch(() => account.profile?.user.id, () => { listening.value = playerOpen.value = false })
 const router = useRouter()
+const childNoticeId = ref<number>()
 function rememberPushDestination(event: MessageEvent) {
+  if (event.data?.type === 'OPEN_CHILD_NOTICE') {
+    const id = event.data.id
+    if (!Number.isSafeInteger(id) || id <= 0) return
+    childNoticeId.value = id
+    event.ports[0]?.postMessage('received')
+    return
+  }
   if (event.data?.type === 'OPEN_INBOX' && !account.profile) {
     router.replace({ path: '/', query: router.currentRoute.value.query, hash: '#screen=inbox' })
   }
@@ -36,14 +49,15 @@ async function restoreSession() {
 restoreSession()
 </script>
 <template>
-  <v-app
-    ><PwaStatus />
+  <v-app>
+    <ConfirmationDialog />
+    <PwaStatus />
     <main
       :class="{
-        compact: !account.profile || account.profile.user.must_change_password,
+        compact: restoring || !account.profile || account.profile.user.must_change_password,
       }"
     >
-      <header v-if="!account.profile" class="login-head">
+      <header v-if="restoring || !account.profile" class="login-head">
         <div class="mark"><v-icon :icon="mdiHomeHeart" size="34" /></div>
         <div>
           <h1>Nhà Mình Nè!</h1>
@@ -77,6 +91,8 @@ restoreSession()
           account.profile && !account.profile.user.must_change_password
         "
         :key="account.profile.user.id + account.path"
+        @listen="listening = playerOpen = true"
+        v-model:child-notice-id="childNoticeId"
       />
       <template v-else>
         <v-alert v-if="account.profile?.user.must_change_password" type="info"
@@ -95,6 +111,8 @@ restoreSession()
         @click="restoreSession"
         >{{ health.status }}</v-btn
       >
+      <ListenPlayer v-if="listening && account.profile && !account.profile.user.must_change_password"
+        v-model="playerOpen" :user-id="account.profile.user.id" />
     </main></v-app
   >
 </template>

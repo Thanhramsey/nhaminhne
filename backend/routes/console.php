@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Schedule;
 
 require __DIR__.'/push-console.php';
 
+Schedule::call(fn () => \App\Profiles\ChildVideoParts::prune())->daily();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

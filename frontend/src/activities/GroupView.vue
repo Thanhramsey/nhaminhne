@@ -14,6 +14,9 @@ import {
 import { money } from '../finance/ledger'
 import { useAccount } from '../account/store'
 import ExpenseForm from './ExpenseForm.vue'
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const props = defineProps<{
   info: Group
   busy: boolean
@@ -33,9 +36,9 @@ const status = {
   rejected: 'Bên nhận từ chối',
   cancelled: 'Bên trả đã rút',
 }
-function pay(p: Pair) {
+async function pay(p: Pair) {
   if (
-    confirm(
+    await ask('Xác nhận',
       'Bạn đã trả ' +
         money(p.amount) +
         ' cho ' +
@@ -49,12 +52,12 @@ function pay(p: Pair) {
       request_id: crypto.randomUUID(),
     })
 }
-function confirmPayment(
+async function confirmPayment(
   p: Payment,
   next: 'received' | 'rejected' | 'cancelled',
 ) {
   if (
-    confirm(
+    await ask('Xác nhận',
       next === 'received'
         ? 'Bạn đã nhận đủ ' +
             money(p.amount) +
@@ -66,9 +69,9 @@ function confirmPayment(
   )
     props.send('put', '/settlements/' + p.id, { status: next })
 }
-function cancel(id: number) {
+async function cancel(id: number) {
   if (
-    confirm(
+    await ask('Xác nhận hủy',
       'Hủy khoản chi sai? Lịch sử và các lần thanh toán đã nhận được giữ lại.',
     )
   )

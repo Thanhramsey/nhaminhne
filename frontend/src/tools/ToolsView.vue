@@ -3,6 +3,9 @@ import HistoryControls from "../shared/HistoryControls.vue"
 import ToolRecordDetail from "./ToolRecordDetail.vue";
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
+import FineLookup from "../daily/FineLookup.vue";
+import DailyTools from "../daily/DailyTools.vue";
+import type { DailyKey } from "../calendar/utilityCatalog";
 import FamilyTree from "./FamilyTree.vue";
 import {
   mdiArrowDownRight,
@@ -17,7 +20,7 @@ import {
   mdiPencilOutline,
   mdiTrashCanOutline,
 } from "@mdi/js";
-import { vehicleTypes, plateLabel, vehicleIcon } from "./vehicles";
+import { vehicleTypes, plateLabel, vehicleIcon, maintenanceStatus } from "./vehicles";
 import {
   VDialog,
   VCard,
@@ -27,6 +30,7 @@ import {
 } from "vuetify/components";
 import { ref, computed, onUnmounted, watch } from "vue";
 const props = defineProps<{ initialModule?: Module }>();
+const inspection = ref<{ key: DailyKey; title: string }>();
 const emit = defineEmits<{ "module-change": [module: Module] }>();
 import { api, useAccount } from "../account/store";
 import axios from "axios";
@@ -43,6 +47,9 @@ import {
   type Detail,
   type Edge,
 } from "./config";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const account = useAccount(),
   space = account.profile!.active,
   user = account.profile!.user.id;
@@ -119,6 +126,17 @@ const id = ref<number>(),
   name = ref(""),
   values = ref<Record<string, string | number>>({});
 const extra = ref<{ label: string; date: string; recurrence: string }[]>([]);
+const serviceAlert = ref(false);
+const serviceLabel = "Bảo dưỡng xe";
+function serviceSchedule() {
+  const reminders = [...extra.value];
+  if (module.value === "vehicles" && serviceAlert.value && values.value.maintenance) {
+    const date = String(values.value.maintenance);
+    if (!reminders.some(r => r.date === date && r.label === serviceLabel))
+      reminders.push({ date, label: serviceLabel, recurrence: "once" });
+  }
+  return reminders;
+}
 const remind = ref(false),
   remindDay = ref(today()),
   recurrence = ref("once");
@@ -295,6 +313,10 @@ function edit(row?: RecordItem) {
   recurrence.value = detail.value?.reminder?.recurrence ?? "once";
   extra.value =
     (row ? detail.value?.reminders : [])?.map((r) => ({ ...r })) ?? [];
+  const index = module.value === "vehicles" ? extra.value.findIndex(r =>
+    r.label === serviceLabel && r.date === values.value.maintenance && r.recurrence === "once") : -1;
+  serviceAlert.value = index >= 0;
+  if (index >= 0) extra.value.splice(index, 1);
   editing.value = true;
 }
 function dateToggle(key: string, checked: boolean) {
@@ -304,7 +326,7 @@ function dateToggle(key: string, checked: boolean) {
 async function save() {
   await run(async () => {
     const body = {
-      reminders: extra.value,
+      reminders: serviceSchedule(),
       name: name.value,
       details: values.value,
       ...(module.value === "vehicles"
@@ -331,10 +353,10 @@ async function save() {
     await show(id.value!, module.value !== "vehicles");
   });
 }
-function remove() {
+async function remove() {
   if (
     !detail.value ||
-    !confirm(
+    !await ask('Xóa',
       "Xóa vĩnh viễn hồ sơ, quan hệ, nhật ký, hóa đơn và mọi nhắc lịch liên kết?",
     )
   )
@@ -355,9 +377,10 @@ const editedLogNote = ref("");
 const editRecordExpense = ref(false);
 const editFinanceRequestId = ref("");
 watch(module, () => {
+  inspection.value = undefined
   editingLog.value = undefined;
 });
-function changeLog(item: Detail["logs"][number], drop = false) {
+async function changeLog(item: Detail["logs"][number], drop = false) {
   if (!drop) {
     editingLog.value = item;
     editedLogAmount.value = String(item.amount);
@@ -368,7 +391,7 @@ function changeLog(item: Detail["logs"][number], drop = false) {
     return;
   }
   if (
-    !confirm(
+    !await ask(drop ? 'Xóa' : 'Lưu thay đổi',
       drop
         ? "Xóa nhật ký? Chỉ hoàn kỳ hóa đơn mới nhất khi hạn chưa bị sửa."
         : "Sửa số tiền và ghi chú?",
@@ -449,8 +472,8 @@ function link() {
     linkEditing.value = false;
   });
 }
-function unlink(edge: Edge) {
-  if (confirm("Gỡ quan hệ này?"))
+async function unlink(edge: Edge) {
+  if (await ask('Gỡ', "Gỡ quan hệ này?"))
     run(async () => {
       await api.delete(base.value + "/relationships/" + edge.id, { signal });
       await list();
@@ -814,6 +837,11 @@ load();
                       module === 'people' ? '1900-01-01' : '2000-01-01'
                     "
                   />
+                  <v-checkbox v-if="module === 'vehicles' && key === 'maintenance' && key in values"
+                    v-model="serviceAlert" color="primary" hide-details
+                    :disabled="!serviceAlert && extra.length >= 8"
+                    label="Nhắc cả hộ trước 3 ngày" />
+                  <small v-if="module === 'vehicles' && key === 'maintenance' && key in values && !serviceAlert && extra.length >= 8">Đã đủ 8 hạn nhắc. Gỡ một hạn để thêm.</small>
                 </div>
                 <v-text-field
                   v-else
@@ -874,7 +902,7 @@ load();
                 >
               </div>
               <v-btn
-                :disabled="extra.length >= 8"
+                :disabled="serviceSchedule().length >= 8"
                 @click="
                   extra.push({
                     label: module === 'bills' ? 'Hạn thanh toán' : 'Hạn nhắc',
@@ -913,6 +941,11 @@ load();
     >
       <section>
         <h2>{{ module === "people" ? "🌳 Cây gia đình" : modules[module] }}</h2>
+        <div v-if="module === 'vehicles'" class="d-flex flex-wrap align-center ga-2">
+          <FineLookup />
+          <v-btn variant="tonal" color="primary" @click="inspection = { key: 'inspection', title: 'Tra cứu đăng kiểm' }">Tra đăng kiểm</v-btn>
+          <DailyTools v-model="inspection" />
+        </div>
         <FamilyTree
           v-if="module === 'people'"
           :people="rows"
@@ -974,6 +1007,7 @@ load();
                     {{ plateLabel(row.license_plate, row.vehicle_type) }}</small
                   >
                   <small v-else>{{ modules[module] }}</small>
+                  <small v-if="module === 'vehicles' && maintenanceStatus(row)" class="text-primary">{{ maintenanceStatus(row) }}</small>
                 </span>
                 <v-icon
                   :icon="mdiChevronRight"
@@ -1282,16 +1316,7 @@ load();
           >
         </template>
         <template v-if="module === 'vehicles' || module === 'bills'">
-          <p v-if="module === 'vehicles' && detail.record.details.next_km">
-            🔧
-            {{
-              Number(detail.record.details.odo || 0) >=
-              Number(detail.record.details.next_km)
-                ? "Đã đến mốc bảo dưỡng"
-                : "Mốc bảo dưỡng"
-            }}
-            · {{ detail.record.details.next_km }} km
-          </p>
+          <p v-if="module === 'vehicles' && maintenanceStatus(detail.record)">🔧 {{ maintenanceStatus(detail.record) }}</p>
           <div v-if="write" class="vehicle-log-create">
             <v-btn color="primary" :disabled="busy" @click="logEditing = true">{{ module === 'bills' ? 'Ghi nhận thanh toán' : 'Ghi nhật ký xe' }}</v-btn>
           </div>

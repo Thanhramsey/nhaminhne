@@ -36,6 +36,14 @@ final class CalendarScope
         return DB::table('events')->where($this->key, $this->id);
     }
 
+    public function readableEvents(bool $includeFamily = true): Builder
+    {
+        if (!$includeFamily || $this->key !== 'household_id') return $this->events();
+        return DB::table('events')->where(function ($q) {
+            $q->where($this->key, $this->id)->orWhereIn('family_group_id', DB::table('family_group_members')->where('user_id', auth()->id())->select('family_group_id'));
+        });
+    }
+
     public function authorize(?object $event = null): void
     {
         Gate::authorize('write-event', [$this->role, $event?->created_by]);

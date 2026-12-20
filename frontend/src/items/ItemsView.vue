@@ -7,6 +7,9 @@ import axios from "axios";
 import { api, useAccount } from "../account/store";
 import DateField from "../calendar/DateField.vue";
 import { today, viDate } from "../calendar/dates";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Loan = {
   id: number;
   borrower: string;
@@ -169,8 +172,8 @@ function save() {
     notice.value = "Đã cập nhật đồ dùng.";
   });
 }
-function remove(r: Item) {
-  if (!confirm("Xóa đồ này và toàn bộ lịch sử cho mượn?")) return;
+async function remove(r: Item) {
+  if (!await ask('Xóa', "Xóa đồ này và toàn bộ lịch sử cho mượn?")) return;
   run(async () => {
     await api.delete(root + "/" + r.id, {
       data: { version: r.version },

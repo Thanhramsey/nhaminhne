@@ -1,4 +1,10 @@
 # Quy tắc bắt buộc
+## Lịch hộ xem kèm đại gia đình · 19/12/2026
+Người dùng đồng ý mặc định xem lịch hộ kèm sự kiện các đại gia đình mà chính auth còn membership. Chỉ mở rộng truy vấn đọc lịch/nhắc, không sao chép event hoặc kế thừa quyền chủ hộ sang family. Có nhãn nguồn/bộ lọc view; sửa về scope gốc, hoàn thành/hoãn theo auth trên event gốc. Không mở tài chính/personal events khác hoặc lịch hộ khác. Thông báo ở hộ vẫn gồm family có quyền để tránh bỏ sót khi chạm Push, không phụ thuộc bộ lọc view. Giữ no-store/chống trùng và không chạy test/lint/gửi thử.
+
+## Nội dung Push được người dùng chọn · 19/12/2026
+Người dùng chọn luôn hiển thị tiêu đề sự kiện/nhật ký, tên bé và ngày nhắc trên thông báo, thay quy ước payload chung trước đây. Chỉ các trường này, không ghi chú/số đo/tệp; kiểm lại recipient qua subscription và quyền hiện hành trước đưa chi tiết vào Push. Không log/lưu payload vào artifacts hoặc gửi thử thay người dùng. Việc OS ẩn/rút gọn preview vẫn theo thiết lập điện thoại. Giữ không chạy test/lint trong session.
+
 ## Bổ sung được yêu cầu: Push nền · 17/12/2026
 Người dùng yêu cầu triển khai nhắc Push khi đóng PWA. Cho phép hoàn thiện source, CLI cấu hình local và luồng opt-in thiết bị; không tự triển khai production, gửi hàng loạt hoặc gửi thử thay người dùng. Chỉ gửi thử từ nút rõ ràng tới subscription thuộc auth. Setup local cần URL HTTPS/subject vận hành do người dùng cung cấp, giữ VAPID trong env, không in/commit secret. Worker chỉ CLI, không route chạy cron; thiếu HTTPS/khóa/scheduler phải báo chưa kích hoạt. Giữ yêu cầu không chạy test/lint trong session này; chưa nghiệm thu thiết bị nếu chưa thực hiện.
 

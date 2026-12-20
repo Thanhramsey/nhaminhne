@@ -6,6 +6,9 @@ import DateField from '../calendar/DateField.vue'
 import { today } from '../calendar/dates'
 import { units } from './types'
 import { parseReceipt, draftRow, type ReceiptRow } from './receipt'
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 const emit = defineEmits<{ saved: [] }>()
 const root =
   '/households/' + useAccount().profile!.active.id + '/kitchen/prices'
@@ -124,10 +127,10 @@ function cancel() {
   reading.value = false
   notice.value = 'Đã dừng đọc ảnh.'
 }
-function parse() {
+async function parse() {
   if (
     rows.value.length &&
-    !confirm('Thay các dòng đang sửa bằng phần chữ đã nhận dạng?')
+    !await ask('Thay thế', 'Thay các dòng đang sửa bằng phần chữ đã nhận dạng?')
   )
     return
   rows.value = parseReceipt(text.value)
@@ -164,7 +167,7 @@ async function toggleExpense(value: boolean | null) {
 async function save() {
   if (!valid.value || !reviewed.value || busy.value || reading.value) return
   if (
-    !confirm(
+    !await ask('Ghi nhận',
       'Lưu ' +
         picked.value.length +
         ' dòng đã kiểm tra vào lịch sử giá và tạo lô được chọn?',

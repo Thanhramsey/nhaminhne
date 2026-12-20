@@ -4,10 +4,17 @@ import { VCheckbox } from 'vuetify/components'
 import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
 import { money, kinds, type Kind, type Entry, type Report, type Category, type WalletMeta } from './ledger'
+import { useConfirmation } from '../shared/confirmation'
+import { suggestExpense } from './expenseSuggestion'
+import VoiceEntry from './VoiceEntry.vue'
+import type { spokenEntry } from './spokenEntry'
+
+const ask = useConfirmation()
 const props = defineProps<{
   mode: 'wallet' | 'category' | 'entry' | 'budget'
   report: Report
   entry?: Entry
+  duplicate?: Entry
   category?: Category
   wallet?: WalletMeta
   busy: boolean
@@ -19,29 +26,38 @@ const emit = defineEmits<{
   close: []
 }>()
 const e = props.entry
+const seed = e ?? props.duplicate
 const editCategory = props.category
 const editWallet = props.wallet
 const title = {
   wallet: editWallet ? 'Sửa ví' : 'Thêm ví',
   category: editCategory ? 'Sửa danh mục' : 'Thêm danh mục',
-  entry: e ? 'Sửa giao dịch' : 'Ghi nhanh',
+  entry: e ? 'Sửa giao dịch' : props.duplicate ? 'Nhân bản giao dịch' : 'Ghi nhanh',
   budget: 'Ngân sách tháng',
 }
 const name = ref(editCategory?.name ?? editWallet?.name ?? ''),
   walletType = ref(editWallet?.kind ?? 'cash'),
-  kind = ref<Kind>(editCategory?.kind ?? e?.kind ?? 'expense')
-const wallet = ref(e?.wallet_id ?? props.report.wallets[0]?.id)
-const target = ref(e?.to_wallet_id)
+  kind = ref<Kind>(editCategory?.kind ?? seed?.kind ?? 'expense')
+const activeWallet = (id?: number | null) => props.report.wallets.find(w => w.id === id)?.id
+const wallet = ref(props.duplicate ? activeWallet(seed?.wallet_id) : e?.wallet_id ?? props.report.wallets[0]?.id)
+const target = ref(props.duplicate ? activeWallet(seed?.to_wallet_id) ?? null : e?.to_wallet_id)
 const categories = computed(() =>
   props.report.categories.filter((c) => c.kind === kind.value),
 )
-const category = ref(e?.category_id ?? categories.value[0]?.id)
-const note = ref(e?.note ?? ''),
+const chosen = ref(props.duplicate ? categories.value.find(c => c.id === seed?.category_id)?.id : e?.category_id ?? categories.value[0]?.id)
+const manual = ref(false)
+const note = ref(seed?.note ?? ''),
   day = ref(e?.occurred_on ?? today()),
   monthly = ref(false)
+const suggestion = computed(() => props.mode === 'entry' && kind.value === 'expense' && !manual.value &&
+  (!seed || note.value !== (seed.note ?? '')) ? suggestExpense(note.value, categories.value) : undefined)
+const category = computed({
+  get: () => !seed && suggestion.value ? suggestion.value.id : chosen.value,
+  set: (id: number | undefined) => { manual.value = true; chosen.value = id },
+})
 const amount = ref(
   String(
-    e?.amount ??
+    seed?.amount ??
       (props.mode === 'wallet'
         ? 0
         : props.mode === 'budget'
@@ -65,11 +81,20 @@ const valid = computed(() => {
   )
 })
 function switchType(k: Kind) {
+  if (k === kind.value) return
   kind.value = k
-  category.value = categories.value[0]?.id
+  chosen.value = categories.value[0]?.id
+  manual.value = false
   monthly.value = false
 }
-function save() {
+function fillVoice(data: NonNullable<ReturnType<typeof spokenEntry>>) {
+  if (props.busy || seed) return
+  switchType(data.kind)
+  amount.value = data.amount
+  day.value = data.day
+  note.value = data.note
+}
+async function save() {
   if (!valid.value || props.busy) return
   if (props.mode === 'wallet')
     return emit('save', editWallet ? 'put' : 'post', editWallet ? '/wallets/' + editWallet.id : '/wallets', editWallet ? {
@@ -92,11 +117,11 @@ function save() {
       month: props.report.month,
       amount: amount.value,
     })
-  if (e && !confirm('Lưu thay đổi cho giao dịch này?')) return
+  if (e && !await ask('Lưu thay đổi', 'Lưu thay đổi cho giao dịch này?')) return
   if (
     monthly.value &&
     day.value.slice(0, 7) < today().slice(0, 7) &&
-    !confirm('Ghi cả các kỳ hằng tháng đã đến hạn từ ngày này?')
+    !await ask('Ghi nhận', 'Ghi cả các kỳ hằng tháng đã đến hạn từ ngày này?')
   )
     return
   emit(
@@ -143,6 +168,7 @@ function save() {
           {{ kinds[k] }}
         </button>
       </div>
+      <VoiceEntry v-if="mode === 'entry' && !seed && kind !== 'transfer' && !busy" @apply="fillVoice" />
       <p v-if="mode === 'category' && editCategory" class="category-kind-hint">
         Loại thu hoặc chi được giữ nguyên để không thay đổi ý nghĩa của giao dịch cũ.
       </p>
@@ -178,6 +204,9 @@ function save() {
         persistent-hint
       />
       <template v-if="mode === 'entry'">
+        <small v-if="duplicate" class="category-hint">
+          Tạo giao dịch mới vào hôm nay. Kiểm tra ví, danh mục và ngày trước khi lưu.
+        </small>
         <v-select
           v-if="kind !== 'transfer'"
           label="Danh mục"
@@ -185,6 +214,7 @@ function save() {
           :items="categories"
           item-title="name"
           item-value="id"
+          no-data-text="Chưa có danh mục phù hợp"
         />
         <v-select
           label="Ví"
@@ -213,6 +243,13 @@ function save() {
           maxlength="240"
           hide-details
         />
+        <div v-if="suggestion" class="category-hint" role="status">
+          <template v-if="!seed">Tự chọn <strong>{{ suggestion.name }}</strong> theo ghi chú.
+            <v-btn size="small" variant="text" @click="manual = true">Bỏ gợi ý</v-btn>
+          </template>
+          <v-btn v-else-if="category !== suggestion.id" size="small" variant="tonal" color="primary"
+            @click="category = suggestion.id">Dùng danh mục {{ suggestion.name }}</v-btn>
+        </div>
         <v-checkbox
           v-if="!e && kind !== 'transfer'"
           v-model="monthly"
@@ -246,6 +283,7 @@ function save() {
   </section>
 </template>
 <style scoped>
+.category-hint { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
 .book-editor {
   overflow: auto;
   margin: 0;

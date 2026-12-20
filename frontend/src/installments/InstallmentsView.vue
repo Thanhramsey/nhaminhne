@@ -17,6 +17,9 @@ import DateField from "../calendar/DateField.vue";
 import { today, viDate } from "../calendar/dates";
 import { money } from "../finance/ledger";
 import RecordLifecycle from "../finance/RecordLifecycle.vue";
+import { useConfirmation } from '../shared/confirmation'
+
+const ask = useConfirmation()
 type Period = {
   id: number;
   sequence: number;
@@ -516,8 +519,8 @@ function save() {
     payRecordExpense.value = false;
   });
 }
-function remove(r: Contract) {
-  if (!confirm("Xóa khoản trả góp chưa có lịch sử này?")) return;
+async function remove(r: Contract) {
+  if (!await ask('Xóa', "Xóa khoản trả góp chưa có lịch sử này?")) return;
   run(async () => {
     await api.delete(root + "/" + r.id, {
       data: { version: r.version },

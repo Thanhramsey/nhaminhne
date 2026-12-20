@@ -1,5 +1,117 @@
 # Tiến độ Nhà Mình Nè!
 
+## 20/12/2026 · Mở rộng Đọc truyện
+
+Tăng từ 20 lên 92 tác phẩm. Thêm 33 truyện thiếu nhi Global African Storybook, 21 truyện dân gian, 16 truyện ngắn và 2 truyện dài trên Wikisource. Chia 12 mục/trang. Đã đối chiếu tệp nguồn tiếng Việt, danh mục giấy phép, một số ảnh và chương. Typecheck và build PWA đạt, còn cảnh báo chunk trên 500 kB. Service worker tunnel khớp local. Chưa chạy test/lint, chưa duyệt từng tranh hoặc chương trên thiết bị.
+
+## 20/12/2026 · Mẹo vặt trực tuyến
+
+Đã bổ sung VnExpress và Báo Thanh Niên qua RSS, API Wikibooks tiếng Việt trả 119 mục khi tra cứu. Có bộ lọc nguồn, ngày đăng và liên kết bài gốc, xem công thức trong app, giữ 40 mục cũ. Đã kiểm tra nguồn công khai, typecheck và build PWA đạt sau khi sửa phân biệt kiểu dữ liệu, vẫn có cảnh báo chunk trên 500 kB. Service worker tunnel khớp local. Không chạy test/lint, chưa xác nhận luồng RSS qua phiên đăng nhập hoặc trên điện thoại.
+
+## 20/12/2026 · Mẹo vặt
+
+Thêm 40 mục trong 8 chủ đề, gồm 5 công thức cho 2 người. Có mẹo theo ngày Việt Nam, tìm không dấu theo nội dung và nguyên liệu, lọc chủ đề, lưu trên thiết bị và phân trang 8 mục. Không thay đổi API hoặc DB. Typecheck và build PWA đạt, còn cảnh báo chunk trên 500 kB. Service worker trên tunnel khớp local. Chưa chạy test/lint hoặc nghiệm thu thiết bị.
+
+## 20/12/2026 · Đọc truyện
+
+Tủ truyện gồm 20 tác phẩm tiếng Việt, trong đó Tắt đèn có 27 chương. Tìm theo tên/tác giả không dấu, lọc thể loại, đọc tiếp, chọn phông, cỡ, giãn dòng, 4 nền và tốc độ cuộn. Cần mạng khi mở văn bản. Đã đối chiếu danh mục và một số trang trên Wikisource. Typecheck và build PWA đạt, còn cảnh báo chunk trên 500 kB. Service worker tunnel trùng local. Chưa rà từng trang, chưa chạy test/lint hoặc nghiệm thu trên thiết bị.
+
+## 20/12/2026 · Cá nhân hóa, bản tin sáng và nhập giọng nói
+
+Nâng cấp từ tùy chỉnh lối tắt lên sắp xếp, ẩn và đặt lại 9 khối Trang chủ. Thêm bản tin trong app dùng lịch và thời tiết sẵn có, không phát Push mới. Ghi nhanh có nhận dạng tiếng Việt theo yêu cầu, xem trước, điền và tận dụng gợi ý danh mục chi. Không lưu audio, không sửa luồng ghi sổ hay DB. Typecheck và build đạt, còn cảnh báo chunk trên 500 kB. Người dùng tự kiểm thử, chưa nghiệm thu thiết bị.
+
+## 20/12/2026 · Hiệu ứng lễ hội web và PWA
+
+Đổi trang trí đầu trang sang cành thông và quả châu hoặc mai, đào và đèn lồng. Giảm tuyết và cánh hoa trên mobile, giữ hình tĩnh khi thiết bị yêu cầu giảm chuyển động. Thêm xem trước. Typecheck và build đạt, còn cảnh báo chunk trên 500 kB. Tunnel trả entry HTTP 200, service worker trùng local. Không chạy test/lint, chưa xác nhận giao diện trên thiết bị.
+
+## 20/12/2026 · PWA không báo cập nhật
+
+Router chia sẻ local trả 404 cho MP3 trong precache. Đã thêm audio/mpeg trong .local/share-runtime/router.php (ngoài Git). frontend/src/reminders/PwaStatus.vue kiểm tra khi trở lại app, nối mạng và mỗi 5 phút lúc hiển thị, chỉ reload khi xác nhận. PHP syntax, vue-tsc và build thành công, cảnh báo chunk >500 kB. 116/116 URL precache trả HEAD 200 ở cổng 18765. Qua tunnel, 8/8 MP3 trả GET 200 audio/mpeg, SW khớp local và entry index-CtcXqeeM.js. Chưa xác nhận trên điện thoại, không chạy suite/lint, chưa commit hoặc deploy.
+
+## 20/12/2026 · Noel và Tết
+
+Thêm frontend/src/calendar/HolidayEffects.vue, kết nối CalendarShell.vue và account/UserMenu.vue. Có công tắc, lịch tự động và hai chế độ thủ công, lưu riêng theo tài khoản trên thiết bị. Đã cập nhật HANDOVER.md.
+
+vue-tsc và build PWA local thành công. Trang cổng 18765 và SW cùng tham chiếu index-Bz6jolFc.js. Vite còn cảnh báo chunk trên 500 kB. Chưa chạy test/lint, chưa xem trên máy thật, không commit hay deploy.
+
+## 20/12/2026 · Thu chi và Nghe & thư giãn
+
+- BookView.vue, BookEditor.vue, expenseSuggestion.ts thêm nhân bản và gợi ý danh mục chi theo ghi chú. Không đổi schema, API ghi hay quyền sổ.
+- PodcastController.php, routes/api.php, listen/library.ts, ListenPlayer.vue thêm 5 kênh có tập tháng 12/2026 và ngày phát hành. ambient.ts, usePlayer.ts, sounds/ và vite.config.ts bổ sung 8 bản thu CC0, 4 bản phối. Cập nhật docs/API.md, HANDOVER.md.
+- PHP syntax, vue-tsc và build local thành công sau sửa lỗi khai báo tab và kiểu bản phối. Vite cảnh báo chunk trên 500 kB. SW cổng 18765 có index-DMj2FJ-X.js và 8 MP3. Chưa kiểm thử thiết bị, không chạy test/lint, không commit hoặc triển khai production.
+
+## 19/12/2026 · Đăng kiểm và lãi suất tiết kiệm
+
+- Đã cập nhật frontend/src/calendar/utilityCatalog.ts, UtilityHub.vue, daily/DailyTools.vue và tools/ToolsView.vue. Thêm daily/VehicleInspection.vue và daily/DepositRates.vue. Không thay đổi API nội bộ, DB hoặc dữ liệu hộ.
+- Đăng kiểm mở cổng chính thức trong khung, kèm liên kết dự phòng. Lãi suất tiền gửi VND có kỳ hạn, kênh, tìm ngân hàng, nguồn và ngày từng dòng, 8 dòng/trang, tính thử lãi đơn tại máy.
+- vue-tsc và build PWA thành công, Vite cảnh báo chunk trên 500 kB. Cổng local 18765 và SW cùng tham chiếu index-DR_r540L.js, SW có cả hai module. Chưa chạy test/lint, chưa UAT thiết bị, không tra cứu xe thật, không commit hay deploy.
+
+## 19/12/2026 · Nghe & thư giãn
+
+Đã thêm Radio, Podcast, trộn âm thanh, trình phát thu nhỏ và hẹn giờ. File chính ở frontend/src/listen, Home.vue, calendar/CalendarShell.vue, UtilityHub.vue, utilityCatalog.ts, backend/routes/api.php và PodcastController.php. Cập nhật docs/API.md và HANDOVER.md. Không đổi DB.
+
+PHP syntax, vue-tsc và build PWA local thành công, Vite cảnh báo chunk trên 500 kB. Cổng 18765 và SW cùng tham chiếu index-0W24pElH.js, SW có ListenPlayer. Không chạy test/lint, chưa nghe thử trên thiết bị, chưa commit hoặc triển khai production.
+
+## 19/12/2026 · Nhật ký bé và Tiện ích
+
+Đã thêm hàng đợi ảnh/video, nén ảnh tùy chọn, tiến trình, tạm dừng, bỏ và thử lại từng tệp. Video đến 100 MiB chia đoạn tối đa 4 MiB theo giới hạn PHP, tiếp tục khi còn mở biểu mẫu. Đã thêm kéo thả và nút chuyển vị trí trong Yêu thích. Cập nhật docs/API.md và HANDOVER.md.
+
+PHP syntax 4 file, vue-tsc và build PWA local thành công. Vite cảnh báo chunk trên 500 kB. Trang local cổng 18765 và SW cùng tham chiếu index-Dg1i_Mn2.js. Không chạy test/lint, chưa nghiệm thu thiết bị, không triển khai production.
+
+## 19/12/2026 — Đội yêu thích và sinh nhật
+- FootballBoard, DailyTools, BirthdayCard, personalAlerts, CalendarShell, NoticePanel dùng API cá nhân. FootballFeed tách khỏi FootballController, thêm PersonalAlertController, Birthdays, PersonalAlerts, tích hợp Batch và Push. Đã cập nhật API, PUSH và DATABASE_DESIGN.
+- PHP syntax, vue-tsc và build PWA đạt, Vite cảnh báo chunk trên 500 kB. Cổng local 18765 và SW cùng tham chiếu bản mới. Đã chạy riêng migration 000046 trên MySQL local theo xác nhận của người dùng, migrate:status báo Ran (batch 45). Chưa chạy test/lint, không gửi Push, chưa UAT thiết bị.
+
+## 19/12/2026 — Tiện ích theo nhóm
+- UtilityHub, utilityCatalog, DailyTools và CalendarShell dùng một lưới icon Material nền pastel, bỏ mô tả dài. Tìm không dấu theo tên, nhóm, từ khóa. Ghim tiện ích trong trình duyệt theo tài khoản, lọc theo không gian hiện hành. Giữ điều hướng và các dialog tra cứu cũ.
+- npm.cmd run typecheck đạt. Chưa chạy test/lint, chưa nghiệm thu giao diện thiết bị, không đổi API hay DB.
+
+## 19/12/2026 — Lịch thi đấu và logo CLB
+- FootballController và routes/api.php thêm fixtures cho NHA, C1 và V.League. FootballBoard.vue và ClubLogo.vue hiển thị giờ Việt Nam và logo ở cả ba tab. Đối chiếu cấu trúc trang lịch và liên kết ảnh mẫu của từng giải. PHP syntax và npm.cmd run typecheck đạt. Chưa chạy test/lint hoặc kiểm tra trên thiết bị.
+
+## 19/12/2026 — Bóng đá và chọn nguồn phạt nguội
+- DailyTools, FineLookup giữ ThiThửLáiXe tại Tiện ích và Xe cộ, bỏ CheckPhatNguoi. Lưới 8 tiện ích, 4 cột trên màn hình nhỏ.
+- FootballController, routes/api.php, FootballBoard.vue và docs/API.md bổ sung kết quả mới nhất theo ngày, xem thêm mỗi 10 trận và BXH NHA, C1, V.League. Không thay đổi DB. Đã đối chiếu cấu trúc 6 trang nguồn, kiểm tra cú pháp PHP và npm.cmd run typecheck đạt. Chưa chạy test/lint, chưa xác nhận giao diện trên thiết bị hoặc triển khai.
+
+## 19/12/2026 — Dialog xác nhận và thử tra phạt nguội
+- Đổi 35 lời gọi confirm trong 20 component sang shared/confirmation.ts và ConfirmationDialog.vue tại Home. Hủy khi đóng hoặc rời component, giữ nguyên điều kiện ghi và quyền API.
+- DailyTools và ToolsView (Xe cộ) dùng FineLookup.vue với hai lựa chọn thử. ThiThuLaiXe nhúng khi bấm, kết quả chuyển trang. CheckPhatNguoi.vn mở ngoài, hiện chuyển sang PhatNguoi.ai. Không tự gửi biển số.
+- npm.cmd run typecheck đạt. Chưa chạy test/lint, chưa tra biển số hay nghiệm thu trên thiết bị.
+
+## Thu gọn tra cứu · 19/12/2026
+- Thay đổi sau bản 8 mục. DailyTools, UtilityHub, CalendarShell và DateConverter gom chuyển ngày vào dialog dùng chung. OutageController, routes/api và OutageSchedule hiển thị lịch Gia Lai ngay trong app, nguồn tham khảo bên ngoài, không chuyển trang.
+- Gỡ UI/API điện nước và đặt nhanh bảo dưỡng, giữ bảng đã migrate và chỉnh mốc ở ToolsView. Ẩn phạt nguội trên cả hai màn theo yêu cầu. Cập nhật docs/API và DATABASE_DESIGN.
+- Cú pháp PHP, route:list, typecheck và build PWA đạt (95 mục, còn cảnh báo dung lượng). Không test/lint, chưa xác nhận trên máy thật hoặc kiểm thử đầu cuối API.
+
+## Tiện ích → Tra cứu & đời sống · 19/12/2026
+- UtilityHub, CalendarShell, frontend/src/daily (DailyTools, VehicleLookup, MarketBoard, MeterReadings), weather/api và WeatherCard, tools/ToolsView và vehicles. Web/PWA có phạt nguội, xăng dầu, cúp điện, vàng, cà phê, mưa, điện nước và bảo dưỡng. Không có tủ thuốc.
+- Backend UtilityReadingController, ToolController, Maintenance, routes/api và routes/tools. Migration 000045 đã chạy riêng local. Cập nhật DATABASE_DESIGN và docs/API.
+- PHP syntax, route:list, typecheck và build PWA đạt, 95 tệp precache. Vẫn cảnh báo chunk lớn. Không chạy test/lint, chưa UAT thiết bị, không gửi Push hoặc triển khai.
+
+## Mở nhật ký từ thông báo và tra cứu tuổi 2.1 · 19/12/2026
+- ChildNoticeController, routes/api.php, Push, sw.ts, Home và CalendarShell nối ID thông báo với ChildNoticeDialog. ChildNoticeList/NoticePanel mở tại chỗ, childNotices cập nhật số chưa đọc. ChildrenView dùng chung JournalMedia. Không đổi phạm vi chia sẻ hoặc schema.
+- ZodiacView, annualSources và yearReading bổ sung góc đọc vui 12 tuổi năm 2026, chọn năm sinh nhanh, đối chiếu ngũ hành và mở lịch theo tháng âm. Xem docs/ALMANAC.md và docs/CHILD_NOTIFICATIONS.md.
+- PHP syntax 3 file, typecheck và build PWA đạt (89 mục precache, còn cảnh báo chunk trên 500 kB). Không test/lint, không gửi Push hay triển khai.
+
+## Lịch hộ kèm sự kiện đại gia đình · 19/12/2026
+- Bản cuối đã build web/PWA85precache sau căn nhãn nguồn chống tràn mobile; TypeScript/PHP syntax đạt. Không test/lint/thiết bị hoặc Push thật.
+- CalendarScope thêm readableEvents chỉ cho household include family auth còn membership; events() giữ strict cho ghi. CalendarController index DTOsource/aggregated, readonly khi xem kèm, lấy nhãn family batch theo quyền hiện tại. Không hộ khác/personal/finance, không nâng quyền chủ hộ sang family.
+- Home Cần nhớ/30ngày tới/Lịch có source tag và VSelect mặc định kèm family, nhớ boolean trên thiết bị; useEvents một watcher/date/filter, dedupe ID. Mở lịch gốc chuyển scope hiện có, mark gọi reminder gốc (auth riêng). Inbox hộ luôn kèm family có quyền mặc định và nhãn nguồn, độc lập view để chạm Push không bị giấu; không thay Batch/Push/event IDs hoặc tạo thông báo trùng.
+- File: CalendarScope/CalendarController/InboxController, events/CalendarShell/shell.css, inbox DTO/NoticePanel; AGENTS và docs/COMBINED_CALENDAR/CALENDAR/API. Không migration hoặc dữ liệu thật.
+- Syntax PHP3file, TypeScript, build frontend/PWA85precache đạt; main583.70KB/PDF865.90KB còn cảnh báo. Không test/lint/UAT/thiết bị/worker/Push thật, không commit/deploy. Cần user kiểm cross-family/viewer/revoke, nhãn/filter/scope gốc và state/delivery không trùng; giữ source trước đó.
+
+
+## Hiện chi tiết Push được xác nhận · 19/12/2026
+- vue-tsc, cú pháp Push.php và build frontend/PWA85precache thành công (main581.90KB/PDF865.90KB, cảnh báo chunk>500KB còn). Không test/lint, không phát thông báo thử hoặc kiểm điện thoại thật. Video chỉ dùng đối chiếu lỗi loading trước sửa.
+- User chọn luôn hiện tiêu đề sự kiện/nhật ký, tên bé và ngày. Push.php resolve recipient theo fingerprint endpoint đang được đăng ký/active, rồi Inbox::entries hoặc ChildNotices::visible kiểm quyền/read/trạng thái trước tạo title/body. Lịch và mùng1 có ngày sự kiện/ngày giờ nhắc; Bé có tên/tiêu đề/ngày, không note/số đo/media. Không đổi signature public send hoặc luồng retry/dedup.
+- sw.ts hiển thị trường chi tiết bounded, logo/tag/action giữ, fallback payload cũ. Home.vue giữ bố cục restore ổn định theo video như mục bên dưới. AGENTS và tài liệu Push/Bé/âm lịch ghi quyết định mới thay quy ước ẩn nội dung trước đây. Không migration, env, worker/gửi thử/DB thật.
+
+
+## Giữ ổn định loading khôi phục phiên · 19/12/2026
+- Đối chiếu clip người dùng: khoảng1,5–2giây cùng indicator bị đổi vị trí khi /me đã gán profile nhưng account.load còn đợi details. Home.vue trước đó ẩn login-head và bỏ compact quá sớm. Giữ cả header/compact theo restoring cho tới khi /me và details hoàn tất, rồi chuyển shell một lần; không bỏ kiểm quyền hoặc thêm cache/session giả.
+- Chỉ sửa Home.vue và tài liệu; chưa chạy test/lint hoặc nghiệm thu thiết bị theo yêu cầu. Video là bằng chứng trạng thái trước sửa, không phải kiểm thử bản mới. Không đọc/ghi DB người dùng hoặc gửi Push.
+
+
 ## Thu chi mobile và lọc/phân trang giao dịch · 18/12/2026
 - BookView: mobile ưu tiên Ghi nhanh, menu Quản lý gom chức năng owner; tổng quan gọn, ví/ngân sách/biểu đồ/định kỳ thu-mở, chart chỉ mount khi mở. Desktop giữ hai cột và các khối mở; cảnh báo vượt ngân sách hiện ngay summary.
 - Đưa bộ lọc DateField từ/đến vào đầu giao dịch, chặn trống/ngược, Tìm giao dịch/Tháng này, áp dụng về trang1. Giữ Report API và20mục/trang server; pager trên/dưới, vị trí mục/tổng, cuộn lên danh sách khi chuyển trang. ledger.ts nạp lại trang cuối khi trang vượt phạm vi sau thay đổi dữ liệu. Không đổi quy tắc tiền hoặc request tài chính ghi hiện có.

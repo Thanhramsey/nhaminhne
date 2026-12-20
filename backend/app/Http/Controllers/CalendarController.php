@@ -18,19 +18,21 @@ final class CalendarController
     public function index(Request $r, string $scope, int $space)
     {
         $tenant = new CalendarScope($scope, $space);
-        $data = $r->validate(['from' => self::DATE, 'to' => self::DATE.'|after_or_equal:from']);
+        $data = $r->validate(['from' => self::DATE, 'to' => self::DATE.'|after_or_equal:from', 'include_family' => 'sometimes|boolean']);
         $from = Day::parse($data['from']);
         $to = Day::parse($data['to']);
         abort_if($from->diffInDays($to) > 61, 422);
         $end = $to->addDays(30);
-        $events = $tenant->events()->where('starts_on', '<=', $end)->where(function ($q) use ($from) {
+        $events = $tenant->readableEvents($r->boolean('include_family', true))->where('starts_on', '<=', $end)->where(function ($q) use ($from) {
             $q->where('recurrence', '!=', 'once')->orWhere('starts_on', '>=', $from->subDays(30)->toDateString());
         })->orderBy('id')->paginate(50);
         $states = DB::table('reminder_states')->where('user_id', auth()->id())->whereIn('event_id', $events->pluck('id'))->whereBetween('occurrence', [$from->subDays(30)->toDateString(), $end->toDateString()])->get()->keyBy(fn ($s) => $s->event_id.':'.$s->occurrence);
         $documentEvents = DB::table('document_deadline_events')->whereIn('event_id', $events->pluck('id'))->pluck('event_id')->all();
         $lunarEvents = DB::table('lunar_reminder_events')->where('user_id', auth()->id())->whereIn('event_id', $events->pluck('id'))->pluck('event_id')->all();
+        $families = DB::table('family_groups as f')->join('family_group_members as m', 'm.family_group_id', '=', 'f.id')->where('m.user_id', auth()->id())->whereIn('f.id', $events->pluck('family_group_id')->filter())->pluck('f.name', 'f.id');
         $items = [];
         foreach ($events as $event) {
+            if ($event->family_group_id && !$families->has($event->family_group_id)) continue;
             $occurrences = [];
             foreach ($this->calendar->dates($event, $from->subDays(30), $end) as $day) {
                 $date = $day->toDateString();
@@ -42,7 +44,11 @@ final class CalendarController
                 $occurrences[] = ['date' => $date, 'remind' => $remind, 'done' => (bool) $state?->done];
             }
             if ($occurrences) {
-                $event->editable = Gate::allows('write-event', [$tenant->role, $event->created_by]) && !in_array($event->id, $documentEvents) && !in_array($event->id, $lunarEvents);
+                $event->source_scope = $event->family_group_id ? 'family_group' : ($event->household_id ? 'household' : 'personal');
+                $event->source_space_id = $event->family_group_id ?? $event->household_id ?? $event->owner_user_id;
+                $event->source_name = $event->family_group_id ? $families->get($event->family_group_id) : null;
+                $event->aggregated = $tenant->key === 'household_id' && $event->family_group_id !== null;
+                $event->editable = !$event->aggregated && Gate::allows('write-event', [$tenant->role, $event->created_by]) && !in_array($event->id, $documentEvents) && !in_array($event->id, $lunarEvents);
                 $event->occurrences = $occurrences;
                 $items[] = $event;
             }

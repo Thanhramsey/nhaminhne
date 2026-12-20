@@ -1,5 +1,115 @@
 # Bàn giao Nhà Mình Nè!
 
+## 20/12/2026 · Mở rộng tủ truyện
+
+frontend/src/reader/africanStories.ts chứa siêu dữ liệu 33 truyện tiếng Việt CC BY 3.0 từ [Global African Storybook](https://github.com/global-asp/global-asp/tree/37aa41c3bf929b09adaebbefb763d8c6770ff2bf/vi). library.ts dùng ID âm cho nguồn này, giữ ID dương của Wikisource. Chỉ sử dụng tranh có tên họa sĩ và giấy phép BY trong [GSN Imagebank](https://github.com/global-asp/gsn-imagebank/tree/0df409752c86adc92685816e19e6085c4e4496f1). Nếu thêm truyện phải đối chiếu lại giấy phép từng bộ hình. Tệp truyện và tranh tải trực tiếp khi đọc, cần kết nối GitHub. StoryReader.vue chia tủ truyện thành trang 12 mục, giữ cài đặt và dấu đọc. Khi commit nhớ cả thư mục reader chưa được Git theo dõi.
+
+## 20/12/2026 · Nguồn trực tuyến cho Mẹo vặt
+
+LifeTips.vue trộn mẹo có sẵn với ba kênh RSS qua TipFeedController và công thức từ Wikibooks qua tipSources.ts, WikiRecipe.vue. Xem docs/API.md. Không mất các ID cũ khi lưu thêm bài trực tuyến. Bài báo lưu tiêu đề, mô tả, ngày và liên kết trên thiết bị, công thức trực tuyến cần mạng để mở. Lọc RSS theo chuyên mục và từ khóa nên có thể lẫn bài tham khảo. Khi review lưu ý các file mới và backend/routes/api.php đang có thay đổi khác.
+
+## 20/12/2026 · Tiện ích Mẹo vặt
+
+UtilityHub.vue và utilityCatalog.ts mở daily/LifeTips.vue ở cả ba không gian. Nội dung biên soạn trong daily/tips.ts, cập nhật theo bản build. Giữ ID ổn định khi bổ sung mẹo vì dấu trang lưu theo ID trong nhaminh.tips.v1.<userId> trên từng thiết bị. Người dùng tự kiểm tra lọc, lưu và phân trang trên web/PWA. Lưu ý cả utilityCatalog.ts và hai file daily mới đang ngoài Git.
+
+## 20/12/2026 · Tiện ích Đọc truyện
+
+UtilityHub.vue và utilityCatalog.ts mở frontend/src/reader/StoryReader.vue theo nhu cầu ở cả ba không gian. library.ts lưu ID trang Wikisource tiếng Việt, tải từng truyện/chương qua API công khai khi mở. Để bổ sung truyện cần kiểm tra quyền sử dụng và nội dung đoạn văn ở bản nguồn. Giữ liên kết phiên bản và CC BY-SA 4.0. Không chèn HTML nguồn vào trang hiển thị.
+
+Cài đặt và phần trăm đọc theo trang lưu tại nhaminh.reader.v1.<userId> trên thiết bị. Người dùng tự kiểm tra cuộn, đổi chương, quay lại và chế độ đêm trên PWA. Khi review nhớ các file mới trong reader và utilityCatalog.ts.
+
+## 20/12/2026 · Trang chủ và nhập thu chi
+
+- Trang chủ → Tùy chỉnh. HomeLayout sắp thứ tự và ẩn khối theo user + loại không gian + ID, lưu trên thiết bị. Desktop giữ hai nhóm cột, mobile theo thứ tự chung. Thiết lập lối tắt cũ vẫn riêng.
+- CalendarShell tổng hợp lịch hôm nay và nhắc đến hạn theo bộ lọc đang xem, gộp theo event và ngày. Trước 12h Việt Nam tự mở, sau đó thu gọn. WeatherCard cung cấp tóm tắt khi hiện. Không tạo lịch mới hay gửi Push bản tin.
+- Thu chi → Ghi nhanh → Nhập bằng giọng nói. VoiceEntry và spokenEntry hỗ trợ một số tiền VND, hôm nay/hôm qua, xem trước rồi điền. Không ghi tự động. Trình duyệt có thể xử lý tiếng nói qua mạng, có ô nhập từ bàn phím. Chỉ cho microphone=(self) trong SecurityHeaders, .htaccess và router tunnel local ngoài Git. Khi đổi hosting cần giữ header này trên trang HTML.
+- Người dùng tự thử micro tiếng Việt trên thiết bị, kéo thả và quyền lịch. Chưa test/lint hoặc commit.
+
+## 20/12/2026 · Trang trí Noel và Tết
+
+Avatar → Hiệu ứng lễ hội có xem trước. CalendarShell đặt HolidayEffects trong hàng tiêu đề, HolidayArt.vue vẽ SVG dùng chung cho trang và hộp chọn. Giữ tùy chọn theo tài khoản và lịch tự động. Khi commit nhớ thêm cả hai file Holiday*.vue mới. Cần người dùng xem trên điện thoại, nhất là trang có tên dài.
+
+## 20/12/2026 · Cập nhật PWA qua tunnel
+
+Khi tạo lại .local/share-runtime/router.php nhớ cho phép đuôi mp3 với MIME audio/mpeg. File này nằm ngoài Git. Nếu thiếu, một tệp precache 404 có thể chặn cài cả SW. Kiểm tra cả phản hồi tài nguyên qua tunnel thay vì chỉ đối chiếu tên entry. Bản cũ chỉ kiểm tra lúc khởi động, nên lưu dữ liệu đang nhập và tải lại một lần để nhận bản sửa. Giữ cơ chế chờ xác nhận trước khi tải lại.
+
+## 20/12/2026 · Hiệu ứng lễ hội
+
+- Từ menu ảnh đại diện chọn Hiệu ứng lễ hội. Mặc định bật theo mùa, cho phép tắt hoặc chọn Noel/Tết quanh năm. Ghi nhớ lựa chọn cuối cùng khi tắt và bật lại. Chỉ lưu trên thiết bị theo ID tài khoản, dùng chung các không gian.
+- HolidayEffects.vue dùng ngày Việt Nam của CalendarShell, tự cập nhật khi qua ngày hoặc quay lại ứng dụng. Noel từ 01 đến 25/12 dương lịch. Tết từ 23 tháng Chạp đến mùng 10 tháng Giêng âm lịch, loại tháng nhuận. Lớp trang trí không nhận thao tác, ẩn khi in, giảm chuyển động theo thiết bị. Không thêm API hay dữ liệu người dùng lên máy chủ.
+
+## 20/12/2026 · Nhân bản, gợi ý danh mục, podcast và âm thanh
+
+- Thu chi dùng nút sao chép cho người có quyền ghi. Bản mới lấy ngày hôm nay, tắt lặp, không giữ ID, liên kết hay phiên bản giao dịch gốc. Nếu ví/danh mục ngừng dùng phải chọn lại. Ghi mới khoản chi tự chọn theo từ khóa tiếng Việt và danh mục hiện hành. Ưu tiên người dùng chọn tay. Khi sửa hoặc nhân bản chỉ đề nghị nếu đổi ghi chú.
+- Podcast mặc định VnExpress Hôm nay. Xem docs/API.md cho 5 kênh RSS mới. Kho VOA và truyện vẫn truy cập được. Đưa cả backend và frontend khi cập nhật. Chưa xác minh khả năng phát các chuyển hướng M4A trên iPhone.
+- Bộ trộn 13 tiếng, 4 bản phối. Đưa đủ 8 MP3 cùng CREDITS.md trong frontend/src/listen/sounds khi commit. Vite PWA nạp trước bản thu tĩnh, không cache API và podcast. Cần người dùng kiểm tra chọn tay, chuyển ví, ví ẩn, lọc theo hộ và nghe trên điện thoại.
+
+## 19/12/2026 · Đăng kiểm và lãi suất tiết kiệm
+
+- Tiện ích → Đăng kiểm hoặc Xe cộ → Tra đăng kiểm nhúng https://gcndangkiem.vr.org.vn/ khi mở. Người dùng nhập bên cổng Cục Đăng kiểm và hoàn thành CAPTCHA. Nếu thiết bị chặn khung hoặc kết quả, dùng liên kết mở riêng. Không đọc kết quả, không chuyển sẵn biển số, không cập nhật hạn tự động.
+- Tiện ích → Lãi suất ngân hàng gọi https://dulieu.dev/api/interest khi mở, đổi kênh hoặc làm mới. Tổng hợp lấy bản ghi gần nhất theo ngân hàng và kỳ hạn, lọc kênh dùng source=vnexpress.net và chỉ giữ kênh khớp. Không suy diễn kênh bị thiếu. Tính thử dùng tools/calculate.ts tại máy. Cần kiểm lại khung xác thực, dữ liệu nguồn và giao diện thực tế trên iOS/Android.
+- Đề xuất chờ chốt sau rà soát: dùng lại hạn đăng kiểm giữa Xe cộ và Giấy tờ trong cùng hộ, gợi ý ví/danh mục cho từng hợp đồng trả góp và kiểm tra giao dịch có thể trùng trước khi bổ sung chi phí. Chưa thay đổi các luồng ghi.
+
+## 19/12/2026 · Nghe & thư giãn
+
+- Tiện ích → Nghe & thư giãn ở mọi không gian. Home.vue giữ ListenPlayer độc lập với CalendarShell để nghe khi điều hướng. Đăng xuất gỡ trình phát. Yêu thích, 12 kênh gần đây, âm lượng và vị trí podcast lưu theo tài khoản trên trình duyệt. Dùng nút thu nhỏ để tiếp tục nghe và nút X của trình phát để dừng.
+- Radio từ Radio Browser, lọc HTTPS và HLS theo trình duyệt. Podcast từ kho VOA và LibriVox qua PodcastController, cần PHP DOM, HTTPS ra ngoài, không cần khóa hay migration. Tệp âm thanh phát trực tiếp, không sao chép. Xem docs/API.md. Nguồn RSS có thể chứa tập cũ. Âm thanh trộn tạo WAV 18 giây lặp trên máy.
+- Chưa UAT điện thoại. Cần kiểm tra đổi kênh, hẹn tắt, chuyển màn, khôi phục podcast, cuộc gọi, khóa máy và điều khiển Media Session. Trình duyệt có thể hạn chế âm lượng hoặc trì hoãn hẹn giờ lúc ngủ. Không bảo đảm mọi luồng hoạt động, không có dữ liệu tên bài trực tiếp.
+
+## 19/12/2026 · Tải tệp nhật ký và sắp xếp yêu thích
+
+- ChildrenView dùng journalUploads.ts và JournalUploadList.vue. Lưu nội dung trước, gửi lần lượt theo version. Khi gián đoạn, giữ hộp thoại mở rồi thử lại. Nén ảnh trước khi gửi là tùy chọn, máy chủ vẫn xử lý ảnh như cũ. ChildController, ChildPhoto và ChildVideoParts dùng ổ local riêng, không cần migration. Xem docs/API.md. Dọn phần tải dở qua routes/console.php hoặc lần tải mới.
+- UtilityHub dùng vue-draggable-plus 0.6.1 (package.json và lock). Vào Sửa yêu thích, kéo biểu tượng hoặc dùng mũi tên. Lưu tại thiết bị theo tài khoản, giữ các mục ngoài phạm vi hiện tại.
+- Người dùng tự kiểm tra kéo trên iPhone/Android, mất mạng giữa video, thử lại sau mất phản hồi, đổi quyền giữa chừng và tự review, commit.
+
+## 19/12/2026 — Đội bóng và sinh nhật
+- Bản PWA local đã build cho router 18765. Đã chạy riêng migration 2026_12_19_000046_create_personal_alert_settings.php trên MySQL local, trạng thái Ran (batch 45). Không cần chạy lại. Chưa kiểm thử lưu trên PWA hoặc gửi Push.
+- Bóng đá → Đội yêu thích hoặc chạm đội trên BXH. Sinh nhật ở Thông báo và Trang chủ khi có ngày sắp đến. Cần UAT đổi không gian/thu hồi chia sẻ, ngày nhuận, đội cùng tham gia hai giải, đổi giờ trận và Push thật do người dùng thực hiện.
+
+## 19/12/2026 — Tiện ích
+- Danh mục và quyền hiển thị nằm ở frontend/src/calendar/utilityCatalog.ts. UtilityHub hiển thị 4 cột ở chiều rộng nhỏ, 6–8 cột khi đủ chỗ. DailyTools giữ dialog cho các mục tra cứu. Kiểm tra ứng dụng nằm cuối trang.
+- Thêm/Sửa yêu thích → chạm tiện ích để ghim hoặc bỏ ghim → Xong. Chỉ lưu mã tiện ích vào localStorage theo tài khoản trên trình duyệt hiện tại. Gia phả có mã ghim riêng. Cần review trên điện thoại khi tìm không dấu, ghim và đổi không gian.
+
+## 19/12/2026 — Bổ sung lịch bóng đá
+- Tiện ích → Bóng đá → Lịch thi đấu. Các trận có giờ cụ thể được sắp theo thời gian, lấy năm trong tiêu đề nhóm ngày khi nguồn ghi khác năm hiện tại. Logo tải trực tiếp từ CDN Bóng đá 24h khi cần, no-referrer, có biểu tượng khi thiếu ảnh. Cần review trên PWA phần lịch qua năm mới, logo và tên đội dài.
+
+## 19/12/2026 — Tiện ích bóng đá
+- Đã chốt ThiThửLáiXe, thay thế phương án hai nút bên dưới. Mở Tiện ích → Bóng đá, chọn giải rồi Kết quả hoặc Bảng xếp hạng. Mobile rút gọn cột thắng/hòa/thua. Nút làm mới vẫn dùng cache máy chủ trong 180 giây.
+- Dữ liệu phụ thuộc HTML công khai Bóng đá 24h, không có tỷ số trực tiếp. Khi nguồn đổi cấu trúc kiểm tra XPath football-match và table-bxh trong FootballController. Cần người dùng kiểm tra ba giải, chuyển tab nhanh và cuộn trên PWA. Chưa kiểm thử đầu cuối.
+
+## 19/12/2026 — Xác nhận thao tác và phạt nguội
+- Dùng useConfirmation() trong setup và chờ await ask trước thao tác. Home đặt một VDialog dùng chung. Khi review lưu ý dialog lồng khi sửa giao dịch, Quay lại/Esc và đóng trên PWA.
+- Tiện ích và Xe cộ có hai nút thử, chưa có API. Nguồn 1 dùng widget ThiThuLaiXe, nguồn 2 mở website CheckPhatNguoi.vn được liệt kê ở check-phat-nguoi.github.io/support-apis/. Chưa tích hợp bộ công cụ GitHub. Chờ người dùng so sánh trải nghiệm trước khi chọn nguồn.
+
+## Tra cứu & đời sống · 19/12/2026
+- Tiện ích có 6 mục tra cứu, 3 cột trên điện thoại. Đổi ngày âm dương dùng chung dialog với Lịch. Phạt nguội ẩn cả trong Xe cộ theo lựa chọn người dùng đến khi có thể tra trực tiếp. Lịch Gia Lai hiển thị tại chỗ từ LichCupDien.org, ưu tiên Pleiku, lọc không dấu và 6 dòng/trang. Cần PHP DOM, kết nối HTTPS đi ra và kiểm lại bộ đọc nếu nguồn đổi cấu trúc.
+- Vàng từ vang.today/api/prices, cà phê Gia Lai và xăng hai vùng từ dulieu.dev/api/coffee và /fuel. Lúc rà, nguồn có hạn mức anonymous nhưng tài liệu DuLieu.dev yêu cầu key, có thể ngừng truy cập. Khi lỗi mở nguồn ngoài. Bảng giá giữ trong RAM 10 phút, không cache API bằng SW.
+- Open-Meteo theo giờ trên Trang chủ và Tiện ích. Báo mưa trong 6 khung giờ khi xác suất ≥60%, không Push nền. Bảo dưỡng chỉ hộ, còn ≤500 km báo trong app theo odo, nhắc ngày dùng lịch hộ nếu tích. Push phụ thuộc thiết bị và scheduler hiện có.
+- Đã bỏ Điện nước và chức năng đặt nhanh bảo dưỡng. Giữ bảng 000045 đã áp dụng local, không rollback. Mốc bảo dưỡng vẫn quản lý ở Xe cộ. Cần UAT thiết bị, nguồn lịch và đổi ngày hai chiều. Chưa chạy bộ test hoặc lint.
+
+## Nhật ký từ Push và tử vi 2.1 · 19/12/2026
+- Cần cập nhật SW và nhận Push mới có childNoticeId. Cả cùng hộ và khác hộ đọc ngay trong dialog theo quyền đại gia đình còn hiệu lực, giữ nguyên không gian. Cần UAT mở nóng/lạnh, đăng nhập lại, mất quyền, ảnh/video và số chưa đọc.
+- Tra cứu năm 2026 có nội dung riêng theo con giáp. Cần kiểm hiển thị năm khác, tháng nhuận và giới hạn 2099 trên thiết bị. PHP syntax, typecheck và build đã qua, không chạy test/lint hoặc gửi thật.
+
+## Xem family event ngay trong lịch hộ · 19/12/2026
+- Build cuối web/PWA85precache đạt sau căn source-tag/mobile; không test/lint/UAT/Push thật. Bộ lọc view không tắt Push hoặc giấu family ở trung tâm Thông báo.
+- Mặc định household đọc kèm events family mà chính auth còn membership. CalendarScope.readableEvents dành cho đọc, events strict không đổi; không quyền kế thừa chủ hộ hay dữ liệu personal/hộ khác/finance. DTOnguồn/aggregated, nhãn group ở Home/lịch, combo Hộ+family/Chỉ hộ lưu preference thiết bị.
+- Source event readonly trong hộ, Mở lịch gốc qua switchSpace hiện có để sửa theo quyền nguồn; hoàn thành/hoãn/reset gọi family endpoint, state auth riêng. Original event IDs + unique inbox/delivery giữ, không copy/Push lại khi đổi view.
+- Inbox hộ default kèm family có quyền bất kể filterview, có source_name, tránh giấu sự kiện lúc chạm Push. Cá nhân/family scope giữ cũ. Không backend worker/config/migration/data thay đổi; xem docs/COMBINED_CALENDAR.md.
+- PHP syntax3file/vue-tsc/build85precache đạt (main583.70KB, PDF865.90KB, còn cảnh báo). Không test/lint/thiết bị/Push/DB thật/commit/deploy. Cần UAT quyền/revoke/nhiều family, filter/Back/chuyển nguồn/mark/dedup; giữ thay đổi nhiệm vụ trước.
+
+
+## Chi tiết Push · 19/12/2026
+- TypeScript/PHP syntax/build PWA85precache đạt, còn cảnh báo main/PDF>500KB. Không test/lint, không gửi thử/worker/UAT phone. Người dùng cần chấp nhận cập nhật PWA để SW hiển thị trường chi tiết mới.
+- User xác nhận luôn hiện tiêu đề sự kiện/nhật ký, tên bé, ngày. Push::transmit resolve recipient từ fingerprint endpoint, active account, đọc qua visible inbox/child-notice hiện tại; recheck read/done/hoãn/time. Payload chỉ title/body cho các trường được chọn, không ghi chú/số đo/tệp/log. SW dùng nội dung bounded, giữ fallback/icon/tag/click. Cần cập nhật SW; OS có thể ẩn preview.
+- AGENTS/PUSH/CHILD_NOTIFICATIONS/LUNAR_PUSH ghi yêu cầu mới thay generic cũ. Không tự gửi thử/chạy worker/thay env hoặc migration. Không kiểm điện thoại thật, giữ yêu cầu không test/lint. Home.vue đồng thời giữ header/compact suốt restore để indicator không nhảy vị trí.
+
+
+## Loading khôi phục phiên · 19/12/2026
+- Home.vue giữ login-head và compact suốt restoring, tránh indicator nhảy khi profile về trước details. Clip user thể hiện nhảy bố cục khoảng1,5–2giây; không phải hai lời gọi restore độc lập. Không bỏ /me/details, không cache API hoặc tự replay ghi.
+- Không test/lint/thiết bị hoặc DB/Push thật. Cần user kiểm refresh web/PWA, phiên hết hạn, mạng lỗi và đổi không gian; giữ trạng thái lỗi/thử lại cũ.
+
+
 ## Thu chi gọn trên điện thoại · 18/12/2026
 - BookView.vue gom tác vụ owner vào Quản lý khi mobile, ưu tiên tổng quan/giao dịch; ví/ngân sách/định kỳ/chart là khối thu-mở, chart lazy khi mở. Desktop vẫn hai cột mở đầy đủ. Cảnh báo quá ngân sách ở summary không bị giấu.
 - Bộ lọc từ/đến sát danh sách, dùng DateField hiện có, kiểm trống/ngược, áp dụng về trang1; lọc dùng cùng API/report/xuất hiện có. Server20mục/trang, hai pager trên/dưới, giữ ngày và cuộn về đầu; ledger.ts clamp trang cuối bằng GET bổ sung khi trang cũ hết mục. Không thay tiền, Book, backend hoặc DB.
