@@ -13,3 +13,4 @@ playwright-report/
 *.tsbuildinfo
 
 /frontend/public/ocr/
+/backend/books/

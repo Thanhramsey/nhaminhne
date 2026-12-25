@@ -1,5 +1,12 @@
 # Tiến độ Nhà Mình Nè!
 
+## 25/12/2026 · Đọc truyện tranh
+- Tiện ích Đọc truyện có hai tab Truyện chữ / Truyện tranh. Người dùng chốt: mọi tài khoản đăng nhập được đọc, thêm truyện bằng lệnh `comics:import` (MOBI/CBZ/thư mục ảnh), ảnh WebP 1080px. Trình đọc ưu tiên mobile: mặc định như sách Việt (trang đầu bên trái, vuốt sang trái để qua trang, theo yêu cầu người dùng), chụm/chạm đúp phóng to, cuộn dọc, tự dùng vừa chiều rộng khi xoay ngang, đọc tiếp theo tài khoản.
+- Ảnh ở storage/app/comics (ngoài bản sao lưu private), backend/books thêm vào .gitignore. Migration000054 comic_progress đã áp dụng local, chỉ thêm bảng.
+- Bộ Doraemon tải về là 7 phần cắt theo dung lượng chứa tập 1–28; đã tách tay thành 28 tập (không nhập lại ảnh, đủ 5.920 trang). Đã soi trang đầu/cuối từng tập; chưa UAT trên điện thoại.
+- Chế độ Từng khung (tự nhận dạng khung trong trình duyệt, thứ tự manga phải→trái) là tùy chọn; người dùng thử rồi chọn giữ mặc định lật từng trang vì đọc từng khung phải vuốt quá nhiều. Đã soi nhận dạng trên 24 trang và thử giả lập 390px/844x390; chưa UAT điện thoại thật.
+- Đã kiểm: TypeScript, PHP syntax, route-list; thử trình duyệt giả lập 390px/844x390/1366px bằng SQLite tạm và tài khoản giả (vuốt, chạm, phóng to, cuộn, xoay, tiếp tục đọc). Không chạy test/lint, chưa build PWA, chưa UAT điện thoại thật hoặc hosting. Xem docs/COMICS.md.
+
 ## 22/12/2026 · Shortcut quản lý kết nối trên Desktop
 - Đã tạo shortcut Quản lý Nhà Mình Nè trên Desktop Windows/OneDrive, icon ứng dụng, mở WinForms qua PowerShellẩn console. Bảng điều khiển có trạng thái web/Tunnel/cổng DB, Bật/sửa kết nối, Khởi động lại có xác nhận ngắt ngắn, mở website và xem lại trạng thái. Đóng cửa sổ giữ dịch vụ chạy; không thêm tự chạy lúc đăng nhập.
 - Helper private .local/manage-fixed-share.ps1 dùng launcher hiện có. Chỉ dừng agent/gateway/tunnel của bản share cố định qua PID+executable+commandline+creationtime kiểm lại; không dừng MySQL hoặc tiến trình khác, cổng bị chiếm bởi tiến trình không nhận diện thì báo lỗi. Mutex chống hai thao tác đồng thời, xử lý được gateway còn nhưng Tunnel dừng. Không đưa token vào shortcut/tài liệu.

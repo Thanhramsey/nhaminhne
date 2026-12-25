@@ -27,7 +27,7 @@ export function utilityCatalog(scope: Scope) {
   return [
     { title: 'Tra cứu & đời sống', items: [
       tool('listen', 'Nghe & thư giãn', mdiHeadphones, 'purple', 'radio podcast âm thanh tiếng mưa nhạc'),
-      tool('reader', 'Đọc truyện', mdiBookOpenPageVariantOutline, 'mint', 'sách văn học tiểu thuyết cổ tích tự cuộn'),
+      tool('reader', 'Đọc truyện', mdiBookOpenPageVariantOutline, 'mint', 'sách văn học tiểu thuyết cổ tích tự cuộn truyện tranh manga doraemon'),
       tool('tips', 'Mẹo vặt', mdiLightbulbOnOutline, 'gold', 'cuộc sống nhà cửa văn phòng văn phong thể thao công thức nấu ăn công nghệ du lịch học tập'),
       tool('meals', 'Hôm nay ăn gì?', mdiSilverwareForkKnife, 'orange', 'gợi ý thực đơn món ăn công thức cách nấu'),
       tool('fuel', 'Xăng dầu', mdiGasStationOutline, 'mint', 'giá nhiên liệu'),

@@ -341,3 +341,7 @@ Migration000049 thêm users.color_theme VARCHAR16 NOT NULL default jade. API whi
 
 Migration000050 tạo finance_transaction_photos với FK ghép (book_id,transaction_id) → transactions(book_id,id) cascade. ID/path unique, created_at, index(book_id,transaction_id,id). Migration000051 thêm mime mặc định image/jpeg và upload_uuid nullable, unique(book_id,upload_uuid) chống gắn lại video. Tổng6ảnh/video/giao dịch. Ảnh được GD chuẩn hóa, video giữ nguyên byte/metadata, DTO không path. Thu hồi quyền theo Book/membership/enabled. Xóa metadata cùng DB transaction, dọn file sau commit; rollback dọn file mới. Không nhân bản/định kỳ tệp. Down000051 chặn khi còn video; down000050 chặn khi có dữ liệu. Xem docs/FINANCE_PHOTOS.md.
 
+# Truyện tranh · 25/12/2026
+
+Migration000054 tạo comic_progress(user_id FK cascade, series, volume, page, updated_at), unique(user_id,series,volume). Tiến độ riêng từng tài khoản; truyện dùng chung mọi tài khoản đăng nhập, không theo hộ/đại gia đình. Danh mục và trang là tệp trong storage/app/comics, không ở DB. Xem docs/COMICS.md.
+

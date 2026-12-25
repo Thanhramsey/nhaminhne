@@ -1,5 +1,10 @@
 # Bàn giao Nhà Mình Nè!
 
+## 25/12/2026 · Truyện tranh
+- Source: backend/app/Comics (Mobi, Importer, Library), ComicController, routes/comics*.php, frontend/src/reader/Comic*.vue, comics.ts, pageGestures.ts. Tài liệu docs/COMICS.md.
+- Thêm truyện: đặt vào backend/books/<bộ>/ rồi `php artisan comics:import`. Hosting: chép storage/app/comics và migrate.
+- Còn lại: UAT trên điện thoại thật; nút Back của Android chưa đóng riêng trình đọc; chưa có đọc offline.
+
 ## 22/12/2026 · Desktop quản lý Tunnel
 - Shortcut Quản lý Nhà Mình Nè ở Desktop OneDrive trỏ .local/manage-fixed-share.ps1 (PowerShellSTA/ẩn console, WinForms). Xem tiến trình/cổng, bật/sửa kết nối, restart xác nhận, mở site; đóng UI không dừng web, không đăng ký auto-start.
 - Restart chỉ xử lý named-share agent/gateway/Tunnel qua PID+exe+command+creationtime, không MySQL hoặc process không khớp; refuse khi cổng18865 vẫn bị chiếm. Mutex serialize. Token không đưa vào shortcut và .local ignored.

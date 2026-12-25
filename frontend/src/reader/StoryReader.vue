@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { VDialog, VCard, VProgressCircular } from 'vuetify/components'
 import { mdiArrowLeft, mdiBookOpenPageVariantOutline, mdiChevronLeft, mdiChevronRight, mdiClose, mdiFullscreen, mdiMagnify, mdiPause, mdiPlay, mdiTuneVariant } from '@mdi/js'
 import { books, readPage, original, resolveStory, storyId, type Story } from './library'
@@ -7,6 +7,14 @@ import { books, readPage, original, resolveStory, storyId, type Story } from './
 const props = defineProps<{ userId:number }>()
 const emit = defineEmits<{ close:[] }>()
 const key = 'nhaminh.reader.v1.' + props.userId
+const ComicShelf = defineAsyncComponent(() => import('./ComicShelf.vue'))
+const tabKey = 'nhaminh.reader.tab.' + props.userId
+const tab = ref<'text'|'comic'>('text')
+try { if (localStorage.getItem(tabKey) === 'comic') tab.value = 'comic' } catch { /* Keep the text shelf. */ }
+function choose(value:'text'|'comic') {
+  tab.value = value
+  try { localStorage.setItem(tabKey,value) } catch { /* Only remembered for this visit. */ }
+}
 const temporary = ref(false)
 const themes = ['Sáng','Giấy','Dịu mắt','Đêm']
 const fonts = ['Be Vietnam Pro','Có chân','Hệ thống']
@@ -209,7 +217,12 @@ function back() {
         <v-btn icon variant="text" aria-label="Đóng trình đọc" @click="emit('close')"><v-icon :icon="mdiClose" /></v-btn>
       </header>
       <small v-if="temporary" role="status">Không lưu được tiến độ trên thiết bị này.</small>
-      <div v-if="!book" class="shelf-toolbar">
+      <div v-if="!book" class="shelf-tabs" role="tablist" aria-label="Loại truyện">
+        <button type="button" role="tab" :aria-selected="tab === 'text'" @click="choose('text')">Truyện chữ</button>
+        <button type="button" role="tab" :aria-selected="tab === 'comic'" @click="choose('comic')">Truyện tranh</button>
+      </div>
+      <ComicShelf v-if="!book && tab === 'comic'" />
+      <div v-if="!book && tab === 'text'" class="shelf-toolbar">
         <v-text-field v-model="query" label="Tìm tên truyện, tác giả" :prepend-inner-icon="mdiMagnify" density="compact" hide-details clearable @click:clear="query = ''" />
         <v-select class="mobile-genres" v-model="genre" :items="genres" label="Thể loại / nguồn" density="compact" hide-details />
         <div class="genres shelf-genres">
@@ -217,7 +230,7 @@ function back() {
         </div>
         <small v-if="results.length" aria-live="polite">{{ results.length }} tác phẩm · Trang {{ shelfPage }}/{{ pageCount }}</small>
       </div>
-      <div v-if="!book" ref="shelf" class="shelf">
+      <div v-if="!book && tab === 'text'" ref="shelf" class="shelf">
         <button v-if="recent" class="resume" @click="open(recent)">
           <span>Đọc tiếp</span>
           <strong>{{ recent.title }} <template v-if="recent.pages.length > 1 || recent.indexPage"> · {{ recent.source==='khudocmo'?'Phần':'Chương' }} {{ (positions[storyId(recent)] ?? 0)+1 }}</template></strong>
@@ -232,7 +245,7 @@ function back() {
         <p v-if="!results.length">Không có truyện phù hợp.</p>
         <small>Wikisource · Khu đọc mở · Global African Storybook. Vị trí đọc lưu trên thiết bị này.</small>
       </div>
-      <footer v-if="!book && pageCount > 1" class="reader-bar">
+      <footer v-if="!book && tab === 'text' && pageCount > 1" class="reader-bar">
         <v-btn variant="text" :disabled="shelfPage === 1" :prepend-icon="mdiChevronLeft" @click="shelfPage--">Trước</v-btn>
         <strong style="text-align:center">{{ shelfPage }} / {{ pageCount }}</strong>
         <v-btn variant="text" :disabled="shelfPage === pageCount" :append-icon="mdiChevronRight" @click="shelfPage++">Sau</v-btn>
@@ -328,6 +341,9 @@ header.reader-bar { border-bottom:1px solid #89958f42; }
 .cover-2 { background:#425780; }
 .cover-3 { background:#925930; }
 .genres { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; }
+.shelf-tabs { display:grid; grid-template-columns:1fr 1fr; flex:none; border-bottom:1px solid var(--line); }
+.shelf-tabs button { min-height:46px; font-weight:600; border-bottom:3px solid transparent; opacity:.7; }
+.shelf-tabs button[aria-selected=true] { border-bottom-color:var(--accent); color:var(--accent); opacity:1; }
 .genres button { padding:8px 12px; font-size:13px; border:1px solid #89958f60; border-radius:24px; }
 .genres [aria-pressed=true] { color:white; background:var(--brand-solid); }
 .reader-settings { padding:0 16px 12px; display:grid; max-height:48%; flex:none; background:var(--card); color:var(--ink); }

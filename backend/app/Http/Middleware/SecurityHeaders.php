@@ -13,7 +13,7 @@ final class SecurityHeaders
         foreach (['X-Content-Type-Options' => 'nosniff', 'X-Frame-Options' => 'DENY', 'Referrer-Policy' => 'same-origin', 'Permissions-Policy' => 'geolocation=(self), microphone=(self), camera=(self), payment=()', 'Content-Security-Policy' => "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"] as $name => $value) {
             $response->headers->set($name, $value);
         }
-        if ($request->is('api/*') || $request->is('sanctum/*')) {
+        if (($request->is('api/*') && ! ($request->routeIs('comics.page') && $response->isSuccessful())) || $request->is('sanctum/*')) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
         if (app()->environment('production') && $request->isSecure()) {
