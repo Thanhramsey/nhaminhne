@@ -12,6 +12,23 @@ use Illuminate\Support\Facades\DB;
 
 final class FamilyAccountController
 {
+    public function renameHousehold(Request $r, int $family, int $household)
+    {
+        $data = $r->validate(['name' => 'required|string|max:80', 'expected_name' => 'required|string|max:80']);
+
+        return DB::transaction(function () use ($data, $family, $household) {
+            DB::table('family_groups')->where('id', $family)->lockForUpdate()->first(['id']) ?? abort(404);
+            Admin::check($family);
+            $home = DB::table('households')->where('id', $household)->lockForUpdate()->first(['name']) ?? abort(404);
+            Admin::household($family, $household);
+            abort_unless($home->name === $data['expected_name'], 409, 'Tên hộ đã được thay đổi. Tải lại danh sách trước khi sửa.');
+            DB::table('households')->where('id', $household)->update(['name' => $data['name'], 'updated_at' => now()]);
+            Space::Family->audit($family, 'households.rename', $household);
+
+            return response()->noContent();
+        });
+    }
+
     public function index(int $family)
     {
         return DB::transaction(function () use ($family) {

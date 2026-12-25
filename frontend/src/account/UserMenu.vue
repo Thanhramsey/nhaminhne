@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, defineAsyncComponent } from 'vue'
 import { useTheme } from 'vuetify'
 import {
   mdiAccountEditOutline,
@@ -9,10 +9,16 @@ import {
   mdiWhiteBalanceSunny,
   mdiLockOutline,
   mdiLogout,
+  mdiPaletteOutline,
+  mdiBellOutline,
+  mdiCellphoneArrowDown,
+  mdiShieldCheckOutline,
 } from '@mdi/js'
 import { useAccount } from './store'
-const emit = defineEmits<{ navigate: [key: string]; holidays: [] }>()
+const emit = defineEmits<{ navigate: [key: string]; holidays: []; settings: [section: 'notifications' | 'install'] }>()
 const account = useAccount()
+const AppearanceSettings = defineAsyncComponent(() => import('./AppearanceSettings.vue'))
+const appearanceOpen = ref(false)
 const user = computed(() => account.profile!.user)
 const initials = computed(() =>
   user.value.name
@@ -45,6 +51,7 @@ function toggle() {
 }
 </script>
 <template>
+  <AppearanceSettings v-if="appearanceOpen" @close="appearanceOpen = false" />
   <div
     class="user-control"
     v-click-outside="close"
@@ -90,9 +97,19 @@ function toggle() {
       <button @click="navigate('profile')">
         <v-icon :icon="mdiAccountEditOutline" />Thông tin tài khoản
       </button>
+      <p class="account-menu-label">Cài đặt</p>
+      <button aria-haspopup="dialog" @click="escape(); emit('settings', 'notifications')">
+        <v-icon :icon="mdiBellOutline" />Thông báo trên thiết bị
+      </button>
+      <button aria-haspopup="dialog" @click="escape(); emit('settings', 'install')">
+        <v-icon :icon="mdiCellphoneArrowDown" />Cài ứng dụng
+      </button>
       <button @click="toggle" role="switch" :aria-checked="dark">
         <v-icon :icon="dark ? mdiWhiteBalanceSunny : mdiWeatherNight" />Giao
         diện tối<span class="theme-track"></span>
+      </button>
+      <button aria-haspopup="dialog" @click="escape(); appearanceOpen = true">
+        <v-icon :icon="mdiPaletteOutline" />Màu giao diện
       </button>
       <button aria-haspopup="dialog" @click="escape(); emit('holidays')">
         <v-icon :icon="mdiCreation" />Hiệu ứng lễ hội
@@ -100,6 +117,7 @@ function toggle() {
       <button @click="navigate('password')">
         <v-icon :icon="mdiLockOutline" />Đổi mật khẩu
       </button>
+      <button @click="navigate('readiness')"><v-icon :icon="mdiShieldCheckOutline" />Kiểm tra ứng dụng</button>
       <button
         class="sign-out"
         :disabled="account.busy"
@@ -110,3 +128,7 @@ function toggle() {
     </div>
   </div>
 </template>
+<style scoped>
+.user-dropdown { max-height:calc(var(--app-visible-height, 100dvh) - 100px - env(safe-area-inset-bottom, 0px)); overflow-y:auto; overscroll-behavior:contain; }
+.account-menu-label { margin:8px 0 2px; padding:8px 10px 4px; border-top:1px solid var(--line); color:var(--muted); font-size:11px; font-weight:600; }
+</style>

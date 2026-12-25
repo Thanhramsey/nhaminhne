@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CompactAction from '../shared/CompactAction.vue'
+import * as compactIcons from '../shared/compactIcons'
+
 import HistoryControls from "../shared/HistoryControls.vue"
 import UtilityHelp from '../shared/UtilityHelp.vue'
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
@@ -258,7 +261,7 @@ load();
               :disabled="busy"
               @click="edit()"
               >Tạo quỹ</v-btn
-            ><v-btn variant="tonal" :prepend-icon="mdiRefresh" :disabled="busy" @click="load()">Làm mới</v-btn>
+            ><CompactAction variant="tonal" :disabled="busy" @click="load()" label="Làm mới" :icon="compactIcons.mdiRefresh" />
           </div></UtilityToolbar
         >
         <UtilityHelp><p>
@@ -590,7 +593,7 @@ load();
   }
   .savings-module .savings-toolbar > .actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) auto;
     width: 100%;
   }
   .savings-module .savings-toolbar > .actions > .v-btn:only-child {

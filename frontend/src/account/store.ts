@@ -37,6 +37,7 @@ type Profile = {
     avatar_url?: string | null
     must_change_password?: boolean
     calendar_basis: 'solar-term' | 'lunar-month'
+    color_theme?: string
   }
   spaces: Space[]
   active: Space

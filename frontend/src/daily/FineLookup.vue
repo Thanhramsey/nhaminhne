@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { VCard, VDialog } from 'vuetify/components'
 import { mdiClose } from '@mdi/js'
 
-const open = ref(false)
+const open = defineModel<boolean>({ default: false })
 </script>
 
 <template>

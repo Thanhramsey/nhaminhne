@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import CompactAction from '../shared/CompactAction.vue'
 import { mdiCheck, mdiMagnify, mdiPlus, mdiStar, mdiStarOutline, mdiMinus, mdiChevronLeft, mdiChevronRight, mdiDrag } from '@mdi/js'
 import { VueDraggable } from 'vue-draggable-plus'
 import { useAccount } from '../account/store'
@@ -113,11 +114,9 @@ const groups = computed(() => {
       <v-text-field :model-value="query" clearable hide-details density="compact" variant="outlined"
         rounded="xl" bg-color="surface" :prepend-inner-icon="mdiMagnify" aria-label="Tìm tiện ích"
         placeholder="Tìm tiện ích" @update:model-value="query = $event ?? ''" />
-      <v-btn color="primary" :variant="editing ? 'flat' : 'tonal'" rounded="xl"
-        :prepend-icon="editing ? mdiCheck : mdiStarOutline" :aria-pressed="editing"
-        @click="toggleEditing">
-        {{ editing ? 'Xong' : favorites.length ? 'Sửa yêu thích' : 'Thêm yêu thích' }}
-      </v-btn>
+      <CompactAction color="primary" :variant="editing ? 'flat' : 'tonal'" rounded="xl"
+        :icon="editing ? mdiCheck : mdiStarOutline" :aria-pressed="editing"
+        :label="editing ? 'Xong' : favorites.length ? 'Sửa yêu thích' : 'Thêm yêu thích'" @click="toggleEditing" />
     </div>
     <p v-if="editing" class="pin-guide">Chạm để ghim hoặc bỏ ghim. Kéo biểu tượng để đổi vị trí.</p>
     <section v-if="editing && favorites.length" class="hub-section pinned sort-panel">
@@ -206,14 +205,14 @@ const groups = computed(() => {
   transition: background .16s ease, transform .16s ease; }
 .hub-icon { position: relative; display: grid; place-items: center; width: 48px; height: 48px;
   border-radius: 16px; background: var(--tint); color: var(--symbol); }
-.mint { --tint: #dcf6ed; --symbol: #08775d; }
+.mint { --tint: var(--soft); --symbol: var(--accent); }
 .orange { --tint: #ffebde; --symbol: #b54817; }
 .rose { --tint: #ffe5ef; --symbol: #c8326e; }
 .blue { --tint: #e2efff; --symbol: #275fb8; }
 .purple { --tint: #eee7ff; --symbol: #7344bc; }
 .gold { --tint: #fff1cb; --symbol: #a36a04; }
 .pin-mark { position: absolute; top: -5px; right: -6px; display: grid; place-items: center;
-  border: 2px solid var(--card); border-radius: 50%; width: 22px; height: 22px; background: #167c68; color: white; }
+  border: 2px solid var(--card); border-radius: 50%; width: 22px; height: 22px; background: var(--brand-solid, #167c68); color: white; }
 [aria-pressed=true] .pin-mark { background: #bd3c4c; }
 .hub-grid button[aria-pressed=true] { background: var(--soft); }
 .hub-section.system { padding: 0; background: transparent; border: none; box-shadow: none; }

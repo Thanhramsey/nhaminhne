@@ -3,11 +3,28 @@
 namespace App\Http\Controllers;
 
 use App\Spaces\Space;
+use App\Spaces\FamilyAdministration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class SpaceController
 {
+    public function rename(Request $r, Space $type, int $id)
+    {
+        $data = $r->validate(['name' => 'required|string|max:80', 'expected_name' => 'required|string|max:80']);
+
+        return DB::transaction(function () use ($data, $type, $id) {
+            $space = $type->spaces()->where('id', $id)->lockForUpdate()->first(['name']) ?? abort(404);
+            if ($type === Space::Family) FamilyAdministration::check($id);
+            else $type->check($id, true);
+            abort_unless($space->name === $data['expected_name'], 409, 'Tên đã được thay đổi. Tải lại danh sách trước khi sửa.');
+            $type->spaces()->where('id', $id)->update(['name' => $data['name'], 'updated_at' => now()]);
+            $type->audit($id, 'rename');
+
+            return response()->noContent();
+        });
+    }
+
     public function create(Request $r, Space $type)
     {
         $data = $r->validate(['name' => 'required|string|max:80']);

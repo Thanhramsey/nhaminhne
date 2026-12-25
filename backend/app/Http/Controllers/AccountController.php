@@ -119,7 +119,19 @@ class AccountController
             }
         }
 
-        return ['user' => ProfileData::owner($user), 'spaces' => $spaces, 'active' => $active];
+        return ['user' => ProfileData::owner($user) + ['color_theme' => $user->color_theme ?? 'jade'], 'spaces' => $spaces, 'active' => $active];
+    }
+
+    public function appearance(Request $request)
+    {
+        abort_if(count($request->except('color_theme')) > 0, 422);
+        $data = $request->validate(['color_theme' => 'required|string|in:jade,blue,purple,rose,orange,brown']);
+        DB::transaction(function () use ($request, $data) {
+            DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first(['id']) ?? abort(404);
+            DB::table('users')->where('id', $request->user()->id)->update(['color_theme' => $data['color_theme'], 'updated_at' => now()]);
+        });
+
+        return response()->noContent()->header('Cache-Control', 'private, no-store');
     }
 
     public function calendarBasis(Request $request)

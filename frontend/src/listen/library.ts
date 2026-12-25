@@ -1,7 +1,12 @@
 import { api } from '../account/store'
 import { viDate } from '../calendar/dates'
 
-export type Track = { id: string; title: string; url: string; info: string; tags: string; kind: 'radio' | 'podcast' | 'ambient' }
+export type Track = {
+  id: string; title: string; url: string; info: string; tags: string
+  kind: 'radio' | 'podcast' | 'ambient' | 'music' | 'sound' | 'story'
+  collection?: 'kids' | 'chill'; category?: 'stories' | 'sleep' | 'animals' | 'vehicles'
+  emoji?: string; text?: string; credit?: string; source?: string; license?: string; loop?: boolean
+}
 export const shows = [
   { title: 'VnExpress · Hôm nay', value: 'today', url: 'https://vnexpress.net/rss/podcast/vnexpress-hom-nay.rss' },
   { title: 'VnExpress · Giải mã', value: 'explain', url: 'https://vnexpress.net/rss/podcast/giai-ma.rss' },

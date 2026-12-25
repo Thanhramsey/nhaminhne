@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CompactAction from '../shared/CompactAction.vue'
+import * as compactIcons from '../shared/compactIcons'
+
 import HistoryControls from "../shared/HistoryControls.vue"
 import { mdiPencilOutline, mdiTrashCanOutline, mdiChevronDown, mdiPlus, mdiFilePdfBox, mdiTuneVariant } from '@mdi/js'
 import UtilityHelp from '../shared/UtilityHelp.vue'
@@ -10,6 +13,7 @@ import axios from 'axios'
 import JournalUploadList from './JournalUploadList.vue'
 import { useJournalUploads, type Upload } from './journalUploads'
 import JournalMedia from './JournalMedia.vue'
+import ImageSourcePicker from '../shared/ImageSourcePicker.vue'
 import { api, useAccount } from '../account/store'
 import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
@@ -436,7 +440,7 @@ load()
           :disabled="busy || !loaded"
           @click="profile()"
           >Thêm hồ sơ bé</v-btn
-        ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
+        ><CompactAction :disabled="busy" @click="load()" label="Làm mới" :icon="compactIcons.mdiRefresh" />
       </div>
     </UtilityToolbar>
     <div class="children-layout" :class="{ 'has-child': !!child }">
@@ -513,7 +517,7 @@ load()
             ><v-icon :icon="mdiTrashCanOutline"/><span>Xóa hồ sơ</span></v-btn
           >
           </template>
-          <v-btn variant="tonal" color="primary" :disabled="busy" aria-label="Xuất nhật ký PDF" @click="exportChild = child"><v-icon :icon="mdiFilePdfBox" /><span>Xuất nhật ký PDF</span></v-btn>
+          <CompactAction variant="tonal" color="primary" :disabled="busy" label="Xuất nhật ký PDF" :icon="mdiFilePdfBox" @click="exportChild = child" />
         </div>
         <div ref="timelineTop" class="child-journal-top"></div>
         <HistoryControls v-model:query="journalQuery" :page="page" :last="last" :count="recordCount" :busy="busy" label="Tìm nhật ký" @search="pick(child.id)" @page="pick(child.id, $event)">
@@ -735,6 +739,7 @@ load()
               <v-file-input :model-value="[]" @update:model-value="uploads.add" label="Thêm ảnh / video nhật ký"
                 accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov"
                 multiple :hint="mediaValidationMessage()" persistent-hint />
+              <ImageSourcePicker :library="false" :disabled="busy" @files="uploads.add" />
               <v-checkbox v-if="queue.some(t => !isVideo(t.file.type))" v-model="compress"
                 label="Nén ảnh trước khi gửi để tiết kiệm dữ liệu" hide-details density="compact" />
               <div class="child-photo-grid child-photo-editor">
@@ -782,7 +787,9 @@ load()
 .child-timeline .child-record { position: relative; }
 .child-timeline .child-record::before { content: ''; position: absolute; left: -29px; top: 25px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
 .child-photo-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; margin: 14px 0; }
-.child-photo-editor img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; display: block; }
+.child-photo-editor { min-width: 0; max-width: 100%; }
+.child-photo-editor > div { min-width: 0; max-width: 100%; }
+.child-photo-editor img, .child-photo-editor video { width: 100%; max-width: 100%; height: 150px; object-fit: contain; border-radius: 8px; display: block; background: var(--shade); }
 
 .children-toolbar {
   display: flex;
@@ -957,10 +964,10 @@ load()
 .child-record-summary time { font-size: 13px; color: var(--muted); flex: 0 0 86px; }
 .child-record-copy { display: grid; gap: 4px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .child-record-copy small { color: var(--muted); font-size: 12px; }
-.child-record-chevron { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; height: 36px; border-radius: 50%; color: var(--accent); background: #167c680c; transition: background-color 180ms ease, box-shadow 180ms ease; }
+.child-record-chevron { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; height: 36px; border-radius: 50%; color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); transition: background-color 180ms ease, box-shadow 180ms ease; }
 .child-record-chevron .v-icon { transition: transform 220ms ease; }
-.child-record-summary:hover .child-record-chevron, .child-record-summary:focus-visible .child-record-chevron { background: #167c6820; box-shadow: 0 0 0 3px #167c6808; }
-.child-record.is-expanded .child-record-chevron { background: #167c681a; }
+.child-record-summary:hover .child-record-chevron, .child-record-summary:focus-visible .child-record-chevron { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 3%, transparent); }
+.child-record.is-expanded .child-record-chevron { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .child-record.is-expanded .child-record-chevron .v-icon { transform: rotate(180deg); }
 .child-record-body { padding: 0 0 16px; }
 @media (prefers-reduced-motion: reduce) {

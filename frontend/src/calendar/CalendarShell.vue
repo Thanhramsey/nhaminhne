@@ -2,6 +2,17 @@
 import { VDialog, VProgressCircular } from 'vuetify/components'
 import { useDisplay } from 'vuetify'
 import HomeLayout from './HomeLayout.vue'
+import PaymentQr from '../account/PaymentQr.vue'
+import HomeBlock from '../shared/HomeBlock.vue'
+import BrandMark from '../shared/BrandMark.vue'
+import { utilityCatalog, dailyKeys, type DailyKey } from './utilityCatalog'
+const QuickDailyTools = defineAsyncComponent(() => import('../daily/DailyTools.vue'))
+const QuickReader = defineAsyncComponent(() => import('../reader/StoryReader.vue'))
+const QuickTips = defineAsyncComponent(() => import('../daily/LifeTips.vue'))
+const QuickFine = defineAsyncComponent(() => import('../daily/FineLookup.vue'))
+const quickDaily = ref<{ key: DailyKey; title: string }>()
+const quickReading = ref(false), quickTips = ref(false), quickFine = ref(false)
+const HomeFinance = defineAsyncComponent(() => import('../finance/HomeFinance.vue'))
 import { useShellHistory } from './shellHistory'
 import CalendarFacts from './almanac/CalendarFacts.vue'
 import { defineAsyncComponent, computed, ref, onUnmounted, watch } from 'vue'
@@ -37,6 +48,7 @@ import {
   mdiSilverwareForkKnife,
   mdiMagnify,
   mdiTimerSand,
+  mdiWeatherPartlyCloudy,
 } from '@mdi/js'
 import { useAccount, scopes, roles } from '../account/store'
 import { useInbox } from '../reminders/inbox'
@@ -44,6 +56,8 @@ import { useChildNotices } from '../reminders/childNotices'
 import NoticePanel from '../reminders/NoticePanel.vue'
 import { useLunarReminder } from './lunarObservances'
 import UserMenu from '../account/UserMenu.vue'
+const DevicePreferences = defineAsyncComponent(() => import('../account/DevicePreferences.vue'))
+const devicePreferences = ref<'notifications' | 'install'>()
 import HolidayEffects from './HolidayEffects.vue'
 import ProfileForm from '../account/ProfileForm.vue'
 import MiniCalendar from './MiniCalendar.vue'
@@ -123,6 +137,8 @@ const Calculators = defineAsyncComponent(
   () => import('../tools/Calculators.vue'),
 )
 const BookView = defineAsyncComponent(() => import('../finance/BookView.vue'))
+const financeEntryRequest = ref(0)
+const showAllReminders = ref(false), showAllUpcoming = ref(false)
 const titles: Record<string, string> = {
   posts: 'Góc chia sẻ',
   documents: 'Giấy tờ & hạn nhắc',
@@ -148,8 +164,8 @@ const titles: Record<string, string> = {
   profile: 'Hồ sơ cá nhân',
   password: 'Bảo mật tài khoản',
 }
-const quickActions = computed(() =>
-  [
+const quickActions = computed(() => {
+  const existing = [
     {
       key: 'registry',
       title: active.value.type === 'family_group' ? 'Gia phả' : 'Sổ gia đình',
@@ -231,7 +247,7 @@ const quickActions = computed(() =>
     },
     {
       key: 'tools',
-      title: 'Đổi âm dương',
+      title: 'Tiện ích',
       icon: mdiSwapHorizontal,
       show: true,
     },
@@ -241,9 +257,20 @@ const quickActions = computed(() =>
       icon: mdiCalculatorVariantOutline,
       show: true,
     },
-  ].filter((action) => action.show),
-)
+  ].filter((action) => action.show)
+  const keys = new Set(existing.map(action => action.key))
+  return [...existing, ...utilityCatalog(active.value.type).flatMap(group => group.items)
+    .filter(tool => !keys.has(tool.key))]
+})
 function openQuick(key: string) {
+  const action = quickActions.value.find(item => item.key === key)
+  if (!action) return
+  if (key === 'convert') { converterOpen.value = true; return }
+  if (key === 'listen') { emitListen('listen'); return }
+  if (key === 'reader') { quickReading.value = true; return }
+  if (key === 'tips') { quickTips.value = true; return }
+  if (key === 'fine') { quickFine.value = true; return }
+  if ((dailyKeys as readonly string[]).includes(key)) { quickDaily.value = { key: key as DailyKey, title: action.title }; return }
   if (key === 'day' || key === 'zodiac' || key === 'tools') shortcut(key)
   else go(key)
 }
@@ -290,6 +317,14 @@ const now = ref(today()),
   selected = ref(now.value),
   tab = ref('home')
 const lunarReminderDue = computed(() => lunarReminder.due(now.value))
+const birthdayCount = ref(0)
+const briefSummary = computed(() => {
+  if (loading.value) return 'Đang cập nhật lịch…'
+  if (error.value) return 'Chưa tải được lịch'
+  return `${reminders.value.length} cần nhớ · ${upcoming.value.length} sắp tới`
+    + (birthdayCount.value ? ` · ${birthdayCount.value} sinh nhật` : '')
+    + (lunarReminderDue.value ? ' · Nhắc mùng 1/rằm' : '')
+})
 const lookupDate = ref(selected.value)
 watch(selected, (day) => (lookupDate.value = day))
 const reminderClock = ref(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()))
@@ -409,16 +444,12 @@ const reminders = computed(() =>
   ),
 )
 const weatherSummary = ref('')
-watch(tab, () => { weatherSummary.value = '' })
-const briefItems = computed(() => {
-  const items = new Map<string, (typeof rows.value)[number]>()
-  for (const item of [...dayEvents(now.value), ...reminders.value]) {
-    if (!item.done) items.set(item.event.id + ':' + item.date, item)
-  }
-  return [...items.values()]
+watch(tab, () => {
+  weatherSummary.value = ''
+  quickDaily.value = undefined
+  quickReading.value = quickTips.value = quickFine.value = false
 })
-const showAllBrief = ref(false)
-watch(now, () => { showAllBrief.value = false })
+watch(now, () => { showAllReminders.value = false; showAllUpcoming.value = false })
 const editing = ref<Item>(),
   editor = ref(false)
 const scopeMenu = ref<HTMLDetailsElement>()
@@ -475,9 +506,18 @@ function changeView(key: keyof typeof views) {
   showDay.value = false
 }
 function go(key: string) {
+  quickDaily.value = undefined
+  quickReading.value = quickTips.value = quickFine.value = false
   converterOpen.value = false
   memorySelection.value = undefined
   account.notice = account.error = ''
+  if (key === 'add-finance') {
+    if (active.value.type === 'family_group' || !writable.value) return
+    go('finance')
+    financeEntryRequest.value++
+    return
+  }
+  if (key !== 'finance') financeEntryRequest.value = 0
   if (key === 'add') {
     if (!viewing.value || view.value === 'zodiac') selected.value = now.value
     open()
@@ -508,6 +548,11 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
 </script>
 <template>
   <div class="calendar-shell" :class="{ collapsed }">
+    <QuickDailyTools v-if="quickDaily" v-model="quickDaily" />
+    <QuickReader v-if="quickReading" :user-id="account.profile!.user.id" @close="quickReading = false" />
+    <QuickTips v-if="quickTips" :user-id="account.profile!.user.id" @close="quickTips = false" />
+    <QuickFine v-if="quickFine" v-model="quickFine"><template #default /></QuickFine>
+    <DevicePreferences v-if="devicePreferences" :section="devicePreferences" @section="devicePreferences = $event" @close="devicePreferences = undefined" />
     <DateConverter v-if="converterOpen" :initial="selected" @close="converterOpen = false" @pick="converterOpen = false; pick($event)" />
     <ChildNoticeDialog v-if="childNoticeId" :key="childNoticeId" :id="childNoticeId"
       @close="childNoticeId = undefined" @read="childNotices.refreshAfterRead()" />
@@ -532,6 +577,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
       :can-add="
         writable && !(view === 'day' && (lookupDate < min || lookupDate > max))
       "
+      :can-add-finance="active.type !== 'family_group' && writable"
       @navigate="go"
       @toggle="toggleSidebar"
     />
@@ -545,7 +591,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
       >
         <v-icon :icon="mdiMenu" />
       </button>
-      <v-icon class="mobile-logo" :icon="mdiHomeHeart" size="29" />
+      <BrandMark class="mobile-logo" :size="36" decorative />
       <details
         ref="scopeMenu"
         class="switcher"
@@ -623,7 +669,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
           Math.min(99, inbox.unread.value + childNotices.unread.value)
         }}</span>
       </button>
-      <UserMenu @navigate="go" @holidays="holidaySettings = true" />
+      <UserMenu @navigate="go" @holidays="holidaySettings = true" @settings="devicePreferences = $event" />
     </header>
     <div class="workspace">
       <div class="page-heading">
@@ -678,48 +724,19 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
         >{{ error }} <v-btn @click="load">Thử lại</v-btn></v-alert
       >
       <template v-if="tab === 'home'">
-        <HomeLayout :desktop="mdAndUp" :storage-key="`nhaminh.layout.${account.profile!.user.id}.${active.type}.${active.id}`">
+        <HomeLayout :desktop="mdAndUp" :finance-available="active.type !== 'family_group'" :storage-key="`nhaminh.layout.${account.profile!.user.id}.${active.type}.${active.id}`">
+          <template #paymentQr><PaymentQr @configure="go('profile')" /></template>
+          <template #finance><HomeBlock v-if="active.type !== 'family_group'" title="Thu chi hôm nay" :icon="mdiWalletOutline" :meta="label"><HomeFinance :scope="active.type" :space-id="active.id" :day="now" :name="label" :writable="writable" @open="go('finance')" @add="go('add-finance')" /></HomeBlock></template>
           <template #filter>
             <div v-if="active.type === 'household'" class="calendar-source-filter">
               <v-select v-model="includeFamily" label="Lịch hiển thị" :items="[{ title: 'Hộ + đại gia đình', value: true }, { title: 'Chỉ hộ gia đình', value: false }]" density="compact" hide-details="auto" />
             </div>
           </template>
-          <template #brief="{ weatherVisible }">
-            <details class="morning-brief" :key="now" :open="reminderClock < '12:00'">
-              <summary>
-                <span>☀️ {{ reminderClock < '12:00' ? 'Bản tin buổi sáng' : 'Tóm tắt hôm nay' }} · {{ viDate(now).slice(0,5) }}</span>
-                <v-icon :icon="mdiChevronDown" size="20" />
-              </summary>
-              <p v-if="weatherVisible && weatherSummary">{{ weatherSummary }}</p>
-              <p v-if="loading">Đang cập nhật lịch…</p>
-              <p v-else-if="error">Chưa tải được lịch.</p>
-              <template v-else>
-                <p>{{ dayEvents(now).filter(o => !o.done).length }} sự kiện còn lại hôm nay · {{ reminders.length }} lời nhắc đến hạn</p>
-                <button v-for="item in briefItems.slice(0,showAllBrief ? undefined : 3)" :key="item.event.id + ':' + item.date" type="button" @click="pick(item.date)">
-                  <b>{{ viDate(item.date).slice(0,5) }}</b>
-                  <span>{{ item.event.title }}<small v-if="item.event.aggregated"> · {{ item.event.source_name }}</small></span>
-                </button>
-                <button v-if="briefItems.length > 3" type="button" @click="showAllBrief = !showAllBrief">{{ showAllBrief ? 'Thu gọn' : 'Xem thêm ' + (briefItems.length - 3) + ' mục' }}</button>
-              </template>
-            </details>
-          </template>
-          <template #today>
-            <MiniCalendar v-if="mdAndUp" :now="now" @pick="pick" />
-            <section v-else class="sunrise">
-              <p>HÔM NAY · {{ weekday(now) }}</p>
-              <h2>
-                {{ Number(now.slice(8)) }} tháng {{ Number(now.slice(5, 7)) }},
-                {{ now.slice(0, 4) }}
-              </h2>
-              <p>Âm lịch · {{ lunarLabel(now) }}</p>
-              <strong v-if="holiday(now)">{{ holiday(now) }}</strong>
-              <div class="actions">
-                <v-btn rounded="xl" @click="go('month')">Xem lịch tháng</v-btn>
-              </div>
-            </section>
-          </template>
-          <template #lunar>
-            <v-alert
+          <template #brief>
+            <HomeBlock title="Bản tin hôm nay" :icon="mdiBellOutline" :meta="briefSummary" :lazy="false" class="today-brief" :class="{ 'has-reminders': reminders.length > 0 }">
+              <p v-if="loading" role="status">Đang cập nhật lịch…</p>
+              <p v-else-if="error" role="alert">Chưa tải được lịch. Hãy thử lại ở thông báo phía trên.</p>
+              <v-alert
               v-if="lunarReminderDue"
               class="lunar-reminder-alert"
               type="info"
@@ -734,18 +751,12 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                 Xem tờ lịch
               </v-btn>
             </v-alert>
-          </template>
-          <template #agenda>
-            <div class="panels agenda-panels">
-              <section>
-                <h2>
-                  <v-icon :icon="mdiBellOutline" /> Cần nhớ
-                  <span class="count">{{ reminders.length }}</span>
-                </h2>
+              <div class="brief-agenda">
+              <div class="brief-group"><h3><v-icon :icon="mdiBellOutline" size="19" /> Cần nhớ <span>{{ reminders.length }}</span></h3>
                 <p v-if="!loading && !error && !reminders.length">
                   Chưa có lời nhắc đến hạn.
                 </p>
-                <article v-for="o in reminders" :key="o.event.id + o.date">
+                <article v-for="o in reminders.slice(0, mdAndUp || showAllReminders ? undefined : 3)" :key="o.event.id + o.date">
                   <strong>{{ o.event.title }}</strong>
                   <small v-if="o.event.aggregated" class="calendar-source-tag">{{ o.event.source_name }}</small>
                   <p>{{ viDate(o.date) }}</p>
@@ -767,35 +778,51 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
                     >
                   </div>
                 </article>
-              </section>
-              <section>
-                <h2>
-                  <v-icon :icon="mdiCalendarCheckOutline" /> 30 ngày tới
-                  <span class="count">{{ upcoming.length }}</span>
-                </h2>
+                <v-btn v-if="!mdAndUp && reminders.length > 3" variant="text" size="small" :aria-expanded="showAllReminders" @click="showAllReminders = !showAllReminders">{{ showAllReminders ? 'Thu gọn' : `Xem thêm ${reminders.length - 3} lời nhắc` }}</v-btn>
+              </div>
+              <div class="brief-group"><h3><v-icon :icon="mdiCalendarCheckOutline" size="19" /> 30 ngày tới <span>{{ upcoming.length }}</span></h3>
                 <p v-if="!loading && !error && !upcoming.length">
                   Lịch đang trống. Thêm một ngày đáng nhớ nhé!
                 </p>
                 <button
-                  v-for="o in upcoming"
+                  v-for="o in upcoming.slice(0, mdAndUp || showAllUpcoming ? undefined : 3)"
                   :key="o.event.id + o.date"
                   class="agenda"
                   @click="pick(o.date)"
                 >
                   <b>{{ viDate(o.date).slice(0, 5) }}</b><span>{{ o.event.title }}<small v-if="o.event.aggregated" class="calendar-source-tag">{{ o.event.source_name }}</small></span>
                 </button>
-              </section>
+                <v-btn v-if="!mdAndUp && upcoming.length > 3" variant="text" size="small" :aria-expanded="showAllUpcoming" @click="showAllUpcoming = !showAllUpcoming">{{ showAllUpcoming ? 'Thu gọn' : `Xem thêm ${upcoming.length - 3} sự kiện` }}</v-btn>
+              </div>
             </div>
+              <BirthdayCard :day="now" embedded @count="birthdayCount = $event" />
+              <v-btn size="small" variant="text" color="primary" @click="pick(now)">Mở lịch hôm nay</v-btn>
+            </HomeBlock>
           </template>
-          <template #birthdays><BirthdayCard :day="now" /></template>
+          <template #today>
+            <MiniCalendar v-if="mdAndUp" :now="now" @pick="pick" />
+            <section v-else class="sunrise">
+              <p>HÔM NAY · {{ weekday(now) }}</p>
+              <h2>
+                {{ Number(now.slice(8)) }} tháng {{ Number(now.slice(5, 7)) }},
+                {{ now.slice(0, 4) }}
+              </h2>
+              <p>Âm lịch · {{ lunarLabel(now) }}</p>
+              <strong v-if="holiday(now)">{{ holiday(now) }}</strong>
+              <div class="actions">
+                <v-btn rounded="xl" @click="go('month')">Xem lịch tháng</v-btn>
+              </div>
+            </section>
+          </template>
+
           <template #month>
-            <details class="home-month-panel" :open="mdAndUp">
+            <details class="home-month-panel">
               <summary>Lịch tháng âm dương <v-icon :icon="mdiChevronDown" size="18" /></summary>
               <MiniCalendar class="home-month-calendar" :now="now" month-view @pick="pick" />
             </details>
           </template>
           <template #memories><MemoriesCard :day="now" @open="openMemory" /></template>
-          <template #weather><WeatherCard @summary="weatherSummary = $event" /></template>
+          <template #weather><HomeBlock title="Thời tiết" :icon="mdiWeatherPartlyCloudy" :meta="weatherSummary" :lazy="false"><WeatherCard @summary="weatherSummary = $event" /></HomeBlock></template>
           <template #shortcuts>
             <HomeShortcuts :options="quickActions" :preference-key="`nhaminh.home.shortcuts.${account.profile!.user.id}.${active.type}`" @open="openQuick" />
           </template>
@@ -844,8 +871,10 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
       <BookView
         v-else-if="tab === 'finance' && active.type !== 'family_group'"
         :space="label"
+        :entry-request="financeEntryRequest"
+        @entry-request-handled="financeEntryRequest = 0"
       />
-      <NoticePanel v-else-if="tab === 'inbox'" :inbox="inbox" :child-notices="childNotices" @pick="pick" @child="childNoticeId = $event" />
+      <NoticePanel v-else-if="tab === 'inbox'" :inbox="inbox" :child-notices="childNotices" @pick="pick" @child="childNoticeId = $event" @settings="devicePreferences = 'notifications'" />
       <DayView
         v-else-if="viewing && view === 'day'"
         v-model:date="lookupDate"

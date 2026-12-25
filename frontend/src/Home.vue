@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ref, onUnmounted, defineAsyncComponent, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { VProgressLinear } from 'vuetify/components'
+import SessionSplash from './shared/SessionSplash.vue'
 import PwaStatus from './reminders/PwaStatus.vue'
 import ConfirmationDialog from './shared/ConfirmationDialog.vue'
-import { mdiHomeHeart } from '@mdi/js'
+import BrandMark from './shared/BrandMark.vue'
 import { useHealth } from './health'
 import { useAccount } from './account/store'
 import AccountForm from './account/AccountForm.vue'
 import CalendarShell from './calendar/CalendarShell.vue'
 import { useMobileViewport } from './shared/useMobileViewport'
+import { useAppearance } from './account/appearance'
+const appearanceStyle = useAppearance()
 useMobileViewport()
 const health = useHealth()
 const account = useAccount()
@@ -49,16 +51,17 @@ async function restoreSession() {
 restoreSession()
 </script>
 <template>
-  <v-app>
+  <v-app :style="appearanceStyle">
     <ConfirmationDialog />
     <PwaStatus />
     <main
       :class="{
         compact: restoring || !account.profile || account.profile.user.must_change_password,
+        'session-restoring': restoring,
       }"
     >
-      <header v-if="restoring || !account.profile" class="login-head">
-        <div class="mark"><v-icon :icon="mdiHomeHeart" size="34" /></div>
+      <header v-if="!restoring && !account.profile" class="login-head">
+        <BrandMark :size="64" decorative />
         <div>
           <h1>Nhà Mình Nè!</h1>
           <p>Chuyện nhà mình, quản lý cùng nhau.</p>
@@ -73,10 +76,7 @@ restoreSession()
         >{{ account.error || account.notice }}</v-alert
       >
 
-      <div v-if="restoring" role="status" class="py-6">
-        <p>Đang khôi phục phiên đăng nhập…</p>
-        <v-progress-linear indeterminate color="primary" class="mt-3" />
-      </div>
+      <SessionSplash v-if="restoring" />
       <div v-else-if="restoreFailed && !account.profile">
         <v-alert type="info"
           >Chưa kiểm tra được phiên đăng nhập. Hãy kiểm tra kết nối rồi thử
@@ -116,3 +116,15 @@ restoreSession()
     </main></v-app
   >
 </template>
+<style scoped>
+main.compact.session-restoring {
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  min-height:var(--app-visible-height,100dvh);
+  display:grid;
+  place-items:center;
+  align-content:center;
+}
+</style>

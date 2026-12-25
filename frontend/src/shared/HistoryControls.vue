@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CompactAction from '../shared/CompactAction.vue'
+import * as compactIcons from '../shared/compactIcons'
+
 import { VBtn, VTextField } from 'vuetify/components'
 import UtilityToolbar from './UtilityToolbar.vue'
 defineProps<{ query: string; page: number; last: number; busy: boolean; count?: number; label?: string }>()
@@ -10,7 +13,7 @@ defineEmits<{ 'update:query': [value: string]; search: []; page: [value: number]
     <UtilityToolbar>
       <form @submit.prevent="$emit('search')">
         <v-text-field :model-value="query" @update:model-value="$emit('update:query', $event)" :label="label ?? 'Tìm trong lịch sử'" maxlength="100" :disabled="busy" hide-details />
-        <v-btn type="submit" variant="tonal" color="primary" :disabled="busy">Tìm</v-btn>
+        <CompactAction type="submit" variant="tonal" color="primary" :disabled="busy" label="Tìm" :icon="compactIcons.mdiMagnify" />
         <slot />
       </form>
     </UtilityToolbar>

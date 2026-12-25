@@ -1,4 +1,23 @@
 # Quy tắc bắt buộc
+## Chu kỳ trả góp sao kê21/hạn15 · 22/12/2026
+Người dùng chốt kỳ thángM được sao kê21/(M+1), hạn thanh toán15/(M+2), ví dụ kỳ11/2026→sao kê21/12/2026→hạn15/01/2027. Frontend theo dõi theo tháng sao kê, lấy kỳ tháng trước; quá hạn chỉ sau ngày15 và chưa có active payment. Derive period_month/statement_on/payment_due_on lúc đọc qua cycle=statement21_due15, không UPDATE due_on/paid_on hay lịch sử. Tổng nghĩa vụ theo kỳ được chọn, actual theo paid_on trong tháng sao kê; giữ undated, VND nguyên, Book/quyền/version/batch/UUID/linkThuChi. API không có cycle giữ quy ước lịch cũ cho client cũ. Không test/lint hoặc sửa dữ liệu thật thay người dùng.
+
+## Góc chia sẻ có tệp và đếm ngược tự động · 22/12/2026
+Người dùng yêu cầu ảnh/video bài chia sẻ, thay giới hạn text-only trước đây. Tối đa6tệp/bài, video100MiB MP4/WebM/MOV qua chunk private auth/family/UUID/total, ảnh JPEG chuẩn hóa; video giữ metadata/codec gốc. Chỉ tác giả sửa/gỡ tệp, đọc/download kiểm lại membership actor+tác giả chưa xóa mềm và đúng post/media. Không mở consent avatar, Bé nhà mình hoặc Push. Dọn mới khi rollback/gỡ sau commit, soft-delete bài giữ tệp private nhưng chặn đọc. Không tự replay ghi có tệp.
+Đếm ngược tự hiện lần sắp tới trong366ngày từ lịch hộ+family auth còn membership, Gia phả hiện hành và hồ sơ bé chia sẻ với hộ; chỉ đọc từ nguồn, không insert countdown/event/Push. Ngày sinh tài khoản tuân consent, không đọc hồ sơ riêng khác. Giỗ chỉ theo anniversary đã nhập hoặc sự kiện âm đã có, không đoán ngày âm từ ngày mất. Các mốc lễ có nguồn, không suy diễn lịch nghỉ bù/nghỉ phép của cơ quan. Lọc/phân trang hợp nhất phía server, ngàyVN, giữ CRUD mốc thủ công. Không test/lint hoặc upload thật thay người dùng.
+
+## Ảnh và video Thu chi · 21/12/2026
+Người dùng yêu cầu ảnh/video đính kèm khi thêm/sửa giao dịch. Tổng tối đa6tệp, video MP4/WebM/MOV100MiB/tệp qua chunk private ràng buộc auth/Book/UUID/total; giới hạn đoạn theo PHP. Ghi metadata trong transaction giao dịch, giữ UUID/version/quyền creator; không cache API, không sao chép qua định kỳ/nhân bản. Video giữ nguyên byte/metadata, không hứa bỏ metadata hoặc tương thích mọi codec; ảnh vẫn JPEG chuẩn hóa. Dọn stage sau commit và file mới khi rollback; stage quá24h được dọn khi tải tiếp. Không test/lint/upload dữ liệu thật thay người dùng.
+
+## Camera và ảnh giao dịch · 20/12/2026
+Người dùng yêu cầu chụp ảnh nhật ký và ảnh đính kèm Thu chi. ImageSourcePicker chỉ mở camera khi chạm, camera gốc mobile/getUserMedia desktop audio:false, stop tracks khi đóng/rời/hủy; không tự chụp/gửi thử. Nhật ký dùng hàng đợi cũ. Ảnh giao dịch chỉ qua Book personal/hộ đã bật, viewer chỉ xem, owner/member đúng creator mới ghi; FK ghép transaction/book, private/no-store, JPEG tái mã hóa bỏ metadata. Không công khai ảnh hoặc sao chép sang kỳ định kỳ/nhân bản. Giữ UUID/version/transaction; dọn ảnh mới khi rollback và ảnh gỡ sau commit. Không test/lint hoặc dùng ảnh thật thay người dùng.
+
+## Gom Bản tin hôm nay và bỏ 3D Home · 20/12/2026
+Người dùng chốt gom Cần nhớ, sự kiện30ngày, nhắc mùng1/rằm và sinh nhật vào Bản tin hôm nay thu gọn, hiện số lượng trên header. Không còn các khối riêng agenda/lunar/birthdays/brief cũ; chuyển cấu hình bố cục cũ sang brief mới, giữ các lựa chọn khác. Bỏ Góc bình yên3D khỏi home và tùy chỉnh; giữ cảnh trong Nghe & thư giãn. Quy ước 3D home ở mục lịch sử bên dưới không còn áp dụng. Giữ Thu chi, Thời tiết, lịch/lối tắt riêng.
+
+## Trang chủ thu chi và 3D tùy chọn · 20/12/2026
+Người dùng yêu cầu đưa tổng Thu chi hôm nay/hôm qua/từ đầu tháng lên Trang chủ và cho ẩn/hiện. Đây là ngoại lệ có chủ đích cho quy ước không hiện tiền ở home: chỉ Book personal/household đã bật của scope hiện hành; không đại gia đình, không tổng hợp nhiều sổ, không cache số tiền. Khối mặc định thu gọn, chỉ tải số liệu khi mở; GET không tự sinh giao dịch định kỳ. Người dùng cũng cho mở rộng Three.js trên web; dùng lại cảnh thư giãn trong Góc bình yên 3D tùy chọn tại home, tải khi mở, giữ pause/dispose/reduced-motion. Không nhúng 3D vào form tài chính. Không test/lint/gửi Push.
+
 ## Three.js và nguồn nội dung bổ sung · 20/12/2026
 Người dùng yêu cầu thử Three.js trong Nghe & thư giãn, cho phép scene tùy chọn ở tab Thư giãn, tải động, bật/tắt, dừng ngoài vùng nhìn/tab ẩn và dispose khi đóng. Đây là ngoại lệ có chủ đích cho quy ước chưa dùng Three.js MVP. Không đưa 3D vào màn nghiệp vụ khác. Nguồn truyện Khu đọc mở và Vietnamese Food API có ghi nguồn/license ở docs/CONTENT_SOURCES.md. Không bỏ toàn bộ công thức khi một nguồn lỗi, không tự vượt giới hạn API. Giữ không chạy test/lint.
 

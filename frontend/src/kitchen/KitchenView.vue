@@ -534,7 +534,7 @@ load();
   display: flex;
   align-items: center;
   gap: 20px;
-  background: linear-gradient(120deg, #164e43, #167c68);
+  background: linear-gradient(120deg, var(--brand-deep), var(--brand-solid));
   color: white;
 }
 .kitchen-emblem {

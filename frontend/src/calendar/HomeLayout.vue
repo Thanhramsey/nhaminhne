@@ -3,15 +3,17 @@ import { computed, ref, watch } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { VDialog, VCard, VCheckbox } from 'vuetify/components'
 import { mdiDrag, mdiChevronUp, mdiChevronDown, mdiTuneVariant } from '@mdi/js'
-const props = defineProps<{ storageKey: string; desktop: boolean }>()
+const props = defineProps<{ storageKey: string; desktop: boolean; financeAvailable?: boolean }>()
 const labels = {
-  brief: 'Bản tin buổi sáng', lunar: 'Nhắc mùng 1 và rằm', agenda: 'Cần nhớ và 30 ngày tới',
-  birthdays: 'Sinh nhật', today: 'Lịch hôm nay', shortcuts: 'Truy cập nhanh',
+  brief: 'Bản tin hôm nay', today: 'Lịch hôm nay', shortcuts: 'Truy cập nhanh',
   weather: 'Thời tiết', month: 'Lịch tháng âm dương', memories: 'Kỷ niệm',
+  finance: 'Thu chi hôm nay',
+  paymentQr: 'QR nhận tiền',
 }
 type Block = keyof typeof labels
-const defaults = Object.keys(labels) as Block[]
-const side = new Set<Block>(['today','weather','shortcuts'])
+const allDefaults: Block[] = ['brief', 'finance', 'today', 'shortcuts', 'weather', 'month', 'memories', 'paymentQr']
+const defaults = computed(() => allDefaults.filter(key => key !== 'finance' || props.financeAvailable))
+const side = new Set<Block>(['today','weather','shortcuts','paymentQr'])
 const order = ref<Block[]>([])
 const hidden = ref<Block[]>([])
 const draft = ref<Block[]>([])
@@ -22,17 +24,22 @@ const visible = computed(() => order.value.filter(key => !hidden.value.includes(
 const columns = computed(() => props.desktop
   ? [visible.value.filter(k => !side.has(k)),visible.value.filter(k => side.has(k))].filter(c => c.length)
   : [visible.value])
-watch(() => props.storageKey, key => {
+watch(() => [props.storageKey, props.financeAvailable] as const, ([key]) => {
   editing.value = false
   temporary.value = false
-  order.value = [...defaults]
-  hidden.value = []
+  order.value = [...defaults.value]
+  hidden.value = ['paymentQr']
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null')
     if (Array.isArray(saved?.order) && Array.isArray(saved.hidden)) {
-      order.value = [...new Set<Block>([...saved.order.filter((k: Block) => defaults.includes(k)), ...defaults])]
-      hidden.value = defaults.filter(k => saved.hidden.includes(k))
-      if (hidden.value.length === defaults.length) hidden.value = []
+      const mergedKeys = ['agenda', 'lunar', 'birthdays']
+      const legacy = saved.order.some((key: unknown) => typeof key === 'string' && mergedKeys.includes(key))
+      const restored = saved.order.map((key: unknown) => typeof key === 'string' && mergedKeys.includes(key) ? 'brief' : key)
+      order.value = [...new Set<Block>([...restored.filter((k: Block) => defaults.value.includes(k)), ...defaults.value])]
+      hidden.value = defaults.value.filter(k => k === 'brief' && legacy
+        ? ['brief', ...mergedKeys].every(key => saved.hidden.includes(key))
+        : saved.hidden.includes(k) || (k === 'paymentQr' && !saved.order.includes(k)))
+      if (hidden.value.length === defaults.value.length) hidden.value = []
     }
   } catch { temporary.value = true }
 }, { immediate:true })
@@ -58,12 +65,12 @@ function save() {
 <template>
   <div class="layout-toolbar">
     <slot name="filter" />
-    <v-btn size="small" variant="text" color="primary" :prepend-icon="mdiTuneVariant" @click="configure">Tùy chỉnh</v-btn>
+    <v-btn size="small" variant="text" color="primary" :icon="!desktop" aria-label="Tùy chỉnh trang chủ" title="Tùy chỉnh trang chủ" @click="configure"><v-icon :icon="mdiTuneVariant" size="20" /><span v-if="desktop" class="ml-2">Tùy chỉnh</span></v-btn>
   </div>
   <small v-if="temporary" role="status">Bố cục chỉ dùng trong lần mở này.</small>
   <div class="home-grid configured" :class="{ single: columns.length === 1 }">
     <div v-for="(column,i) in columns" :key="i" :class="desktop && side.has(column[0]) ? 'home-aside' : 'home-main'">
-      <template v-for="key in column" :key="key"><slot :name="key" :weatherVisible="visible.includes('weather')" /></template>
+      <template v-for="key in column" :key="key"><slot :name="key" /></template>
     </div>
   </div>
   <v-dialog v-model="editing" attach=".v-application" max-width="490" aria-label="Tùy chỉnh trang chủ">
@@ -81,7 +88,7 @@ function save() {
       </VueDraggable>
       <small v-if="disabled.length === defaults.length">Chọn ít nhất một mục.</small>
       <div class="layout-footer">
-        <v-btn variant="text" @click="draft = [...defaults]; disabled = []">Mặc định</v-btn>
+        <v-btn variant="text" @click="draft = [...defaults]; disabled = ['paymentQr']">Mặc định</v-btn>
         <v-btn variant="text" @click="editing = false">Hủy</v-btn>
         <v-btn color="primary" :disabled="disabled.length === defaults.length" @click="save">Lưu</v-btn>
       </div>

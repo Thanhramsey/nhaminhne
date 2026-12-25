@@ -25,7 +25,7 @@ final class FootballFeed
             'standings' => 'bang-xep-hang',
         };
         $url = "https://bongda24h.vn/{$path}/{$page}-{$id}.html";
-        $data = Cache::remember("football.v4.{$league}.{$view}", 180, function () use ($url, $view) {
+        $data = Cache::remember("football.v5.{$league}.{$view}", $view === 'results' ? 30 : 180, function () use ($url, $view) {
             $response = Http::connectTimeout(4)->timeout(9)->withoutRedirecting()->get($url);
             if (!$response->ok() || strlen($response->body()) > 3000000) {
                 throw new RuntimeException();
@@ -60,7 +60,7 @@ final class FootballFeed
         }
         if (!$match) return null;
 
-        return Cache::remember("football.detail.v1.{$league}.{$id}", 180, function () use ($match) {
+        return Cache::remember("football.detail.v3.{$league}.{$id}", !empty($match['live']) ? 30 : 180, function () use ($match) {
             $response = Http::connectTimeout(4)->timeout(9)->withoutRedirecting()->get($match['report']);
             if (!$response->ok() || strlen($response->body()) > 3000000) throw new RuntimeException();
             $doc = new DOMDocument();
@@ -86,21 +86,46 @@ final class FootballFeed
                     'kind' => str_contains($icon, 'own') ? 'own_goal' : ($icon === 'penalty.png' ? 'penalty' : 'goal'),
                 ];
             }
-            $players = [];
-            foreach ($xpath->query('//div[@class="box-kqbd24h"]/div[@class="team"]') as $i => $team) {
-                if ($i > 1) break;
-                foreach ($xpath->query('.//div[@class="team-player"]', $team) as $player) {
-                    $name = trim($xpath->evaluate('string(.//div[@class="text-name"])', $player));
-                    $number = trim($xpath->evaluate('string(.//div[@class="team-number"])', $player));
-                    if (!$name || mb_strlen($name) > 100) continue;
-                    $players[] = ['name' => $name, 'number' => preg_match('/^\d{1,3}$/', $number) ? $number : null,
-                        'side' => $i === 0 ? 'home' : 'away', 'rating' => null];
-                }
-            }
+            $players = $this->players($xpath, $match);
 
             return ['goals' => $goals, 'players' => $players, 'ratingsAvailable' => false,
                 'source' => $match['report']];
         });
+    }
+
+    private function players(DOMXPath $xpath, array $match): array
+    {
+        $normalize = static fn (string $name) => preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower(trim($name)));
+        $home = $normalize($match['home']);
+        $away = $normalize($match['away']);
+        $players = [];
+        $seen = [];
+        foreach ($xpath->query('//div[contains(concat(" ",normalize-space(@class)," ")," box-kqbd24h ")]/div[contains(concat(" ",normalize-space(@class)," ")," team ")]') as $team) {
+            $heads = $xpath->query('./div[contains(concat(" ",normalize-space(@class)," ")," team-head ")]', $team);
+            $panels = $xpath->query('./div[contains(concat(" ",normalize-space(@class)," ")," team-body ")]/div[contains(concat(" ",normalize-space(@class)," ")," team-content ")]', $team);
+            // The source may wrap BOTH sides in one .team. Each panel has its own matching team header.
+            if ($panels->length < 1 || $panels->length > 2 || $heads->length !== $panels->length) continue;
+            foreach ($panels as $index => $panel) {
+                $head = $heads->item($index);
+                $label = trim($xpath->evaluate('string(.//div[contains(concat(" ",normalize-space(@class)," ")," club-logo-text ")])', $head));
+                if ($label === '') $label = trim($xpath->evaluate('string(.//img/@alt)', $head));
+                $club = $normalize($label);
+                $side = $club !== '' && $club === $home ? 'home' : ($club !== '' && $club === $away ? 'away' : null);
+                if ($side === null) continue;
+                foreach ($xpath->query('.//div[contains(concat(" ",normalize-space(@class)," ")," team-player ")]', $panel) as $player) {
+                    $name = trim($xpath->evaluate('string(.//div[contains(concat(" ",normalize-space(@class)," ")," text-name ")])', $player));
+                    $number = trim($xpath->evaluate('string(.//div[contains(concat(" ",normalize-space(@class)," ")," team-number ")])', $player));
+                    if ($name === '' || mb_strlen($name) > 100) continue;
+                    $key = $side.'|'.$number.'|'.$normalize($name);
+                    if (isset($seen[$key])) continue;
+                    $seen[$key] = true;
+                    $players[] = ['name' => $name, 'number' => preg_match('/^\d{1,3}$/', $number) ? $number : null,
+                        'side' => $side, 'rating' => null];
+                }
+            }
+        }
+
+        return $players;
     }
 
     private function logo(string $url): ?string
@@ -123,9 +148,12 @@ final class FootballFeed
             $read = static fn (string $expr) => trim($xpath->evaluate("string(.//{$expr})", $row));
             $status = $read('span[@class="time"]');
             $score = $read('span[@class="soccer-scores"]');
+            $finished = in_array($status, ['FT', 'AET', 'PEN'], true);
+            $live = ! $finished && (preg_match('/^\d{1,3}(?:\s*\+\s*\d{1,2})?\s*[\x{0027}\x{2019}\x{2032}]?$/u', $status)
+                || in_array(strtoupper($status), ['HT', 'H1', 'H2', '1H', '2H', 'ET', 'ET1', 'ET2'], true));
             if ($upcoming) {
                 if (strtolower($score) !== 'vs' || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $status)) continue;
-            } elseif (!in_array($status, ['FT', 'AET', 'PEN'], true)) continue;
+            } elseif (! $finished && ! $live) continue;
             $home = $read('a[contains(@class,"club1")]/@title');
             $away = $read('a[contains(@class,"club2")]/@title');
             $date = $read('span[@class="date"]');
@@ -158,11 +186,13 @@ final class FootballFeed
             if (!preg_match('/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/', $score, $goals)) throw new RuntimeException();
             $matches[] = $game + [
                 'status' => $status,
+                'live' => (bool) $live,
                 'homeGoals' => (int) $goals[1], 'awayGoals' => (int) $goals[2],
             ];
         }
 
         if ($upcoming) usort($matches, static fn ($a, $b) => $a['kickoff'] <=> $b['kickoff']);
+        else usort($matches, static fn ($a, $b) => (int) $b['live'] <=> (int) $a['live']);
         return $matches;
     }
 

@@ -10,8 +10,9 @@ final class ChildVideoParts
     public const MAX_BYTES = 100 * 1024 * 1024;
 
     // Called only under the existing user/profile locks, after record and version checks.
-    public static function append(Request $request, int $limit): array
+    public static function append(Request $request, int $limit, string $root = 'child-video-parts', ?string $context = null): array
     {
+        abort_unless(in_array($root, ['child-video-parts', 'finance-video-parts', 'post-video-parts'], true), 500);
         $data = $request->validate([
             'offset' => 'required|integer|min:0|max:'.self::MAX_BYTES,
             'total' => 'required|integer|min:1|max:'.self::MAX_BYTES,
@@ -22,8 +23,8 @@ final class ChildVideoParts
         $length = $file->getSize();
         abort_unless($length > 0 && $length <= $limit && $offset + $length <= $total, 422);
 
-        $folder = 'child-video-parts/'.(int) $request->user()->id;
-        $key = implode(':', [$request->route('id'), $request->route('record'), $request->input('request_id'), $total]);
+        $folder = $root.'/'.(int) $request->user()->id;
+        $key = $context ?? implode(':', [$request->route('id'), $request->route('record'), $request->input('request_id'), $total]);
         $path = $folder.'/'.hash('sha256', $key).'.part';
         $disk = Storage::disk('local');
         if (!$disk->exists($path)) {
@@ -63,7 +64,7 @@ final class ChildVideoParts
     {
         $disk = Storage::disk('local');
         foreach ($disk->allFiles($folder) as $path) {
-            if (preg_match('~^child-video-parts/\d+/[a-f0-9]{64}\.part$~D', $path)
+            if (preg_match('~^(?:child|finance|post)-video-parts/\d+/[a-f0-9]{64}\.part$~D', $path)
                 && $disk->lastModified($path) < time() - 86400) {
                 $disk->delete($path);
             }

@@ -1,5 +1,8 @@
 # Nguồn đọc truyện và nấu ăn · 20/12/2026
 
+## Nghe cho bé và nhạc không lời · 22/12/2026
+Xem [LISTEN_COLLECTIONS.md](LISTEN_COLLECTIONS.md): mặc định nghe truyện thu sẵn từ RSS Cô Ủn Ỉn/An Nguyen/VNPodcast (157/192/285tập tại lúc đối chiếu, có thể trùng truyện); tìm và phân trang12tập. Giữ6truyện tự biên soạn trong Đọc cùng bé.10tiếng động vật và3tiếng xe cộ từ Freesound/Blanket CC0;8bản ru ngủ và34bản instrumental Kevin MacLeod CC BY4.0, tìm/lọc/phân trang10bản. Nguồn podcast giữ bản quyền tác giả, không gọi RSS công khai là giấy phép mở. Phát audio trực tiếp từ nguồn; không tải nhạc thương mại hoặc lấy giọng trẻ/người dùng. Ba audio podcast mẫu trả206; Incompetech MP3 đang timeout ở lần kiểm mới, chưa xác nhận phát đủ kho nhạc.
+
 ## Truyện
 
 Wikisource tiếng Việt có API, nhưng đã gặp HTTP 429 khi rà chương. Duy trì danh mục hiện có, tải từng chương theo nhu cầu và báo lỗi giới hạn, không quét lại liên tục.

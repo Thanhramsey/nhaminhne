@@ -4,6 +4,14 @@ Menu tài khoản góc phải → Thông tin tài khoản. Tên đăng nhập t�
 
 ## Hồ sơ riêng
 
+QR nhận tiền: mục riêng trong Thông tin tài khoản cho tải/đổi/gỡ ảnh ngân hàng JPG/PNG/WebP≤5MB,64–3072px/cạnh. Tái mã hóa PNG lossless, giữ kích thước, không crop/lấy nội dung/khởi tạo chuyển tiền. Ảnh chỉ auth chủ tài khoản đọc qua endpoint private/no-store, không thuộc avatar/consent/admin directory, không chia sẻ gia đình. Tệp ngoài public, version+khóa user, cleanup sau commit/rollback.
+
+Trình duyệt giải mã ảnh gốc rồi gửi PNG hoàn chỉnh, giữ kích thước và nền trắng; không tải bản gốc lên dịch vụ ngoài. Backend từ chối mọi cảnh báo giải mã (GD có thể trả ảnh JPEG thiếu vùng nhưng vẫn thành công), không lưu đè ảnh lỗi. Ảnh cũ đã mất pixel cần người dùng tải lại từ bản gốc, không tự sửa dữ liệu thật.
+
+Trang chủ → Tùy chỉnh → bật QR nhận tiền (mặc định ẩn, nhớ trên thiết bị theo bố cục tài khoản/không gian như các mục khác). Khối hiện tên và nút mở QR lớn một chạm, tải ảnh khi mở; có tải xuống PNG. Thông tin tài khoản hiện preview. Không lưu ảnh/số tài khoản vào localStorage hoặc PWA cache; blob thu hồi khi rời component. Dữ liệu QR là của tài khoản đang đăng nhập dù đang ở hộ/đại gia đình.
+
+Toàn thanh QR trên Trang chủ là một nút chạm/bàn phím, mũi tên chỉ gợi ý. Popup fade160ms, ảnh giải mã xong mới hiện, vùng chờ có chiều cao tối thiểu; lần mở lại tận dụng blob trong memory đến khi rời màn. Không tải trước thao tác hoặc ghi ảnh vào cache persistent.
+
 Ngày sinh là DATE 1900 đến ngày hiện tại theo Việt Nam; DateField dùng Vuetify và chặn ngày tương lai. Giới tính có Nam/Nữ/Khác/Không muốn tiết lộ, có thể để trống. Biệt danh tối đa 60 ký tự.
 
 CCCD đã ngừng thu thập: không có ô nhập hoặc masked trong /me; API từ chối ghi/xóa. Cột mã hóa legacy vẫn giữ hidden, không tự xóa/giải mã khi trả hồ sơ. Xem [hợp đồng tên đăng nhập và liên hệ](USER_IDENTITY.md).

@@ -1,5 +1,12 @@
 # Quản lý trả góp
 
+## UI22/12/2026
+Thanh danh sách gom số khoản phù hợp/tổng, chọn nhiều kỳ và đổi Thẻ/Danh sách cùng một hàng. Mobile dùng icon cho chọn nhiều với nhãn truy cập, giữ vùng chạm44px. Chọn tất cả kỳ tháng này nằm trong thanh batch khi mở chọn nhiều.
+Thẻ/list đặt Đóng hồ sơ màu đỏ cùng hàng Lịch các kỳ/Sửa/Xóa, không còn mục xổ Thêm và không hiện Xuất JSON. Hồ sơ đóng vẫn có Mở lại và quy trình xóa lịch sử bảo vệ như cũ; đây là thay đổi bố cục, không nới điều kiện đóng/xóa hoặc bỏ API export.
+Bộ lọc mở bằng nút tháng ở đầu (tháng/năm/tên/trạng thái/Xem tháng/Làm mới), mặc định thu gọn. Tổng quan có Còn phải đóng trên header, mở để xem4số cùng ghi chú tổng chưa có ngày. Không đổi phạm vi số liệu. Lịch các kỳ có summary/tiến độ gọn, checkbox/kỳ/ngày/tiền cùng dòng; lịch sử ghi nhận thu gọn mặc định. HistoryControls giữ tìm/phân trang, không lặp thêm pagination cuối dialog. Câu hệ thống “Nhập từ ô đã tích trong sheet; chưa xác định ngày thanh toán thực tế.” bị ẩn ở UI, giữ nguyên DB và nhãn Đã đóng/Chưa có ngày. Các ghi chú khác vẫn hiển thị.
+Người dùng đã chốt: kỳ thángM → sao kê21/(M+1) → hạn15/(M+2). Ví dụ kỳ11/2026, sao kê21/12/2026 và hạn15/01/2027; chỉ từ16/01/2027 mới quá hạn nếu chưa đóng. Đây là quy ước riêng của bảng người dùng, không tuyên bố áp dụng cho mọi ngân hàng. Frontend gửi cycle=statement21_due15 trên GET danh sách/chi tiết. Tháng theo dõi là tháng sao kê: chọn12/2026 lấy kỳ11/2026, ba tổng due/covered/remaining theo kỳ này; actual vẫn theo paid_on trong12/2026, undated không gán tháng.
+InstallmentCycle chỉ derive period_month/statement_on/payment_due_on, không UPDATE due_on/paid_on hoặc lịch sử. due_on/first_due_on trong DB giữ mốc tháng kỳ cũ; form ghi rõ Ngày thuộc tháng kỳ đầu. Ngày sao kê và hạn ở chi tiết được tách riêng, quá hạn do server theo ngàyVN. describe.next_due_on là hạn thanh toán được derive trong chế độ này; không có cycle hoặc cycle=calendar vẫn giữ API cũ. Không schema/migration mới, không đổi tiền/UUID/version/quyền/luồng tích/batch. Các đoạn mô tả đến hạn trong phiên bản gốc bên dưới được thay bằng quy ước này khi UI gửi cycle mới. Chưa chạy test/lint/hồi quy thiết bị theo yêu cầu.
+
 Cá nhân/Hộ → Tài chính → Trả góp (desktop), hoặc Tiện ích → 💳 Quản lý trả góp. Chủ sổ chủ động bật Thu chi trước. Khoản cá nhân chỉ chủ tài khoản xem; khoản hộ chia sẻ toàn hộ, kể cả viewer. Không có module này trong đại gia đình.
 
 ## Quy trình

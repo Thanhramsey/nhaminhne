@@ -5,9 +5,11 @@ import { usePersonalAlerts } from './personalAlerts'
 import { viDate } from '../calendar/dates'
 const DailyTools = defineAsyncComponent(() => import('../daily/DailyTools.vue'))
 const football = ref<{ key: 'football'; title: string }>()
-const props = defineProps<{ day?: string }>()
+const props = defineProps<{ day?: string; embedded?: boolean }>()
+const emit = defineEmits<{ count: [value: number] }>()
 const { settings, error, busy, load, save } = usePersonalAlerts(true)
 const list = computed(() => settings.value?.birthdays ?? [])
+watch(() => list.value.length, count => emit('count', count), { immediate: true })
 const expanded = ref(false)
 const limit = ref(5)
 const suggestion = computed(() => {
@@ -35,7 +37,8 @@ watch(() => props.day, () => { void load() })
     <DailyTools v-if="football" v-model="football" fixtures />
   </section>
   <section v-if="!day || list.length" class="birthday-card">
-    <button type="button" class="birthday-heading" :aria-expanded="expanded" @click="expanded = !expanded">
+    <h3 v-if="embedded" class="birthday-heading"><v-icon :icon="mdiCakeVariantOutline" color="primary" size="20" /><strong>Sinh nhật sắp tới</strong><span>{{ list.length }}</span></h3>
+    <button v-else type="button" class="birthday-heading" :aria-expanded="expanded" @click="expanded = !expanded">
       <v-icon :icon="mdiCakeVariantOutline" color="primary" />
       <strong>Sinh nhật sắp tới</strong>
       <span>{{ list.length }}</span>

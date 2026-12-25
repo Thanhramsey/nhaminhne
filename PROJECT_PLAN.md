@@ -1,5 +1,7 @@
 # NHÀ MÌNH NÈ! — KẾ HOẠCH PHÁT TRIỂN
 
+> 22/12/2026: Người dùng mở rộng Góc chia sẻ thêm ảnh/video theo quyền bài đăng, không sao chép Bé nhà mình. Đếm ngược tự tổng hợp mốc từ lịch/gia phả/hồ sơ bé được chia sẻ và ngày lễ, không tạo bản sao hay Push. Xem docs/FAMILY_POSTS.md và docs/COUNTDOWNS.md.
+
 > Cập nhật phạm vi 20/12/2026 theo yêu cầu người dùng. Bếp tạm ẩn UI, bổ sung gợi ý thực đơn/công thức. Góc chia sẻ cho bài cá nhân và phản hồi là ngoại lệ có chủ đích cho quy ước chưa có bảng tin trong kế hoạch gốc. Mỗi bài thuộc một đại gia đình người đăng chọn. Không liên kết tự động với nhật ký bé. Three.js chỉ đánh giá, chưa tích hợp. Xem docs/FAMILY_POSTS.md và docs/THREEJS_REVIEW.md.
 
 > Tài liệu đặc tả và hướng dẫn thực thi dành cho AI coding agent (Codex, Claude Code hoặc tương đương).

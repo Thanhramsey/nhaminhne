@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Finance\Book;
 use App\Finance\Entries;
 use App\Finance\InstallmentSchedule;
+use App\Finance\InstallmentCycle;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -19,17 +20,22 @@ final class InstallmentController
         })->select('installment_periods.*', 'payment.id as payment_id', 'payment.paid_on', 'payment.created_by as paid_by', 'payment.note as payment_note')->orderBy('due_on')->orderBy('sequence');
     }
 
-    private function describe($row, $periods, string $today): object
+    private function describe($row, $periods, string $today, bool $statementCycle = false): object
     {
+        if ($statementCycle) foreach ($periods as $period) {
+            foreach (InstallmentCycle::dates($period->due_on) as $key => $value) $period->$key = $value;
+            $period->overdue = !$period->payment_id && $period->payment_due_on < $today;
+        }
         $paid = $periods->filter(fn ($p) => $p->payment_id);
         $row->paid_count = $paid->count();
         $row->paid_total = (string) $paid->sum('amount');
         $row->remaining = (string) ((int) $row->total - (int) $row->paid_total);
-        $row->state = $row->paid_count === (int) $row->terms ? 'completed' : ($row->first_due_on > $today && $row->paid_count === 0 ? 'scheduled' : 'ongoing');
+        $firstStatement = $statementCycle ? InstallmentCycle::dates($row->first_due_on)['statement_on'] : $row->first_due_on;
+        $row->state = $row->paid_count === (int) $row->terms ? 'completed' : ($firstStatement > $today && $row->paid_count === 0 ? 'scheduled' : 'ongoing');
         $next = $periods->first(fn ($p) => ! $p->payment_id);
-        $row->next_due_on = $next?->due_on;
+        $row->next_due_on = $next ? ($statementCycle ? $next->payment_due_on : $next->due_on) : null;
         $row->next_amount = $next ? (string) $next->amount : null;
-        $row->overdue = (bool) ($next && $next->due_on < $today);
+        $row->overdue = (bool) ($next && $row->next_due_on < $today);
         $row->principal = (string) $row->principal;
         $row->total = (string) $row->total;
         $row->monthly_amount = $row->monthly_amount === null ? null : (string) $row->monthly_amount;
@@ -74,6 +80,8 @@ final class InstallmentController
                 }
                 $today = now('Asia/Ho_Chi_Minh')->toDateString();
                 if ($r->isMethodSafe()) {
+                    $r->validate(['cycle' => 'sometimes|in:calendar,statement21_due15']);
+                    $statementCycle = $r->input('cycle') === 'statement21_due15';
                     if ($row) {
                         $input = $r->validate(['q' => 'nullable|string|max:100', 'page' => 'sometimes|integer|min:1|max:100000']);
                         $periods = $this->periods($book)->where('installment_periods.contract_id', $id)->get();
@@ -93,10 +101,11 @@ final class InstallmentController
 
                         $row->history_count = $book->rows('installment_payments')->where('contract_id', $id)->count();
 
-                        return response()->json(['enabled' => true, 'contract' => $this->describe($row, $periods, $today), 'periods' => $periods, 'history' => $history->items(), 'history_page' => $history->currentPage(), 'history_last_page' => $history->lastPage()]);
+                        return response()->json(['enabled' => true, 'contract' => $this->describe($row, $periods, $today, $statementCycle), 'periods' => $periods, 'history' => $history->items(), 'history_page' => $history->currentPage(), 'history_last_page' => $history->lastPage()]);
                     }
                     $input = $r->validate(['month' => 'sometimes|date_format:Y-m|after_or_equal:2000-01|before_or_equal:2099-12']);
                     $month = $input['month'] ?? substr($today, 0, 7);
+                    $periodMonth = $statementCycle ? CarbonImmutable::parse($month.'-01')->subMonth()->format('Y-m') : $month;
                     $periods = $this->periods($book)->get();
                     $grouped = $periods->groupBy('contract_id');
                     $items = $contracts->orderByDesc('id')->get();
@@ -105,9 +114,9 @@ final class InstallmentController
                     $covered = 0;
                     foreach ($items as $item) {
                         $all = $grouped->get($item->id, collect());
-                        $this->describe($item, $all, $today);
+                        $this->describe($item, $all, $today, $statementCycle);
                         $item->history_count = (int) $counts->get($item->id, 0);
-                        $period = $all->first(fn ($p) => substr($p->due_on, 0, 7) === $month);
+                        $period = $all->first(fn ($p) => substr($p->due_on, 0, 7) === $periodMonth);
                         if ($period) {
                             $period->amount = (string) $period->amount;
                         }
@@ -123,7 +132,7 @@ final class InstallmentController
                     $to = CarbonImmutable::parse($from)->endOfMonth()->toDateString();
                     $actual = $book->rows('installment_payments')->whereNull('voided_at')->whereBetween('paid_on', [$from, $to])->sum('amount');
 
-                    return response()->json(['enabled' => true, 'items' => $items, 'today' => $today, 'month' => $month, 'summary' => ['due' => (string) $due, 'covered' => (string) $covered, 'remaining' => (string) ($due - $covered), 'actual' => (string) $actual, 'undated' => (string) $book->rows('installment_payments')->whereNull('voided_at')->whereNull('paid_on')->sum('amount')]]);
+                    return response()->json(['enabled' => true, 'items' => $items, 'today' => $today, 'month' => $month, 'period_month' => $periodMonth, 'summary' => ['due' => (string) $due, 'covered' => (string) $covered, 'remaining' => (string) ($due - $covered), 'actual' => (string) $actual, 'undated' => (string) $book->rows('installment_payments')->whereNull('voided_at')->whereNull('paid_on')->sum('amount')]]);
                 }
                 $book->write($row?->created_by);
                 abort_if($row && $row->closed, 409, 'Hồ sơ đã đóng.');

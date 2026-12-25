@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios'
 import { useAccount, api } from './store'
 import DateField from '../calendar/DateField.vue'
 import ContactFields from './ContactFields.vue'
+import PaymentQr from './PaymentQr.vue'
 import { contactDraft } from './contactFields'
 import { today } from '../calendar/dates'
 type Share = {
@@ -190,7 +191,7 @@ function saveShares() {
     </section>
     <p v-if="saved" role="status">Đã cập nhật thông tin tài khoản.</p>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
-    <section>
+    <section class="profile-basics">
       <form @submit.prevent="save" @input="saved = false">
         <fieldset :disabled="account.busy" class="profile-form-grid">
           <v-text-field
@@ -292,6 +293,7 @@ function saveShares() {
         </fieldset>
       </form>
     </section>
+    <PaymentQr editor />
     <section>
       <h2>🌳 Chia sẻ trên gia phả</h2>
       <p>
@@ -461,7 +463,7 @@ function saveShares() {
   .profile-page > .profile-hero {
     grid-column: 1 / -1;
   }
-  .profile-page > section:nth-of-type(2) {
+  .profile-page > .profile-basics {
     grid-column: 1 / -1;
   }
   .profile-form-grid {

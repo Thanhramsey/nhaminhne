@@ -6,6 +6,7 @@ import FamilyAccountEditor, {
 } from './FamilyAccountEditor.vue'
 import ContactFields from './ContactFields.vue'
 import AccountStateDialog from './AccountStateDialog.vue'
+import RenameSpaceDialog from './RenameSpaceDialog.vue'
 import { contactDraft } from './contactFields'
 import {
   VDialog,
@@ -37,6 +38,7 @@ import {
   mdiEyeOutline,
   mdiDeleteOutline,
   mdiRestore,
+  mdiPencilOutline,
 } from '@mdi/js'
 import { api, roles, useAccount } from './store'
 
@@ -75,6 +77,11 @@ const busy = ref(false),
 const target = ref<Member | null>(null)
 const stateTarget = ref<Member | null>(null)
 const showDeleted = ref(false)
+const renameHome = ref<Home | null>(null)
+function homeRenamed() {
+  renameHome.value = null
+  run(async () => { await load(); await account.load() }, 'Đã đổi tên hộ gia đình.')
+}
 const visibleMembers = computed(() => (directory.value?.members || []).filter(m => !!m.deleted === showDeleted.value))
 function stateSaved() {
   stateTarget.value = null
@@ -253,6 +260,7 @@ onMounted(() => run(load))
 
 <template>
   <section class="family-accounts">
+    <RenameSpaceDialog v-if="renameHome" :name="renameHome.name" :path="base + '/households/' + renameHome.id + '/name'" title="Đổi tên hộ gia đình" @close="renameHome = null" @saved="homeRenamed" />
     <AccountStateDialog v-if="stateTarget" :family="family" :member="stateTarget" @close="stateTarget = null" @saved="stateSaved" />
     <div class="family-heading">
       <div>
@@ -282,6 +290,10 @@ onMounted(() => run(load))
     }}</v-alert>
     <v-progress-linear v-if="busy" indeterminate color="primary" />
     <template v-if="directory">
+      <details v-if="directory.can_admin && directory.households.length" class="family-household-names">
+        <summary>Quản lý tên các hộ · {{ directory.households.length }}</summary>
+        <div v-for="h in directory.households" :key="h.id" class="family-household-name"><strong>{{ h.name }}</strong><v-btn :icon="mdiPencilOutline" color="primary" variant="tonal" size="small" :aria-label="'Đổi tên hộ ' + h.name" :title="'Đổi tên hộ ' + h.name" :disabled="busy" @click="renameHome = h" /></div>
+      </details>
       <v-alert
         v-if="!directory.can_admin"
         type="info"
@@ -685,6 +697,11 @@ onMounted(() => run(load))
   </section>
 </template>
 <style scoped>
+.family-household-names { margin:12px 0; border:1px solid var(--line); border-radius:12px; padding:0 12px; }
+.family-household-names summary { padding:12px 0; min-height:44px; color:var(--accent); cursor:pointer; font-size:14px; font-weight:600; }
+.family-household-name { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+.family-household-name strong { font-size:14px; min-width:0; overflow-wrap:anywhere; }
+.family-household-name .v-btn { flex:none; }
 #family-create-account :deep(.v-input *) {
   box-sizing: border-box;
 }

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CompactAction from '../shared/CompactAction.vue'
+import * as compactIcons from '../shared/compactIcons'
+
 import TripTasks from "./TripTasks.vue"
 import { mdiPencilOutline, mdiTrashCanOutline } from '@mdi/js'
 import UtilityHelp from '../shared/UtilityHelp.vue'
@@ -203,9 +206,8 @@ load();
             maxlength="100"
             hide-details
           />
-          <v-btn type="submit" :disabled="busy" variant="tonal" color="primary"
-            >Tìm chuyến đi</v-btn
-          >
+          <CompactAction type="submit" :disabled="busy" variant="tonal" color="primary"
+             label="Tìm chuyến đi" :icon="compactIcons.mdiMagnify" />
         </form>
         <div class="actions">
           <v-btn
@@ -215,7 +217,7 @@ load();
             @click="edit()"
             >Tạo chuyến đi</v-btn
           >
-          <v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
+          <CompactAction :disabled="busy" @click="load()" label="Làm mới" :icon="compactIcons.mdiRefresh" />
         </div></UtilityToolbar
       >
       <UtilityHelp><p>

@@ -51,7 +51,7 @@ final class Entries
         return $book->rows('recurring_transactions')->where('next_on', '<=', self::today())->exists();
     }
 
-    public static function save(Book $book, Request $request, ?int $id): void
+    public static function save(Book $book, Request $request, ?int $id, array &$createdPhotos = [], array &$removedPhotos = []): void
     {
         $book->write();
         $creator = auth()->id();
@@ -67,6 +67,7 @@ final class Entries
                 $book->rows('transactions')->where('transfer_group_id', $old->transfer_group_id)->where('kind', 'received')->delete();
             }
             if ($request->isMethod('delete')) {
+                TransactionPhotos::deleting($book, (int) $id, $removedPhotos);
                 $book->rows('transactions')->where('id', $id)->delete();
                 $book->audit('delete', $id);
 
@@ -111,6 +112,9 @@ final class Entries
         }
         if ($transfer) {
             $book->insert('transactions', ['kind' => 'received', 'wallet_id' => $target] + $fields);
+        }
+        if ($request->exists('photos') || $request->hasFile('photos') || $request->exists('remove_photo_ids') || $request->exists('video_uploads')) {
+            TransactionPhotos::apply($book, $request, (int) $id, $createdPhotos, $removedPhotos);
         }
         $book->audit($old ? 'edit' : 'create', $id);
     }

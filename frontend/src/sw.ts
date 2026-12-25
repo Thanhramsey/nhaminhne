@@ -31,8 +31,8 @@ self.addEventListener('push', (e) => {
     self.registration.showNotification(title, {
       body: detail || (test ? 'Thông báo thử đã đến thiết bị này.' : child ? 'Có nhật ký bé mới được chia sẻ. Mở ứng dụng để xem.' : lunar ? 'Nhắc chuẩn bị mùng 1/rằm. Mở ứng dụng để xem ngày.' : 'Bạn có lời nhắc mới. Mở ứng dụng để xem lịch.'),
       tag,
-      icon: '/icon-192.png',
-      badge: '/notification-badge.png',
+      icon: '/brand-v2-192.png',
+      badge: '/brand-v2-badge.png',
       data: { inbox: true, childNoticeId },
     }),
   )

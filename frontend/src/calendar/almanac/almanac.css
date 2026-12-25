@@ -16,7 +16,7 @@
 .calendar-tabs button[aria-pressed='true'],
 .animal-grid button[aria-pressed='true'] {
   color: white;
-  background: #167c68;
+  background: var(--brand-solid);
 }
 .almanac .editor {
   max-width: none;
@@ -205,7 +205,7 @@
   border-top: 1px solid var(--line);
 }
 .almanac .reading {
-  background: linear-gradient(130deg, #164e43, #167c68);
+  background: linear-gradient(130deg, var(--brand-deep), var(--brand-solid));
   padding: 20px;
   border-radius: 8px;
   color: white;

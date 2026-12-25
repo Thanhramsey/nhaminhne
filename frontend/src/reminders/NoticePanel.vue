@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import DeviceSettings from './DeviceSettings.vue'
 import BirthdayCard from './BirthdayCard.vue'
 import ChildNoticeList from './ChildNoticeList.vue'
 import type { useChildNotices } from './childNotices'
-import { mdiBellOutline } from '@mdi/js'
+import { mdiBellOutline, mdiCogOutline } from '@mdi/js'
 import { viDate } from '../calendar/dates'
 import type { useInbox } from './inbox'
 const props = defineProps<{ inbox: ReturnType<typeof useInbox>; childNotices: ReturnType<typeof useChildNotices> }>()
 const { items, unread, error, page, last, busy, sync, read } = props.inbox
-const emit = defineEmits<{ pick: [date: string]; child: [id: number] }>()
+const emit = defineEmits<{ pick: [date: string]; child: [id: number]; settings: [] }>()
 async function openNotice(item: (typeof items.value)[number]) {
   if (await read(item)) emit('pick', item.occurrence)
 }
@@ -18,6 +17,7 @@ async function openNotice(item: (typeof items.value)[number]) {
     <section class="inbox-section">
       <div class="inbox-heading">
         <h2>Thông báo</h2><span class="count">{{ unread + childNotices.unread.value }} chưa đọc</span>
+        <v-btn :icon="mdiCogOutline" variant="text" aria-label="Cài đặt thông báo trên thiết bị" title="Cài đặt thông báo" @click="emit('settings')" />
       </div>
       <p class="inbox-caption">30 ngày qua</p>
       <ChildNoticeList :feed="childNotices" @open="emit('child', $event)" />
@@ -60,7 +60,6 @@ async function openNotice(item: (typeof items.value)[number]) {
       </div>
     </section>
     <BirthdayCard />
-    <DeviceSettings />
   </div>
 </template>
 <style scoped>

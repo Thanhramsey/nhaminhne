@@ -5,6 +5,7 @@ import axios from 'axios'
 import { mdiCellphoneArrowDown, mdiBellRingOutline } from '@mdi/js'
 import { api } from '../account/store'
 import { currentDevice, fingerprint } from './device'
+withDefaults(defineProps<{ showInstall?: boolean }>(), { showInstall: true })
 const url = '/push-subscriptions'
 const enabled = ref(false), busy = ref(false), message = ref(''), key = ref('')
 const supported = ref(false)
@@ -118,10 +119,11 @@ async function sendTest() {
       <details class="device-help">
         <summary>Cách nhận lời nhắc</summary>
         <p>Nhận thông báo kể cả khi đóng app. Chọn số ngày nhắc trước, giờ nhắc và nhắc lại trong sự kiện. Mặc định 08:00 giờ Việt Nam; máy chủ xử lý mỗi 5 phút nên có thể đến trễ. Nhắc lại dừng khi bạn đánh dấu Hoàn thành.</p>
-        <p>Nội dung sự kiện được ẩn trên màn hình khóa.</p>
+        <p>Thông báo có thể hiện tiêu đề sự kiện/nhật ký, tên bé và ngày nhắc. Điện thoại quyết định cách hiển thị trên màn hình khóa.</p>
+        <p>Bật/tắt ở đây chỉ áp dụng cho thiết bị này. Lời nhắc trong ứng dụng vẫn được giữ.</p>
       </details>
     </section>
-    <section class="install-section">
+    <section v-if="showInstall" class="install-section">
       <details class="install-help">
       <summary><v-icon :icon="mdiCellphoneArrowDown" /> Cài ứng dụng <span>Hướng dẫn</span></summary>
       <InstallGuide />
@@ -146,9 +148,9 @@ async function sendTest() {
 .device-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .device-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
 .device-state { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: var(--surface-soft, rgba(127, 127, 127, .08)); color: var(--muted); }
-.device-state.is-enabled { color: var(--accent); background: rgba(22, 124, 104, .1); }
+.device-state.is-enabled { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .device-caption { color: var(--muted); font-size: 13px; }
-.device-message { padding: 10px 12px; border-radius: 8px; background: rgba(22, 124, 104, .06); overflow-wrap: anywhere; }
+.device-message { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 6%, transparent); overflow-wrap: anywhere; }
 .device-help { margin-top: 12px; border-top: 1px solid var(--border, rgba(127, 127, 127, .2)); padding-top: 4px; }
 summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
 summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }

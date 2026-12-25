@@ -33,6 +33,7 @@ Route::prefix('v1')->middleware('web')->group(function () {
             Route::post('assignments', 'assign')->middleware('throttle:20,1');
             Route::put('admins/{user}', 'grant')->middleware('throttle:10,1');
             Route::put('households/{household}', 'approve')->middleware('throttle:10,1');
+            Route::patch('households/{household}/name', 'renameHousehold')->middleware('throttle:10,1');
         });
         require __DIR__.'/calendar.php';
         require __DIR__.'/finance.php';
@@ -43,6 +44,8 @@ Route::prefix('v1')->middleware('web')->group(function () {
             ->whereIn('channel', ['life', 'tech', 'travel'])->middleware('throttle:30,1');
         Route::get('podcasts/{show}', \App\Http\Controllers\PodcastController::class)
             ->whereIn('show', ['today', 'explain', 'box', 'innovators', 'green', 'vi', 'talk', 'en', 'stories'])->middleware('throttle:30,1');
+        Route::get('kids-stories/{channel}', \App\Http\Controllers\KidsStoryController::class)
+            ->whereIn('channel', ['unin', 'fairytales', 'vnpodcast'])->middleware('throttle:40,1');
         Route::get('football/{league}/{view}', \App\Http\Controllers\FootballController::class)
             ->whereIn('league', ['epl', 'ucl', 'vleague'])
             ->whereIn('view', ['results', 'fixtures', 'standings'])
@@ -78,6 +81,8 @@ Route::prefix('v1')->middleware('web')->group(function () {
         Route::get('me', [AccountController::class, 'me']);
         Route::match(['get', 'put'], 'me/lunar-reminders', \App\Http\Controllers\LunarReminderController::class)->middleware('throttle:30,1');
         Route::get('me/avatar', [ProfileMediaController::class, 'avatar']);
+        Route::match(['get', 'post', 'delete'], 'me/payment-qr', [\App\Http\Controllers\PaymentQrController::class, 'index'])->middleware('throttle:20,1');
+        Route::get('me/payment-qr/image', [\App\Http\Controllers\PaymentQrController::class, 'image'])->middleware('throttle:60,1');
         Route::post('me/avatar', [ProfileMediaController::class, 'avatar'])->middleware('throttle:10,1');
         Route::delete('me/avatar', [ProfileMediaController::class, 'avatar'])->middleware('throttle:10,1');
         Route::get('profile-avatars/{user}', [ProfileMediaController::class, 'avatar'])->whereNumber('user');
@@ -87,10 +92,12 @@ Route::prefix('v1')->middleware('web')->group(function () {
         Route::put('me/profile', [AccountController::class, 'profile'])->middleware('throttle:6,1');
         Route::put('me/password', [AccountController::class, 'password'])->middleware('throttle:6,1');
         Route::put('me/calendar-basis', [AccountController::class, 'calendarBasis']);
+        Route::put('me/appearance', [AccountController::class, 'appearance'])->middleware('throttle:20,1');
         Route::put('me/space', [AccountController::class, 'select']);
         Route::prefix('spaces/{type}')->where(['id' => '[1-9][0-9]*', 'user' => '[1-9][0-9]*', 'invite' => '[1-9][0-9]*'])->group(function () {
             Route::post('/', [SpaceController::class, 'create']);
             Route::get('{id}', [SpaceController::class, 'show']);
+            Route::patch('{id}/name', [SpaceController::class, 'rename'])->middleware('throttle:10,1');
             Route::match(['patch', 'delete'], '{id}/members/{user}', [SpaceController::class, 'change']);
             Route::post('{id}/invitations', [InvitationController::class, 'create']);
             Route::delete('{id}/invitations/{invite}', [InvitationController::class, 'revoke']);

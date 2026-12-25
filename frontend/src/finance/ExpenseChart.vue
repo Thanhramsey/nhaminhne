@@ -4,17 +4,19 @@ import { init, use, type ECharts } from 'echarts/core'
 import { PieChart } from 'echarts/charts'
 import { SVGRenderer } from 'echarts/renderers'
 import { type Report, money } from './ledger'
+import { useTheme } from 'vuetify'
 use([PieChart, SVGRenderer])
 const props = defineProps<{ report: Report }>()
 const chart = ref<HTMLElement>()
-const colors = [
-  '#167c68',
+const theme = useTheme()
+const colors = computed(() => [
+  theme.current.value.colors.primary,
   '#db8a36',
   '#5986c5',
   '#bc6074',
   '#8a71b7',
   '#69a79f',
-]
+])
 const rows = computed(() =>
   props.report.breakdown.map((row, i) => ({
     name: [...props.report.categories, ...props.report.archived_categories].find((c) => c.id === row.category_id)?.name,
@@ -22,7 +24,7 @@ const rows = computed(() =>
     value: Number(
       (BigInt(row.total) * 1000000n) / BigInt(props.report.expense),
     ),
-    itemStyle: { color: colors[i % colors.length] },
+    itemStyle: { color: colors.value[i % colors.value.length] },
   })),
 )
 let graph: ECharts | undefined

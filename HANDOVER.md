@@ -1,5 +1,193 @@
 # Bàn giao Nhà Mình Nè!
 
+## 22/12/2026 · Desktop quản lý Tunnel
+- Shortcut Quản lý Nhà Mình Nè ở Desktop OneDrive trỏ .local/manage-fixed-share.ps1 (PowerShellSTA/ẩn console, WinForms). Xem tiến trình/cổng, bật/sửa kết nối, restart xác nhận, mở site; đóng UI không dừng web, không đăng ký auto-start.
+- Restart chỉ xử lý named-share agent/gateway/Tunnel qua PID+exe+command+creationtime, không MySQL hoặc process không khớp; refuse khi cổng18865 vẫn bị chiếm. Mutex serialize. Token không đưa vào shortcut và .local ignored.
+- Cú pháp/status-only/shortcut nội dung/cửa sổ mở đã kiểm;3trạng thái đang chạy. Không restart/dừng thật hoặc test/lint/ghi DB. Trạng thái local không thay kiểm health Cloudflare/site từ ngoài.
+
+## 22/12/2026 · Admin đổi tên không gian
+- Build frontend/PWA đạt150precache, còn cảnh báo chunk>500kB cũ.
+- SpaceController::rename và FamilyAccountController::renameHousehold, PATCH name/expected_name≤80. Owner hộ; owner/admin family cho tên family và hộ được liên kết/phê duyệt còn hợp lệ. Transaction/lock/current capability,409 stale-name, no-store/throttle/audit metadata. Không quyền đọc dữ liệu hộ mới hoặc migration/ghi dữ liệu thật.
+- Spaces Đổi tên cạnh không gian; FamilyAccounts Quản lý tên các hộ và bút chì, RenameSpaceDialog. Sau lưu load directory + account để shell/sidebar đổi theo. Tài liệu API/FAMILY_ACCOUNTS/DATABASE_DESIGN có phạm vi.
+- Typecheck/PHPsyntax đạt; không test/lint/UAT hoặc kiểm chéo tenant/revoke thực tế, không commit.
+
+## 22/12/2026 · Truyện chỉ giữ bản thu
+- Build frontend/PWA thành công150precache, còn cảnh báo chunk>500kB cũ.
+- Theo yêu cầu mới bỏ Đọc cùng bé/thanh chuyển chế độ và sáu truyện TTS trong catalogue, gỡ chú thích RSS cuối StoryPodcasts. Giữ Truyện hôm nay, tìm kiếm/phân trang, kênh và player. Không đổi backend/DB/quyền hoặc chạy test/lint/UAT.
+
+## 22/12/2026 · Phối chill/thiên nhiên và gợi ý truyện
+- usePlayer quản lý thêm lớp Web Audio từ WAV sinh tại máy cho nhạc collectionchill, không decode audio ngoài; bật/tắt/âm lượng riêng và preset/Áp dụng trong ListenPlayer. Pause/hẹn tắt/release/stop/chuyển loại dọn AudioContext; callback cũ kiểm instance trước phát, blob thu hồi khi decode xong. Đổi bài chill giữ opt-in, thu nhỏ giữ nghe. Không tự phát hoặc lưu audio/profile.
+- GET kids-stories/{channel} thêm today.date/ngàyVN và3items ổn định ngày+ID từ toàncatalogue, không theo trang/query/cá nhân. StoryPodcasts thẻ Truyện hôm nay, hàng đợi3gợi ý, ẩn lúc tìm; đổi kênh xóa gợi ý cũ. Giữ auth/no-store/cachemetadata công khai30phút.
+- Typecheck/PHPsyntax/build150precache đạt, không test/lint/UAT phát thật, còn chunk>500kB. Cần kiểm mix/play/pause/hẹn tắt/đổi bài và khóa màn Android/iOS; nguồn nhạc cũ có lần timeout. docs/API.md và LISTEN_COLLECTIONS.md có quy ước mới. Không đổi dữ liệu thật/commit.
+
+## 22/12/2026 · Kho nghe cho bé mở rộng
+- StoryPodcasts.vue và GET /api/v1/kids-stories/{unin|fairytales|vnpodcast}:3RSS tiếng Việt, tìm kiếm/phân trang12tập, mặc định bản thu thay TTS; giữ6truyện tự biên soạn ở Đọc cùng bé. Nguồn cố định/auth/no-store, XML≤3MB/NONET/chặn DOCTYPE/không redirect, enclosure Anchor theo feed, lọc explicit; cache metadata công khai30phút, không lưu audio/DB/Push.
+- Động vật4→10tiếng CC0, xe cộ3; chill4→34bản catalogue Incompetech, ru ngủ2→8; tìm/lọc/paging10, hàng đợi theo lọc. Credits nguồn cụ thể và docs/LISTEN_COLLECTIONS.md/CONTENT_SOURCES.md/API.md.
+- Typecheck/build PWA thành công150precache; PHP syntax đạt.3RSS/audio mẫu206,6preview tải được. Nhạc Incompetech mới timeout tại máy hiện tại dù catalogue đọc được: chưa nhận phát đủ34bản. Chưa nghe đánh giá bằng tai/UAT Android/iOS; không test/lint/commit/ghi dữ liệu thật. Bước kiểm tiếp: người dùng cập nhật PWA, chọn3kênh và kiểm giọng/seek/hẹn tắt; kiểm lại kết nối MP3 nguồn nhạc nếu lỗi.
+
+## 22/12/2026 · Menu Cho bé và nhạc nền chill
+- Nghe & thư giãn thêm tab Cho bé: truyện/ru ngủ/động vật/xe cộ. collections.ts chứa6truyện tự biên soạn,7bản thu CC0 (6tệp mới public/listen/kids, chim Blanket cũ),2track ngủ. Thư giãn có4track instrumental chính chủ incompetech CC BY4.0, phát remote có credits.
+- ListeningCollection UI4nhóm/thẻ gọn, usePlayer quản lý story SpeechSynthesis giọngvi, music loop, sound one-shot; seek/hẹn tắt/volume/mini/MediaSession dùng chung, stop/release hủyutterance. Thiếu giọng Việt báo lỗi và có chữ để đọc, không dùng giọng Anh thay thế hay gửi dữ liệu bé.
+- TypeScript/build PWA đạt150precache, còn cảnh báo chunk>500kB; không test/lint/UAT/phát thử thật.4MP3 range206 và6tệp CC0 tải thành công; chưa đánh giá âm thanh bằng tai/khóa màn Android/iOS. docs/LISTEN_COLLECTIONS.md và credits liệt kê nguồn cụ thể.
+
+## 22/12/2026 · QR home mở từ toàn thanh
+- PaymentQr header home là button toàn chiều ngang, chevron không còn nút con; chạm/Enter/Space mở dialog, QR trống mở profile. Fade160ms opacity, decode blob trước render và giữ trong bộ nhớ khi mở lại, cleanup khi unmount; vẫn tải sau thao tác người dùng.
+- TypeScript/build PWA đạt150precache; còn chunk>500kB. Không test/lint hoặc UAT/đo hiệu năng điện thoại, không đổi API/quyền/tệp thật.
+
+## 22/12/2026 · DNS đã lưu sau re-auth, công khai đang chờ
+- iNET cần re-auth riêng khi thay DNS; lần đầu chỉ nhìn trạng thái UI tạm nên báo thành công sớm. Người dùng đã xác thực và lưu; reload trang xác nhận kinsley/kolton Cloudflare persisted. Đã nhấn Check nameservers now; DNS công khai vẫn NS cũ/không A, HTTPS chưa resolve lúc kiểm.
+- MySQL đã dừng trong khi gateway/tunnel vẫn chạy; .local/start-fixed-share.ps1 khởi động lại, database health200. Không sửa DB/dữ liệu thật. Chờ DNS rồi kiểm HTTPS, /me401 chưa cookie, CSRF204; chưa nghiệm thu đăng nhập/PWA qua tên miền.
+
+## 22/12/2026 · Chặn QR bị xám
+- Vùng xám có trong fileprivate đã lưu (chỉ kiểm pixel, không đọc QR/nội dung tài khoản); không phải CSS. Frontend paymentQrImage decode bằng browser, chuyển PNG cùng kích thước trước gửi; backend chặn mọi warning decode thay vì nhận ảnh GD trả về một phần. Không khôi phục/sửa ảnh thật đã mất vùng, người dùng cần đổi lại ảnh gốc.
+- PHP syntax, TypeScript/build PWA đạt150precache, còn cảnh báo chunk>500kB; không test/lint/upload thật/UAT điện thoại. Giữ quyền/version/CSRF/no-store và không log ảnh/payload.
+
+## 22/12/2026 · Màn khởi động gọn
+- Home.vue dùng SessionSplash.vue thay progress ngang khi restoring, logo/tên/ba chấm đặt giữa màn hình, không lặp header đăng nhập. Không thay auth/network hoặc thêm thời gian chờ. Safe-area/visible viewport/reduced-motion hỗ trợ.
+- TypeScript/build PWA đạt150precache, còn cảnh báo chunk>500kB; không test/lint/UAT thiết bị hoặc đăng nhập thật.
+
+## 22/12/2026 · QR chuyển khoản cá nhân
+- Account/ProfileForm thêm PaymentQr editor; HomeLayout có paymentQr mặc định ẩn, bật trong Tùy chỉnh. Trang chủ chỉ tải ảnh khi chạm mở, dialog ảnh đầy đủ/tải PNG; không có QR công khai hay chia sẻ sang gia đình. Bố cục/tùy chọn chỉ lưu key, ảnh qua blob trong memory và revoke.
+- Migration000053 đã áp dụng local: users.payment_qr_path nullable + payment_qr_version0 hidden. API self-only /me/payment-qr metadata/POST/DELETE + /image, no-store, lock/version, PNG re-encode5MiB64–3072px, cleanup rollback/commit. Không đọc nội dung QR hoặc chuyển tiền. Không log ảnh/path/payload.
+- PHP syntax, TypeScript/build PWA đạt150precache; warning chunk>500kB. Không test/lint/upload thật/UAT điện thoại hoặc gửi Push. Hướng dẫn: Thông tin tài khoản tải ảnh → Trang chủ/Tùy chỉnh bật QR nhận tiền.
+
+## 22/12/2026 · Trả góp gom thanh điều khiển
+- InstallmentsView dùng slot toolbar-start mới của RecordView để số khoản/chọn nhiều/đổi thẻ-list cùng hàng. Mobile icon44px, số lượng X/Y khoản; chọn tất cả chuyển xuống thanh batch. Module khác không truyền slot giữ toolbar cũ.
+- TypeScript/build PWA đạt150precache, cảnh báo chunk>500kB còn. Không test/lint/ghi dữ liệu thật; chưa UAT điện thoại. Không đổi API hoặc logic tài chính.
+
+## 22/12/2026 · Named tunnel / đang chờ DNS tên miền
+- Người dùng xác nhận đổi nameserver iNET sang Cloudflare và tạo kết nối cố định. Tunnel nhaminhne-office Healthy; published route tên miền đã tạo CNAME, trỏ loopback18865. Giữ Quick Tunnel18765 hiện hành song song.
+- Runtime private ở .local/named-share.cjs và .local/named-share-state.json; chạy lại bằng .local/start-fixed-share.ps1 sau khi tắt máy, không tự khởi động Windows. Token-file chỉ trong .local ignore, không log/in/commit. Env APP_URL/Sanctum/secure cookie chỉ riêng gateway mới.
+- /up local đúng Host200; DNS công khai còn nameserver cũ và browser ERR_NAME_NOT_RESOLVED lúc kiểm. Bước kế: đợi DNS, kiểm HTTPS /, /up, /me401 và CSRF204 rồi để người dùng đăng nhập/cài PWA từ tên miền. Không tuyên bố đăng nhập hay điện thoại đã đạt, không gửi Push thay người dùng.
+
+## 22/12/2026 · Form Thu chi hiện JSON
+- BookEditor sửa shadow tên space: object activeSpace chỉ dùng mediaBase, template hiện props.space (nhãn có sẵn). Không phải JSON lưu vào giao dịch, không cần sửa dữ liệu.
+- TypeScript/build PWA đạt150precache, còn cảnh báo chunk>500kB; không test/lint hoặc ghi giao dịch thật, chưa UAT điện thoại.
+
+## 22/12/2026 · Kết nối HTTPS đã khôi phục
+- MySQL/Laravel8000/Vite5173/gateway18765 và Quick Tunnel mới đang chạy. URL hiện tại trong .local/live-share-state.json (không chép vào Git); dùng .local/recover-services.cjs nếu cần mở lại dịch vụ đang dừng, không tự tạo nhiều tunnel.
+- Link cũ NXDOMAIN, PWA trên origin cũ không chuyển URL tự động; người dùng cần mở link mới/đăng nhập lại và cài lại shortcut nếu cần. DB/password không reset. HTTP root/up200, me401 không cookie, csrf-cookie204 qua HTTPS đã đạt; chưa xác minh đăng nhập/thiết bị thật.
+- Chỉ sửa helper private vận hành và tài liệu; không thay .env/source app/DB, không test/lint/Push/production. Máy local/mạng cần tiếp tục chạy; không cam kết uptime của link tạm.
+
+## 22/12/2026 · Bỏ Thêm/Xuất JSON trên trả góp
+- Đóng hồ sơ màu đỏ cùng hàng thao tác thẻ/list, bỏ mục xổ Thêm và nút Xuất JSON. Mở lại/xóa lịch sử giữ quy trình/quyền cũ, không tự đóng/xóa dữ liệu.
+- InstallmentsView dùng RecordLifecycle inline/hide-export/state-color=error; Sổ nợ mặc định giữ nguyên. TypeScript/build PWA đạt150precache, còn cảnh báo chunk>500kB; không test/lint/UAT thiết bị.
+
+## 22/12/2026 · Lịch kỳ mobile bị ép chữ
+- InstallmentsView tách schedule-item khỏi class period-row cũ, checkbox có wrapper/ô riêng, nội dung grid-column2 và tiền cùng hàng tiêu đề; ngày sao kê/hạn tách span nowrap, không đè tiền. Bỏ CSS inputcheckbox gây can thiệp Vuetify. Không đổi nghiệp vụ/ngày/tiền/DB.
+- TypeScript/build PWA đạt150precache; còn cảnh báo chunk>500kB, không test/lint/UAT điện thoại. Kiểm thủ công tiếp ở mobile: bố cục dòng, tích/bỏ/chọn nhiều và ngày sao kê/hạn.
+
+## 22/12/2026 · Chu kỳ sao kê trả góp đã chốt
+- Kỳ11/2026→sao kê21/12/2026→hạn15/01/2027; từ16/1 mới quá hạn nếu chưa có payment. InstallmentCycle derive, không sửa ngày lịch/paid_on DB. UI tháng theo dõi là tháng sao kê (12lấy kỳ11); GETlist/detail gửi cycle=statement21_due15. API cũ không cycle giữ hành vi gốc.
+- Hiện tháng kỳ/sao kê/hạn rõ; card/batch/xác nhận và tìm kiếm dùng metadata mới. Summary kỳ khác actual theo paid_on tháng chọn, undated giữ riêng. Không đổi quyền/tiền/ghi/batch/version/UUID hoặc tạo migration. Mục đang chờ hạn bên dưới là lịch sử và không còn áp dụng.
+- PHP syntax/TypeScript/build PWA đạt150precache, còn cảnh báo chunk>500kB. Không test/lint/đổi dữ liệu thật/UAT thiết bị hoặc hồi quy tài chính/commit/production. docs/INSTALLMENTS.md.
+
+## 22/12/2026 · Trả góp gọn hơn / đang chờ chốt hạn
+- InstallmentsView: bộ lọc/tổng quan VExpandTransition mặc định đóng, Thêm khoản ở đầu. Dialog kỳ compact3cột, summary2cột/tiến độ, lịch sử đóng mặc định thu gọn, bỏ pagination trùng. Chỉ ẩn câu hệ thống nhập sheet bằng visibleNote, giữ dữ liệu/paid_onNULL và quyền/version/batch/linkThuChi.
+- Chưa đổi logic quá hạn: user nói tháng12đóng kỳ11 nhưng chưa rõ hạn chót. Câu hỏi async đang chờ (cùng ngày tháng sau/cuối tháng sau/chỉ hiện Chưa đóng). Không tự sửa due_on hoặc ngày thanh toán lịch sử.
+- TypeScript/build PWA đạt150precache; còn cảnh báo chunk>500kB. Không test/lint/UAT thiết bị/commit/production. Thay đổi hiện chỉ frontend và tài liệu.
+
+## 22/12/2026 · Sửa bố cục Đếm ngược mobile
+- CountdownView gom Tìm/Làm mới cùng hàng, chuyển Thêm mốc ra bộ lọc để mobile không mất nút do hero ẩn. Bỏ hướng dẫn, thẻ có số ngày trong ô màu trái và tên/ngày phải, nguồn ở chân, icon sửa/xóa phải.
+- Thay CSS chồng cũ bằng class riêng để tránh UtilityToolbar/RecordView ghi đè; API/nghiệp vụ/phân trang giữ nguyên. TypeScript/build PWA đạt150precache, còn cảnh báo chunk>500kB; không test/lint/UAT thiết bị.
+
+## 22/12/2026 · Góc chia sẻ media / Đếm ngược
+- Góc chia sẻ → Viết/Sửa bài → Thư viện chọn ảnh/video, hoặc Chụp ảnh; đăng chỉ tệp cũng được.6tệp/bài, video100MiB MP4/WebM/MOV; private theo quyền bài, gallery/download. Migration000052 local đã áp dụng; source PostMedia, PostMediaEditor, FamilyPostController/FamilyPosts.
+- Đếm ngược tự hiện mốc có quyền từ lịch hộ/family, sinh nhật gia phả/hồ sơ bé chia sẻ hộ, ngày giỗ đã nhập và ngày lễ trong366ngày. Không tạo bản sao/Push; mốc auto sửa tại nguồn. Giao diện thẻ/danh sách gọn, filter nguồn/nhóm/thời điểm,12dòng/trang. Source AutomaticCountdowns/CountdownController/CountdownView, không schema countdown mới.
+- PHP syntax/route-list/TypeScript/build cuối đạt150precache; sinh nhật/ngày giỗ liên kết event dùng nguồn lịch tương ứng để tránh nhân đôi. Không test/lint/upload thật hoặc đăng bài thay người dùng; chưa UAT thiết bị/codec/quyền chéo scope/rollback/quota/âm nhuận. Còn cảnh báo chunk>500kB. Không production/commit. docs/FAMILY_POSTS.md và docs/COUNTDOWNS.md có giới hạn/cách kiểm tiếp.
+
+## 21/12/2026 · Video đính kèm Thu chi
+- Tạo/sửa giao dịch → Ảnh/video đính kèm → Thư viện, chọn ảnh hoặc video rồi Lưu. Tổng6tệp; video MP4/WebM/MOV100MiB/tệp, tải từng đoạn và có Dừng tải. Camera vẫn chụp ảnh. Xem/tải lại qua gallery riêng tư, không sao chép khi nhân bản/định kỳ.
+- Migration000051 local đã chạy, PHP syntax/route-list/TypeScript/build PWA đạt; còn cảnh báo chunk>500kB. Chưa upload dữ liệu thật hoặc UAT thiết bị/hồi quy; không test/lint. Kiểm thủ công tiếp: tạo/sửa/gỡ/video seek-download, ngắt mạng rồi tiếp tục, viewer/cross-Book, codec iOS/Android và quota hosting.
+- Không đổi kiến trúc/production/commit. Chi tiết docs/FINANCE_PHOTOS.md; video giữ metadata gốc, không có transcoder.
+
+## 21/12/2026 · Cầu thủ đúng đội Arsenal–MU
+- FootballFeed trước đây coi wrapper team đầu là home, trong khi nguồn đặt cả hai đội trong một wrapper. Sửa đọc team-content theo team-head và đối chiếu tên với feed, không phân đội theo index wrapper hoặc tên cầu thủ.
+- Cache detail.v3 tránh bản v2 sai. Đóng/mở chi tiết để lấy mới. Diagnostic nguồn thật trả11/11, Fernandes ở away, Raya ở home, không có Fernandes ở home. PHP syntax đạt; không test/lint hoặc UAT thiết bị. Backend-only, không build FE/schema mới.
+
+## 20/12/2026 · Bố cục cầu thủ
+- FootballBoard: desktop hai cột cạnh nhau, mobile nút chuyển đội ở trên danh sách, đổi đội về đầu vùng cuộn. Logo/tên đội rõ, số áo tách riêng; dialog tối đa760px ở tab Cầu thủ.
+- TypeScript/build PWA đạt, còn cảnh báo chunk trên500kB. Không API/schema mới, không test/lint hoặc UAT thiết bị.
+
+## 20/12/2026 · Bóng đá có trận đang diễn ra
+- Results nhận live/phút/HT và FT/AET/PEN, live lên đầu và có nhãn. Trước đây status phút bị loại ở cả Kết quả/Lịch. Provider công khai đã nhận Arsenal–MU live sau sửa. Fixtures giữ tương lai để scheduler không nhận trận đã bắt đầu.
+- Results cache30giây, UI refresh mỗi60giây khi đang xem, không đóng detail đang mở hoặc reset limit Xem thêm. Không realtime/bảo đảm tỷ số tức thì. docs/FOOTBALL.md.
+- Không API/DB mới, không test/lint/Push hoặc UAT điện thoại. PHP syntax/diagnostic nguồn đã đạt; sửa lỗi TS old-value undefined của watcher immediate, TypeScript/build PWA cuối thành công. Còn cảnh báo chunk>500kB.
+
+## 20/12/2026 · Nhận diện thương hiệu v2
+- Master frontend/public/brand-v2.svg, BrandMark.vue dùng tại đăng nhập/sidebar/mobile. Logo gia đình dưới mái nhà, nền ngọc/kem/vàng/tim san hô; logo cố định độc lập màu UI tài khoản.
+- npm run prepare:icons (đã có Resvg) sinh PNG/faviconICO/badge/maskable, build chạy tự động. index/manifest/sw chuyển URL v2, precache SVG/ICO; giữ asset cũ. Không thêm dependency hoặc gửi Push.
+- Đã xem PNG512 render local, TypeScript/build PWA cuối đạt149precache(~5.05MiB), cảnh báo chunk>500kB còn. Không test/lint/gửi thử; chưa nghiệm thu icon OS thật, iPhone shortcut cũ có thể cần thêm lại app. docs/BRAND_ICONS.md.
+
+## 20/12/2026 · Truy cập nhanh lấy đủ Tiện ích
+- Trang chủ → bánh răng Truy cập nhanh: có mọi mục utilityCatalog đúng scope, ô tìm không dấu, chọn4–6 và sắp thứ tự. Giữ lựa chọn cũ; tools cũ đổi nhãn Tiện ích, convert mới mở dialog đổi âm dương.
+- CalendarShell mở trực tiếp DailyTools/StoryReader/LifeTips/FineLookup; Nghe phát event tới player chung. FineLookup v-model optional không đổi luồng từ hub. Điều hướng/Back đổi tab đóng các modal này.
+- TypeScript/build PWA cuối thành công; còn cảnh báo chunk trên 500 kB. Không API/DB mới hoặc test/lint/UAT thiết bị.
+
+## 20/12/2026 · Chụp ảnh và đính kèm Thu chi
+- Nhật ký bé: Chụp ảnh → file vào queue cũ → Lưu nhật ký để tải. Thu chi tạo/sửa có Chụp ảnh/Thư viện, xem trước/gỡ, tối đa6 ảnh, lưu cùng giao dịch; list có thumbnail và lightbox/zoom/tải. Nhân bản/định kỳ không sao chép ảnh.
+- Migration000050 đã áp dụng riêng local, tạo finance_transaction_photos trống. Quyền Book/creator/version/UUID, private JPEG/no-store, không trả path. Filesystem cleanup theo rollback/commit, xem docs/FINANCE_PHOTOS.md.
+- Camera native mobile hoặc webcam desktop có secure context, không mở khi chưa chạm, không audio; giữ tắt track lúc đóng/rời. Backend headers camera=(self) đã có nên không thay.
+- PHP syntax/route:list/TypeScript/build đã đạt; không test/lint hoặc dùng ảnh/camera thật, chưa nghiệm thu thiết bị/quyền chéo tenant. Không commit/deploy.
+
+## 20/12/2026 · Gom Bản tin, bỏ Góc3D ở Trang chủ
+- Bản tin hôm nay thay bản tin sáng + khối Cần nhớ/30ngày/mùng1-rằm/sinh nhật. Thu gọn mặc định, số lượng hiện ở header; giữ thao tác và nhãn nguồn. BirthdayCard thêm embedded/count, luồng ở Thông báo không đổi.
+- HomeLayout migrate keys agenda/lunar/birthdays thành brief, giữ ẩn/thứ tự các khối còn lại; xóa relax khỏi cấu hình. Không còn import/cảnh3D ở Home, vẫn có Nghe & thư giãn.
+- Thu chi/Thời tiết/lịch/lối tắt/kỷ niệm riêng. TypeScript/build PWA cuối thành công, cảnh báo chunk trên 500 kB còn. Không API/schema mới, không chạy test/lint hoặc thử thiết bị.
+
+## 20/12/2026 · Home Thu chi / thu gọn / 3D
+- Tùy chỉnh Trang chủ có Thu chi hôm nay (chỉ personal/hộ), Góc bình yên 3D; giữ thứ tự/ẩn cũ. Các khối Cần nhớ,30ngày,Thời tiết và hai khối mới mặc định thu gọn. Cần nhớ/30ngày có số lượng, mở ra vẫn thao tác/xem thêm đủ.
+- GET finance/{scope}/{space}/home-summary chỉ Book hiện hành đã bật, sáu tổng VND chuỗi ngàyVN hôm nay/hôm qua/đầu tháng; không tự ghi recurring, loại chuyển ví. HomeFinance chỉ fetch khi mở, không cache nội dung. AGENTS/docs/HOME_FINANCE.md ghi ngoại lệ home hiện tiền có chủ đích.
+- 3D dùng lại RelaxScene, tải khi mở, giữ dừng/dispose và reduced-motion. Không mở tài chính đại gia đình. Không schema/migration/dependency mới. PHP syntax/TypeScript đạt; không test/lint hoặc UAT thiết bị.
+- Route:list và build PWA cuối thành công, cảnh báo chunk trên 500 kB còn.
+
+## 20/12/2026 · Đồng bộ màu chủ đạo còn sót
+- appearance.ts đưa tokens lên document cho overlay và thêm brand-light/account-soft. Các banner/sidebar/Xem ngày/đọc tiếp/player/progress/nhật ký/thiết bị đổi từ mã xanh cố định sang palette hiện tại. Icon hub nhóm chính và biểu đồ chi chuỗi đầu theo màu tài khoản.
+- Còn màu xanh có chủ đích cho trạng thái thu/đã hoàn thành, tranh/bìa sách/scene, màu phân loại dữ liệu và PDF. Không schema/API mới, không test/lint hoặc UAT thiết bị.
+- TypeScript và build PWA cuối thành công, cảnh báo chunk trên 500 kB còn.
+
+## 20/12/2026 · Cài đặt tài khoản xổ xuống
+- Menu avatar có Thông báo trên thiết bị/Cài ứng dụng/Kiểm tra ứng dụng, cùng Giao diện tối/Màu giao diện/Hiệu ứng/Đổi mật khẩu. Menu cuộn được trên màn thấp/bàn phím.
+- DevicePreferences tái dùng luồng bật/tắt hiện có, không xin quyền khi mở; cài app có hướng dẫn riêng. Màn Thông báo chỉ còn icon cài đặt, không lặp toàn bộ khối thiết lập. Nội dung Push theo lựa chọn hiển thị chi tiết, còn OS quản lý preview khóa.
+- Không thay backend/schema, không gửi thử hoặc chạy test/lint, chưa UAT thiết bị. File chính UserMenu, DevicePreferences, CalendarShell, NoticePanel, DeviceSettings.
+- TypeScript và build PWA đạt; cảnh báo chunk trên 500 kB vẫn còn.
+
+## 20/12/2026 · Màu chủ đạo tài khoản
+- Ảnh đại diện → Màu giao diện. 6 lựa chọn, xem trước/lưu/hủy/mặc định; lưu server cho auth qua /me/appearance, thiết bị khác tải /me để nhận. Giao diện tối vẫn theo thiết bị như trước.
+- Migration000049 đã chạy riêng local, không seed/reset. appearance.ts/AppearanceSettings.vue, Home/UserMenu và các CSS điểm nhấn dùng theme; thu/chi/lỗi/cảnh báo giữ nghĩa. Không đổi logo/manifest theo người dùng.
+- PHP syntax, route:list, TypeScript/build PWA cuối đạt; cảnh báo chunk trên 500 kB còn. Không test/lint hoặc UAT thiết bị; docs/APPEARANCE.md.
+
+## 20/12/2026 · Nút icon mobile
+- CompactAction.vue và HomeLayout.vue dùng VIcon trực tiếp thay phụ thuộc icon mặc định của VBtn bị default slot rỗng ghi đè. Đây là nguyên nhân nút trắng sau tối ưu. Giữ tên desktop và nhãn trợ năng.
+- Không chạy test/lint hoặc xác nhận giao diện thiết bị; người dùng kiểm lại các nút tìm/làm mới/PDF/yêu thích/tùy chỉnh Trang chủ.
+- TypeScript và build PWA thành công; còn cảnh báo chunk trên 500 kB.
+
+## 20/12/2026 · Mobile/PWA gọn hơn
+- CompactAction.vue/compactIcons.ts dùng chung icon tìm, làm mới, PDF và yêu thích trên mobile; tên desktop còn giữ, có aria-label/title và 44px vùng chạm. Áp dụng qua HistoryControls và các view tiện ích/Thu chi. Giữ chữ cho thêm mới, lưu, xác nhận.
+- Trang chủ mặc định ưu tiên agenda; tùy chỉnh người dùng đã lưu vẫn giữ. Bản tin bỏ danh sách sự kiện trùng, thu gọn mặc định mobile. Lời nhắc/sắp tới hiện 3 mục đầu, có xem thêm và thu gọn; không loại bản ghi hay chức năng. Hiệu ứng nhẹ và reduced-motion trong shell.css.
+- Chưa nghiệm thu thiết bị thực tế, không chạy test/lint. Cần người dùng review Trang chủ với bố cục tùy chỉnh hiện có và toolbar từng tiện ích.
+- TypeScript/build PWA cuối thành công; còn cảnh báo chunk trên 500 kB.
+
+## 20/12/2026 · Sửa tràn mobile Thu chi / nhật ký bé
+- BookView.vue cố định ghi chú vào cột nội dung và cho xuống dòng kể cả chuỗi không có khoảng trắng. ChildrenView.vue dùng chung khung preview 150px cho ảnh/video trong form sửa, chặn kích thước video gốc kéo rộng dialog.
+- TypeScript/build PWA đạt, còn cảnh báo chunk trên 500 kB. Không chạy test/lint hoặc dùng tệp/dữ liệu thật để thử; cần người dùng kiểm lại trên mobile.
+
+## 20/12/2026 · Giọng nói một chạm
+- Thu chi/Ghi nhanh có icon micro, chạm bắt đầu nghe ngay, tự dừng khi trình duyệt báo hết câu/kết quả cuối; vẫn có Dừng chủ động và đóng hủy. Xem lại rồi Điền vào giao dịch, không tự lưu.
+- VoiceEntry.vue giữ lỗi quyền/mạng, fallback micro bàn phím và chờ kết quả cuối; khả năng tự phát hiện im lặng tùy dịch vụ nhận dạng. Chưa nghiệm thu điện thoại, không chạy test/lint.
+- TypeScript và build PWA đạt, cảnh báo chunk trên 500 kB vẫn còn.
+
+## 20/12/2026 · Mobile thêm Thu chi
+- Thanh menu dưới đổi Thêm nhanh thành Thêm thu chi. Bấm chuyển sang finance và mở form một lần sau khi tải sổ; thiếu ví/sổ chưa bật có hướng dẫn. Trong đại gia đình hoặc viewer nút không khả dụng, cần chọn cá nhân/hộ có quyền ghi.
+- File: SideNavigation.vue, CalendarShell.vue, BookView.vue. Giữ nút Thêm sự kiện trên Trang chủ, giữ URL/history của màn Thu chi. Không chạy test/lint hoặc nghiệm thu thiết bị.
+- TypeScript/build PWA thành công; còn cảnh báo chunk trên 500 kB.
+
+## 20/12/2026 · Hiếu hỉ là danh mục Thu chi
+- Người dùng hủy module sổ hiếu hỉ riêng. Chỉ dùng danh mục chi Hiếu hỉ và bộ lọc danh mục + ghi chú trong khoảng ngày. Không tự tạo/sao chép giao dịch hoặc đổi dữ liệu cũ.
+- Migration 000048 đã chạy riêng local, bổ sung danh mục còn thiếu; danh mục đã ẩn giữ nguyên, chủ sổ có thể khôi phục qua quản lý danh mục. Không đổi schema. Down giữ dữ liệu danh mục.
+- BookView.vue, ledger.ts, Report.php áp dụng bộ lọc cho danh sách 20 dòng/trang, tổng quan và export. Ví/ngân sách vẫn toàn sổ. Giữ quyền Book và export chỉ owner. Không chạy test/lint hoặc nghiệm thu điện thoại.
+- PHP syntax, TypeScript và build PWA thành công; Vite còn cảnh báo chunk trên 500 kB. Người dùng tự review/kiểm thử trước commit.
+
 ## 20/12/2026 · Nguồn giá mới và 9 công cụ tính
 - Sửa bảng/biểu đồ giá bằng API same-origin market/{product}, auth/no-store. DuLieu.dev đang 503. Vang.today có lịch sử SJC 30 ngày, Giacaphe hiện 3 tỉnh/21 mốc, Webgia có đủ 6 loại xăng/2 vùng. Đắk Lắk thiếu giá dạng văn bản, lịch sử xăng nguồn không khả dụng. Không tạo dữ liệu giả, phạm vi thật thể hiện trên chart.
 - Cache công khai server và memory client, có trạng thái dữ liệu cũ. Quan sát xăng được giữ trong cache, có thể mất khi clear cache. docs/MARKET_DATA.md ghi rõ giới hạn.

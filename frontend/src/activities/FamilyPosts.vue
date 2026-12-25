@@ -5,16 +5,19 @@ import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiCommentOutl
 import axios from 'axios'
 import { api, useAccount } from '../account/store'
 import { useConfirmation } from '../shared/confirmation'
+import PostMediaEditor, { type PostFile } from './PostMediaEditor.vue'
+import JournalMedia from '../children/JournalMedia.vue'
 
-type Post = { id:number; author_id:number; author:string; body:string; version:number; created_at:string; can_edit:boolean }
+type Post = { id:number; author_id:number; author:string; body:string; version:number; created_at:string; can_edit:boolean; photos:PostFile[] }
 type Reply = Omit<Post,'version'>
-type Page<T> = { items:T[]; next:number|null }
+type Page<T> = { items:T[]; next:number|null; media_limits?:{part_bytes:number} }
 const account = useAccount(), ask = useConfirmation()
 const groups = computed(()=>account.profile?.spaces.filter(s=>s.type==='family_group') ?? [])
 const family = ref(account.profile?.active.type==='family_group'?account.profile.active.id:groups.value[0]?.id)
 const groupName = computed(()=>groups.value.find(g=>g.id===family.value)?.name ?? '')
 const posts = ref<Post[]>([]), next = ref<number|null>(null)
 const busy = ref(false), failure = ref(''), query = ref(''), author = ref<number>()
+const partBytes=ref(0), mediaEditor=ref<InstanceType<typeof PostMediaEditor>>(), mediaReady=ref(true), mediaCount=ref(0), draftKey=ref(0)
 const authorName = ref(''), refresh = ref(0)
 const mine = computed(()=>author.value===account.profile?.user.id)
 const stamp = (value:string) => new Date(value).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
@@ -32,24 +35,28 @@ async function load(more:boolean) {
   if (!more) { posts.value=[]; next.value=null }
   try {
     const {data} = await api.get<Page<Post>>('/families/'+family.value+'/posts',{signal:current.signal,params:{before:more?next.value:undefined,author:author.value,q:query.value||undefined}})
-    if (!current.signal.aborted) { posts.value=more?[...posts.value,...data.items]:data.items; next.value=data.next }
+    if (!current.signal.aborted) { posts.value=more?[...posts.value,...data.items]:data.items; next.value=data.next;partBytes.value=data.media_limits?.part_bytes??0 }
   } catch(e) { if (!current.signal.aborted) failure.value=message(e) }
   finally { if (!current.signal.aborted) busy.value=false }
 }
 const editing = ref(false), target = ref<Post>(), body = ref(''), saving = ref(false), formError = ref(''), requestId = ref('')
 function compose(post?:Post) {
-  target.value=post; body.value=post?.body??''; requestId.value=crypto.randomUUID(); formError.value=''; editing.value=true
+  if(saving.value) return
+  target.value=post; body.value=post?.body??''; requestId.value=crypto.randomUUID(); formError.value=''; mediaCount.value=post?.photos?.length??0;mediaReady.value=true;draftKey.value++;editing.value=true
 }
 async function save() {
-  if (saving.value || !body.value.trim() || !family.value) return
+  if (saving.value || !mediaReady.value || (!body.value.trim()&&!mediaCount.value) || !family.value) return
   saving.value=true; formError.value=''
   try {
     const root='/families/'+family.value+'/posts'
-    if (target.value) await api.put(root+'/'+target.value.id,{body:body.value.trim(),version:target.value.version})
-    else await api.post(root,{body:body.value.trim(),request_id:requestId.value})
+    const form=await mediaEditor.value!.prepare()
+    form.append('body',body.value.trim())
+    if (target.value) {form.append('_method','PUT');form.append('version',String(target.value.version))}
+    else form.append('request_id',requestId.value)
+    await api.post(root+(target.value?'/'+target.value.id:''),form)
     editing.value=false
     await load(false)
-  } catch(e) { formError.value=message(e) }
+  } catch(e) { formError.value=axios.isAxiosError(e)?(e.response?.status===422?'Kiểm tra nội dung/tệp đính kèm: tối đa 6 ảnh/video, video MP4/WebM/MOV dưới 100 MB.':message(e)):(e instanceof Error?e.message:message(e)) }
   finally { saving.value=false }
 }
 async function remove(post:Post) {
@@ -117,6 +124,7 @@ onBeforeUnmount(()=>{read?.abort();repliesRead?.abort();clearTimeout(debounce)})
           <v-btn v-if="post.can_edit" icon size="small" variant="text" color="error" aria-label="Xóa bài đăng" :disabled="saving" @click="remove(post)"><v-icon :icon="mdiDeleteOutline" size="18" /></v-btn>
         </header>
         <p class="post-body">{{ post.body }}</p>
+        <JournalMedia v-if="post.photos?.length" :r="{title:'Bài chia sẻ',photos:post.photos}" gallery-label="Ảnh và video bài chia sẻ" media-alt="Tệp bài chia sẻ" />
         <v-btn variant="text" color="primary" :prepend-icon="mdiCommentOutline" @click="discussion=post">Xem & phản hồi</v-btn>
       </article>
       <v-btn v-if="next" variant="tonal" color="primary" :loading="busy" @click="load(true)">Xem bài trước</v-btn>
@@ -126,14 +134,16 @@ onBeforeUnmount(()=>{read?.abort();repliesRead?.abort();clearTimeout(debounce)})
         <header><h3>{{ target?'Sửa bài đăng':'Chia sẻ chuyện hôm nay' }}</h3><v-btn icon variant="text" aria-label="Đóng" :disabled="saving" @click="editing=false"><v-icon :icon="mdiClose" /></v-btn></header>
         <small>Chỉ thành viên {{ groupName }} xem và phản hồi.</small>
         <VTextarea v-model="body" label="Bạn muốn chia sẻ điều gì?" rows="6" maxlength="3000" counter auto-grow :disabled="saving" />
+        <PostMediaEditor v-if="editing" :key="draftKey" ref="mediaEditor" :root="'/families/'+family+'/posts'" :existing="target?.photos??[]" :part-bytes="partBytes" :disabled="saving" @ready="mediaReady=$event" @count="mediaCount=$event" />
         <v-alert v-if="formError" type="warning" variant="tonal">{{ formError }}</v-alert>
-        <footer><v-btn variant="text" :disabled="saving" @click="editing=false">Hủy</v-btn><v-btn color="primary" :loading="saving" :disabled="!body.trim()" @click="save">{{ target?'Lưu bài':'Đăng bài' }}</v-btn></footer>
+        <footer><v-btn variant="text" :disabled="saving" @click="editing=false">Hủy</v-btn><v-btn color="primary" :loading="saving" :disabled="!mediaReady||(!body.trim()&&!mediaCount)" @click="save">{{ target?'Lưu bài':'Đăng bài' }}</v-btn></footer>
       </VCard>
     </VDialog>
     <VDialog :model-value="!!discussion" max-width="760" :persistent="sending" aria-label="Phản hồi bài đăng" @update:model-value="discussion=undefined">
       <VCard v-if="discussion" class="post-dialog">
         <header><h3>{{ discussion.author }}</h3><v-btn icon variant="text" aria-label="Đóng phản hồi" :disabled="sending" @click="discussion=undefined"><v-icon :icon="mdiClose" /></v-btn></header>
         <p class="post-body">{{ discussion.body }}</p>
+        <JournalMedia v-if="discussion.photos?.length" :r="{title:'Bài chia sẻ',photos:discussion.photos}" gallery-label="Ảnh và video bài chia sẻ" media-alt="Tệp bài chia sẻ" />
         <VTextarea v-model="commentBody" rows="2" auto-grow maxlength="1000" label="Viết phản hồi" :disabled="sending" />
         <v-btn color="primary" :disabled="!commentBody.trim()" :loading="sending" @click="reply">Gửi phản hồi</v-btn>
         <v-alert v-if="commentError" type="warning" variant="tonal">{{ commentError }} <v-btn variant="text" @click="loadReplies(false)">Tải lại</v-btn></v-alert>
@@ -161,6 +171,9 @@ onBeforeUnmount(()=>{read?.abort();repliesRead?.abort();clearTimeout(debounce)})
 .post-body { white-space:pre-wrap; overflow-wrap:anywhere; margin:12px 0; line-height:1.75; font-size:14px }
 .post-card>.post-body { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; overflow:hidden }
 .post-dialog { padding:18px; display:grid; gap:12px; overflow-y:auto }
+.post-dialog :deep(.child-photo-grid),.post-card :deep(.child-photo-grid) { grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px; }
+.post-dialog :deep(.child-media-thumb),.post-card :deep(.child-media-thumb) { grid-column:auto!important;grid-row:auto!important;aspect-ratio:4/3!important; }
+.post-dialog :deep(.child-media-thumb :is(img,video)),.post-card :deep(.child-media-thumb :is(img,video)) { width:100%;height:100%;object-fit:cover; }
 .post-dialog h3 { flex:1; margin:0; font-size:17px }
 .post-dialog footer { justify-content:flex-end }
 .post-comment { align-items:flex-start; padding:12px 0; border-top:1px solid var(--line); font-size:14px }

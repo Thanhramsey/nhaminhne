@@ -3,7 +3,7 @@ import { onMounted, onUnmounted } from 'vue'
 import BiggerPicture from '@twistedandy/bigger-picture'
 import '@twistedandy/bigger-picture/css'
 type Entry = { title: string; photos: { id: number; mime: string; url: string }[] }
-defineProps<{ r: Entry }>()
+const props = withDefaults(defineProps<{ r: Entry; galleryLabel?: string; mediaAlt?: string }>(), { galleryLabel: 'Nhật ký của bé', mediaAlt: 'Ảnh hoặc video nhật ký của bé' })
 const isVideo = (mime: string) => mime.startsWith('video/')
 let photoGallery: ReturnType<typeof BiggerPicture> | null = null
 onMounted(() => { photoGallery = BiggerPicture({ dialog: true }) })
@@ -28,7 +28,7 @@ function openPhoto(entry: Entry, element: HTMLAnchorElement) {
       height: 1200,
       element: anchors[index],
       download: downloadUrl,
-      alt: 'Ảnh hoặc video nhật ký của bé',
+      alt: props.mediaAlt,
     }
     const image = anchors[index]?.querySelector('img')
     if (image) {
@@ -45,7 +45,7 @@ function openPhoto(entry: Entry, element: HTMLAnchorElement) {
     maxZoom: 4,
     thumbs: items.length > 1,
     download: true,
-    labels: { close: 'Đóng', download: 'Tải xuống', prev: 'Trước', next: 'Tiếp', thumb: 'Mở tệp', gallery: 'Nhật ký của bé' },
+    labels: { close: 'Đóng', download: 'Tải xuống', prev: 'Trước', next: 'Tiếp', thumb: 'Mở tệp', gallery: props.galleryLabel },
   })
 }
 onUnmounted(() => photoGallery?.close())
@@ -58,7 +58,7 @@ onUnmounted(() => photoGallery?.close())
       class="child-media-thumb"
       :data-child-media="photo.id"
       :href="photo.url"
-      :aria-label="(isVideo(photo.mime) ? 'Xem video nhật ký ' : 'Xem ảnh nhật ký ') + r.title"
+      :aria-label="(isVideo(photo.mime) ? 'Xem video ' : 'Xem ảnh ') + r.title"
       @click.prevent="openPhoto(r, $event.currentTarget as HTMLAnchorElement)"
     >
       <video v-if="isVideo(photo.mime)" :src="photo.url" muted playsinline preload="none" />

@@ -22,7 +22,7 @@ final class ChildPhoto
             'part_bytes' => min(4 * 1024 * 1024, $ceiling)];
     }
 
-    public static function store(UploadedFile $file): string
+    public static function store(UploadedFile $file, string $directory = 'child-photos'): string
     {
         $image = @imagecreatefromstring(file_get_contents($file->getRealPath()));
         abort_unless($image, 422);
@@ -47,7 +47,7 @@ final class ChildPhoto
         $bytes = ob_get_clean();
         imagedestroy($image);
         imagedestroy($output);
-        $path = 'child-photos/'.Str::uuid().'.jpg';
+        $path = $directory.'/'.Str::uuid().'.jpg';
         abort_unless(Storage::disk('local')->put($path, $bytes), 503);
 
         return $path;

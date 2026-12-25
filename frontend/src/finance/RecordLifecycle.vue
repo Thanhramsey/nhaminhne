@@ -10,6 +10,9 @@ const props = defineProps<{
   name: string
   closed: boolean
   disabled?: boolean
+  inline?: boolean
+  hideExport?: boolean
+  stateColor?: string
 }>()
 const emit = defineEmits<{ refresh: [] }>()
 const busy = ref(false),
@@ -91,12 +94,12 @@ function purge() {
 }
 </script>
 <template>
-  <div class="record-lifecycle">
-    <p v-if="closed">🔒 Hồ sơ đã đóng, giữ lịch sử để đối chiếu.</p>
+  <div class="record-lifecycle" :class="{'record-lifecycle-inline':inline}">
+    <p v-if="closed&&!inline">🔒 Hồ sơ đã đóng, giữ lịch sử để đối chiếu.</p>
     <div class="actions">
-      <v-btn variant="text" :disabled="busy || disabled" @click="exportFile"
+      <v-btn v-if="!hideExport" variant="text" :disabled="busy || disabled" @click="exportFile"
         >Xuất JSON</v-btn
-      ><v-btn variant="text" :disabled="busy || disabled" @click="toggle">{{
+      ><v-btn variant="text" :color="stateColor" :disabled="busy || disabled" @click="toggle">{{
         closed ? 'Mở lại hồ sơ' : 'Đóng hồ sơ'
       }}</v-btn
       ><v-btn
@@ -159,4 +162,9 @@ function purge() {
 .record-lifecycle {
   margin-top: 16px;
 }
+</style>
+<style scoped>
+.record-lifecycle.record-lifecycle-inline { display:contents; }
+.record-lifecycle.record-lifecycle-inline>.actions { display:contents; }
+.record-lifecycle.record-lifecycle-inline>.v-alert { flex-basis:100%; }
 </style>

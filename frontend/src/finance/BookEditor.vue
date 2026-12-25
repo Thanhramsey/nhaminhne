@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { VCheckbox } from 'vuetify/components'
+import { ref, computed, onBeforeUnmount } from 'vue'
+import { VCheckbox, VProgressLinear } from 'vuetify/components'
 import DateField from '../calendar/DateField.vue'
 import { today, viDate } from '../calendar/dates'
 import { money, kinds, type Kind, type Entry, type Report, type Category, type WalletMeta } from './ledger'
@@ -8,6 +8,11 @@ import { useConfirmation } from '../shared/confirmation'
 import { suggestExpense } from './expenseSuggestion'
 import VoiceEntry from './VoiceEntry.vue'
 import type { spokenEntry } from './spokenEntry'
+import ImageSourcePicker from '../shared/ImageSourcePicker.vue'
+import { receiptImage } from './receiptImage'
+import { mdiClose } from '@mdi/js'
+import { useAccount } from '../account/store'
+import { isTransactionVideo, stageTransactionVideo, type PendingMedia } from './transactionVideo'
 
 const ask = useConfirmation()
 const props = defineProps<{
@@ -26,6 +31,32 @@ const emit = defineEmits<{
   close: []
 }>()
 const e = props.entry
+const pendingPhotos = ref<PendingMedia[]>([]), removedPhotos = ref<number[]>([])
+const retainedPhotos = computed(() => (e?.photos ?? []).filter(photo => !removedPhotos.value.includes(photo.id)))
+const preparingPhotos = ref(false), photoError = ref('')
+const uploadingVideo = ref(false), videoProgress = ref(0)
+const activeSpace = useAccount().profile!.active
+const mediaBase = `/finance/${activeSpace.type}/${activeSpace.id}`
+let videoController: AbortController | undefined
+let alive = true
+onBeforeUnmount(() => { alive = false; videoController?.abort(); for (const photo of pendingPhotos.value) URL.revokeObjectURL(photo.url) })
+async function addPhotos(files: File[]) {
+  if (props.busy || preparingPhotos.value || uploadingVideo.value) return
+  preparingPhotos.value = true; photoError.value = ''
+  for (const file of files) {
+    if (!alive) break
+    if (pendingPhotos.value.length + retainedPhotos.value.length >= 6) { photoError.value = 'Mỗi giao dịch tối đa 6 ảnh/video.'; break }
+    try {
+      const video = isTransactionVideo(file)
+      if (video && (!props.report.media_limits?.part_bytes || !file.size || file.size > props.report.media_limits.video_bytes)) throw new Error('Video tối đa 100 MB. Nếu chưa chọn được, tải lại sổ để cập nhật cấu hình.')
+      const normalized = video ? file : await receiptImage(file)
+      if (!alive) break
+      pendingPhotos.value.push({ file: normalized, url: URL.createObjectURL(normalized), uploadId: crypto.randomUUID(), offset: 0 })
+    } catch (error) { photoError.value = error instanceof Error ? error.message : 'Không đọc được ảnh. Hãy chọn JPEG/PNG/WebP.' }
+  }
+  preparingPhotos.value = false
+}
+function removePending(index: number) { URL.revokeObjectURL(pendingPhotos.value[index].url); pendingPhotos.value.splice(index, 1) }
 const seed = e ?? props.duplicate
 const editCategory = props.category
 const editWallet = props.wallet
@@ -67,6 +98,7 @@ const amount = ref(
 )
 const request_id = crypto.randomUUID()
 const valid = computed(() => {
+  if (preparingPhotos.value || uploadingVideo.value) return false
   if (props.mode === 'category') return !!name.value.trim()
   if (props.mode === 'wallet')
     return !!name.value.trim() && (editWallet !== undefined || /^-?\d{1,12}$/.test(amount.value))
@@ -124,22 +156,44 @@ async function save() {
     !await ask('Ghi nhận', 'Ghi cả các kỳ hằng tháng đã đến hạn từ ngày này?')
   )
     return
+  const videos = pendingPhotos.value.filter(item => isTransactionVideo(item.file))
+  if (videos.length) {
+    uploadingVideo.value = true; photoError.value = ''; videoProgress.value = 0
+    videoController = new AbortController()
+    const total = videos.reduce((sum, item) => sum + item.file.size, 0)
+    try {
+      for (const item of videos) {
+        await stageTransactionVideo(item, mediaBase, props.report.media_limits?.part_bytes ?? 0, videoController.signal, () => {
+          videoProgress.value = Math.round(videos.reduce((sum, video) => sum + video.offset, 0) * 100 / total)
+        })
+      }
+    } catch (error) {
+      if (alive) photoError.value = (error instanceof Error ? error.message : 'Chưa tải được video.') + ' Giữ form rồi bấm Lưu để tiếp tục tải; giao dịch chưa được ghi.'
+      return
+    } finally { uploadingVideo.value = false }
+    if (!alive) return
+  }
+  const payload = {
+    request_id, version: e?.version, amount: amount.value, kind: kind.value, wallet_id: wallet.value,
+    category_id: kind.value === 'transfer' ? null : category.value,
+    to_wallet_id: kind.value === 'transfer' ? target.value : null,
+    occurred_on: day.value, note: note.value, monthly: monthly.value,
+  }
+  let body: object = payload
+  if (pendingPhotos.value.length || removedPhotos.value.length) {
+    const form = new FormData()
+    for (const [key, value] of Object.entries(payload)) if (value !== undefined && value !== null) form.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : String(value))
+    if (e) form.append('_method', 'PUT')
+    for (const photo of pendingPhotos.value.filter(item => !isTransactionVideo(item.file))) form.append('photos[]', photo.file)
+    videos.forEach((item, index) => { form.append(`video_uploads[${index}][id]`, item.uploadId); form.append(`video_uploads[${index}][total]`, String(item.file.size)) })
+    for (const id of removedPhotos.value) form.append('remove_photo_ids[]', String(id))
+    body = form
+  }
   emit(
     'save',
-    e ? 'put' : 'post',
+    body instanceof FormData ? 'post' : e ? 'put' : 'post',
     e ? '/transactions/' + e.id : '/transactions',
-    {
-      request_id,
-      version: e?.version,
-      amount: amount.value,
-      kind: kind.value,
-      wallet_id: wallet.value,
-      category_id: kind.value === 'transfer' ? null : category.value,
-      to_wallet_id: kind.value === 'transfer' ? target.value : null,
-      occurred_on: day.value,
-      note: note.value,
-      monthly: monthly.value,
-    },
+    body,
     day.value,
   )
 }
@@ -148,7 +202,7 @@ async function save() {
   <section class="book-editor">
     <h2>{{ title[mode] }}</h2>
     <p>
-      {{ space }}
+      {{ props.space }}
       <span v-if="mode === 'budget'">
         · {{ viDate(report.month).slice(3) }}</span
       >
@@ -262,6 +316,18 @@ async function save() {
           người có quyền ghi mở sổ.
         </p>
         <p v-if="e?.rule_id">Thay đổi chỉ áp dụng cho lần này.</p>
+        <div class="transaction-attachments">
+          <strong>Ảnh / video đính kèm <small>{{ retainedPhotos.length + pendingPhotos.length }}/6</small></strong>
+          <ImageSourcePicker media :disabled="busy || preparingPhotos || uploadingVideo || retainedPhotos.length + pendingPhotos.length >= 6" @files="addPhotos" />
+          <small v-if="preparingPhotos" role="status">Đang chuẩn bị ảnh…</small>
+          <small v-else>Ảnh và video lưu cùng giao dịch khi bấm Lưu. Video MP4/WebM/MOV tối đa 100 MB/tệp, giữ bản gốc. Giao dịch định kỳ/nhân bản không sao chép tệp.</small>
+          <div v-if="uploadingVideo" role="status"><small>Đang tải video · {{ videoProgress }}%</small><v-progress-linear :model-value="videoProgress" color="primary" /><v-btn type="button" size="small" variant="text" @click="videoController?.abort()">Dừng tải</v-btn></div>
+          <div class="transaction-photo-grid">
+            <div v-for="photo in retainedPhotos" :key="photo.id"><video v-if="photo.mime.startsWith('video/')" :src="photo.url" controls playsinline preload="metadata" /><img v-else :src="photo.url" alt="Ảnh giao dịch đã lưu" /><v-btn type="button" variant="text" color="error" :disabled="busy || uploadingVideo" :icon="mdiClose" aria-label="Gỡ tệp đã lưu khỏi giao dịch" @click="removedPhotos.push(photo.id)" /></div>
+            <div v-for="(photo, index) in pendingPhotos" :key="photo.url"><video v-if="isTransactionVideo(photo.file)" :src="photo.url" controls playsinline preload="metadata" /><img v-else :src="photo.url" alt="Ảnh giao dịch chờ lưu" /><v-btn type="button" variant="text" color="error" :disabled="busy || preparingPhotos || uploadingVideo" :icon="mdiClose" aria-label="Bỏ tệp chờ lưu" @click="removePending(index)" /></div>
+          </div>
+          <v-alert v-if="photoError" type="warning" density="compact">{{ photoError }}</v-alert>
+        </div>
       </template>
       <p v-if="mode === 'wallet'">
         {{ editWallet ? 'Số dư ban đầu được giữ nguyên; hãy dùng giao dịch để điều chỉnh số dư.' : 'Số dư ban đầu được giữ cố định sau khi tạo ví.' }}
@@ -272,9 +338,9 @@ async function save() {
           color="primary"
           type="submit"
           :disabled="!valid"
-          :loading="busy"
+          :loading="busy || uploadingVideo"
           >{{ mode === 'entry' ? 'Lưu giao dịch' : 'Lưu' }}</v-btn><v-btn
-          :disabled="busy"
+          :disabled="busy || uploadingVideo"
           @click="emit('close')"
           >Hủy</v-btn
         >
@@ -283,6 +349,12 @@ async function save() {
   </section>
 </template>
 <style scoped>
+.transaction-attachments { display:grid; gap:10px; min-width:0; border-top:1px solid var(--line); padding-top:14px; }
+.transaction-attachments small { color:var(--muted); font-size:12px; }
+.transaction-photo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(110px,100%),1fr)); gap:8px; }
+.transaction-photo-grid > div { min-width:0; position:relative; }
+.transaction-photo-grid :is(img,video) { display:block; width:100%; max-width:100%; height:110px; object-fit:contain; background:var(--shade); border-radius:8px; }
+.transaction-photo-grid .v-btn { position:absolute; top:0; right:0; background:var(--card); width:36px; height:36px; min-height:36px; }
 .category-hint { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
 .book-editor {
   overflow: auto;

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CompactAction from '../shared/CompactAction.vue'
+import * as compactIcons from '../shared/compactIcons'
+
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
 import { ref, onUnmounted } from "vue";
@@ -221,9 +224,8 @@ load();
             "
             hide-details
           />
-          <v-btn type="submit" color="primary" variant="tonal" :disabled="busy"
-            >Tìm đồ</v-btn
-          >
+          <CompactAction type="submit" color="primary" variant="tonal" :disabled="busy"
+             label="Tìm đồ" :icon="compactIcons.mdiMagnify" />
         </form>
         <div class="actions">
           <v-btn
@@ -232,7 +234,7 @@ load();
             :disabled="busy"
             @click="edit('create')"
             >Thêm đồ dùng</v-btn
-          ><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
+          ><CompactAction :disabled="busy" @click="load()" label="Làm mới" :icon="compactIcons.mdiRefresh" />
         </div></UtilityToolbar
       >
     </section>

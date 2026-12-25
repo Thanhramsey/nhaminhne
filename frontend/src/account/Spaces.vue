@@ -15,14 +15,26 @@ import {
   mdiHomePlusOutline,
   mdiClose,
   mdiPlus,
+  mdiPencilOutline,
 } from '@mdi/js'
 import FamilyAccounts from './FamilyAccounts.vue'
+import RenameSpaceDialog from './RenameSpaceDialog.vue'
 import { api, useAccount, scopes, roles } from './store'
 import { useConfirmation } from '../shared/confirmation'
 
 const ask = useConfirmation()
 const account = useAccount()
 const creating = ref(false)
+const renaming = ref<{ name: string; path: string; title: string } | null>(null)
+function renameActive() {
+  const active = account.profile?.active
+  if (!active || active.type === 'personal') return
+  renaming.value = { name: active.name, path: account.path + '/name', title: active.type === 'household' ? 'Đổi tên hộ gia đình' : 'Đổi tên đại gia đình' }
+}
+function renamed() {
+  renaming.value = null
+  account.run(() => account.load(), 'Đã đổi tên không gian.')
+}
 const roleItems = [
   { title: 'Chỉ xem', value: 'viewer' },
   { title: 'Thành viên', value: 'member' },
@@ -67,6 +79,10 @@ async function change(path: string, next?: string) {
 </script>
 <template>
   <template v-if="account.profile">
+    <div v-if="account.profile.active.type !== 'personal' && (account.profile.active.role === 'owner' || account.profile.active.account_admin)" class="space-rename-bar">
+      <strong>{{ account.profile.active.name }}</strong><v-btn :prepend-icon="mdiPencilOutline" color="primary" variant="tonal" :disabled="account.busy" @click="renameActive">Đổi tên</v-btn>
+    </div>
+    <RenameSpaceDialog v-if="renaming" :name="renaming.name" :path="renaming.path" :title="renaming.title" @close="renaming = null" @saved="renamed" />
     <FamilyAccounts
       v-if="account.profile.active.type === 'family_group'"
       :key="account.profile.active.id"
@@ -305,6 +321,9 @@ async function change(path: string, next?: string) {
   </template>
 </template>
 <style scoped>
+.space-rename-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; margin-bottom:16px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.space-rename-bar strong { min-width:0; overflow-wrap:anywhere; }
+.space-rename-bar .v-btn { flex:none; }
 .membership-panel :deep(.v-input *),
 .space-create-fields :deep(.v-input *) {
   box-sizing: border-box;

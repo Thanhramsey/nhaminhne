@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CompactAction from '../shared/CompactAction.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
 import { VDialog, VCard, VCardText, VCardActions, VSpacer } from 'vuetify/components'
@@ -48,7 +49,7 @@ onMounted(() => run(() => load()))
 <template>
   <div class="documents-view utility-compact">
     <section class="utility-controls-panel">
-      <UtilityToolbar class="document-toolbar"><form @submit.prevent="run(() => load())"><v-text-field v-model.trim="query" label="Tìm giấy tờ" maxlength="100" :disabled="busy" /><v-btn type="submit" variant="tonal" color="primary" :icon="mdiMagnify" aria-label="Tìm giấy tờ" title="Tìm giấy tờ" :disabled="busy" /></form><div class="actions"><v-btn v-if="space.role !== 'viewer'" color="primary" :prepend-icon="mdiPlus" :disabled="busy" @click="edit()">Thêm giấy tờ</v-btn><v-btn :prepend-icon="mdiRefresh" :disabled="busy" @click="run(() => load())">Làm mới</v-btn></div></UtilityToolbar>
+      <UtilityToolbar class="document-toolbar"><form @submit.prevent="run(() => load())"><v-text-field v-model.trim="query" label="Tìm giấy tờ" maxlength="100" :disabled="busy" /><v-btn type="submit" variant="tonal" color="primary" :icon="mdiMagnify" aria-label="Tìm giấy tờ" title="Tìm giấy tờ" :disabled="busy" /></form><div class="actions"><v-btn v-if="space.role !== 'viewer'" color="primary" :prepend-icon="mdiPlus" :disabled="busy" @click="edit()">Thêm giấy tờ</v-btn><CompactAction :icon="mdiRefresh" label="Làm mới" :disabled="busy" @click="run(() => load())" /></div></UtilityToolbar>
       <UtilityToolbar><div class="utility-toolbar-fields"><v-select v-model="category" label="Loại giấy tờ" :items="selectedCategory" :disabled="busy" @update:model-value="run(() => load())" /><v-select v-model="status" label="Hạn sử dụng" :items="[{ title: 'Tất cả', value: 'all' }, { title: 'Đến hạn trong 30 ngày', value: 'soon' }, { title: 'Đã hết hạn', value: 'expired' }]" :disabled="busy" @update:model-value="run(() => load())" /></div></UtilityToolbar>
       <small>{{ space.type === 'personal' ? 'Chỉ mình bạn xem.' : 'Chia sẻ với thành viên trong hộ.' }} Nhắc lúc đã chọn theo giờ Việt Nam; thông báo điện thoại cần bật Push trên thiết bị.</small>
     </section>

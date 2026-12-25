@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import CompactAction from '../shared/CompactAction.vue'
+import * as compactIcons from '../shared/compactIcons'
+
 import HistoryControls from "../shared/HistoryControls.vue"
-import UtilityHelp from '../shared/UtilityHelp.vue'
+import { mdiChevronDown, mdiFilterVariant, mdiPlus, mdiClose, mdiCheckboxMultipleMarkedOutline } from '@mdi/js'
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
 import RecordView from "../shared/RecordView.vue";
 import { ref, computed, onUnmounted, watch } from "vue";
@@ -10,6 +13,7 @@ import {
   VCheckbox,
   VCheckboxBtn,
   VProgressLinear,
+  VExpandTransition,
 } from "vuetify/components";
 import axios from "axios";
 import { api, useAccount } from "../account/store";
@@ -20,10 +24,15 @@ import RecordLifecycle from "../finance/RecordLifecycle.vue";
 import { useConfirmation } from '../shared/confirmation'
 
 const ask = useConfirmation()
+const filtersOpen = ref(false), overviewOpen = ref(false), historyOpen = ref(false)
 type Period = {
   id: number;
   sequence: number;
   due_on: string;
+  period_month?: string;
+  statement_on?: string;
+  payment_due_on?: string;
+  overdue?: boolean;
   amount: string;
   payment_id: number | null;
   paid_on: string | null;
@@ -79,6 +88,11 @@ const now = today(),
   month = ref(now.slice(5, 7)),
   monthKey = computed(() => year.value + "-" + month.value);
 const shownMonth = ref(monthKey.value);
+const shownPeriodMonth = ref('');
+const monthText = (value:string) => value.slice(5,7)+'/'+value.slice(0,4)
+const periodMonthLabel = computed(()=>monthText(shownPeriodMonth.value||shownMonth.value))
+const periodLabel = (p:Period) => monthText(p.period_month??p.due_on.slice(0,7))
+const dueDate = (p:Period) => p.payment_due_on??p.due_on
 const monthLabel = computed(
   () => shownMonth.value.slice(5) + "/" + shownMonth.value.slice(0, 4),
 );
@@ -120,7 +134,7 @@ const periodPage = ref(1)
 const periodStatus = ref("all")
 const matchingPeriods = computed(() => (detail.value?.periods ?? []).filter((p) =>
   (periodStatus.value === "all" || (periodStatus.value === "paid" ? !!p.payment_id : !p.payment_id)) &&
-  (!periodQuery.value.trim() || [String(p.sequence), viDate(p.due_on), p.payment_note ?? ""].some((v) => v.toLocaleLowerCase("vi").includes(periodQuery.value.trim().toLocaleLowerCase("vi"))))))
+  (!periodQuery.value.trim() || [String(p.sequence), periodLabel(p), viDate(dueDate(p)), p.statement_on?viDate(p.statement_on):'', p.payment_note ?? ""].some((v) => v.toLocaleLowerCase("vi").includes(periodQuery.value.trim().toLocaleLowerCase("vi"))))))
 const periodLast = computed(() => Math.max(1, Math.ceil(matchingPeriods.value.length / 12)))
 const visiblePeriods = computed(() => matchingPeriods.value.slice((periodPage.value - 1) * 12, periodPage.value * 12))
 watch([periodQuery, periodStatus], () => { periodPage.value = 1 })
@@ -292,6 +306,7 @@ const visibleNote = (s: string | null) =>
       "Nhập theo sheet người dùng cung cấp. Hạn ngày 21. Làm tròn VND nguyên, điều chỉnh kỳ cuối; giữ ô đã tích, chưa rõ ngày đóng.",
       "",
     )
+    .replace(/Nhập từ ô đã tích trong sheet;?\s*chưa xác định ngày thanh toán thực tế\.?/gi, '')
     .trim();
 const cardIcon = (s: string) =>
   /điện thoại/i.test(s)
@@ -347,7 +362,7 @@ function disabled() {
 }
 async function fetch() {
   const { data } = await api.get(root, {
-    params: { month: monthKey.value },
+    params: { month: monthKey.value, cycle:'statement21_due15' },
     signal,
   });
   if (!data.enabled) {
@@ -359,9 +374,10 @@ async function fetch() {
   batchItems.value = [];
   summary.value = data.summary;
   shownMonth.value = data.month;
+  shownPeriodMonth.value = data.period_month;
 }
 async function fetchDetail(id: number, page = 1) {
-  const { data } = await api.get(root + "/" + id, { params: { page, q: historyQuery.value || undefined }, signal });
+  const { data } = await api.get(root + "/" + id, { params: { page, q: historyQuery.value || undefined, cycle:'statement21_due15' }, signal });
   if (!data.enabled) {
     disabled();
     return;
@@ -463,7 +479,7 @@ async function togglePayExpense(value: boolean | null) {
   }
 }
 async function show(r: Contract, page = 1) {
-  if (!detailOpen.value || detail.value?.contract.id !== r.id) { historyQuery.value = ""; periodQuery.value = ""; periodStatus.value = "all"; periodPage.value = 1; }
+  if (!detailOpen.value || detail.value?.contract.id !== r.id) { historyOpen.value = false; historyQuery.value = ""; periodQuery.value = ""; periodStatus.value = "all"; periodPage.value = 1; }
   await run(async () => {
     await fetchDetail(r.id, page);
     if (detail.value) detailOpen.value = true;
@@ -545,7 +561,7 @@ load();
       </div>
     </section>
     <v-alert v-if="error && !open" type="error">{{ error }}</v-alert>
-    <p role="status">{{ busy ? "Đang cập nhật trả góp…" : notice }}</p>
+    <p v-if="busy||notice" role="status">{{ busy ? "Đang cập nhật trả góp…" : notice }}</p>
     <section v-if="enabled === false">
       <h3>Sổ thu chi đang tắt</h3>
       <p>
@@ -555,113 +571,49 @@ load();
       <v-btn color="primary" @click="$emit('finance')">Mở sổ thu chi</v-btn>
     </section>
     <template v-if="enabled">
-      <section class="utility-controls-panel">
-        <UtilityToolbar
-          ><div class="utility-toolbar-fields">
-            <v-select
-              label="Tháng theo dõi"
-              v-model="month"
-              :disabled="busy"
-              :items="
-                Array.from({ length: 12 }, (_, i) => ({
-                  title: 'Tháng ' + (i + 1),
-                  value: String(i + 1).padStart(2, '0'),
-                }))
-              "
-              hide-details
-            />
-            <v-select
-              label="Năm theo dõi"
-              v-model="year"
-              :disabled="busy"
-              :items="Array.from({ length: 100 }, (_, i) => String(2000 + i))"
-              hide-details
-            />
-            <v-btn
-              :disabled="busy"
-              color="primary"
-              variant="tonal"
-              @click="load()"
-              >Xem tháng</v-btn
-            ><v-btn
+      <div class="installment-topbar">
+        <v-btn variant="tonal" color="primary" :prepend-icon="mdiFilterVariant" :aria-expanded="filtersOpen" @click="filtersOpen=!filtersOpen">{{ monthLabel }} <v-icon :icon="mdiChevronDown" :class="{'installment-rotated':filtersOpen}" /></v-btn>
+        <v-btn v-if="space.role!=='viewer'" color="primary" :prepend-icon="mdiPlus" :disabled="busy" @click="edit()">Thêm khoản</v-btn>
+      </div>
+      <VExpandTransition><section v-show="filtersOpen" class="utility-controls-panel installment-filters">
+        <UtilityToolbar><div class="installment-filter-fields">
+          <v-select v-model="month" label="Tháng sao kê" :disabled="busy" hide-details :items="Array.from({length:12},(_,i)=>({title:'Tháng '+(i+1),value:String(i+1).padStart(2,'0')}))" />
+          <v-select v-model="year" label="Năm" :disabled="busy" hide-details :items="Array.from({length:100},(_,i)=>String(2000+i))" />
+          <v-text-field v-model.trim="query" label="Tìm tên, đơn vị" maxlength="100" hide-details :disabled="busy" :prepend-inner-icon="compactIcons.mdiMagnify" />
+          <v-select v-model="filter" label="Trạng thái" hide-details :items="[{title:'Tất cả',value:'all'},...Object.entries(labels).map(([value,title])=>({value,title}))]" />
+          <div class="installment-filter-actions"><v-btn variant="tonal" color="primary" :disabled="busy" @click="load()">Xem tháng</v-btn><CompactAction :disabled="busy" label="Làm mới" :icon="compactIcons.mdiRefresh" @click="load()" /></div>
+        </div></UtilityToolbar>
+      </section></VExpandTransition>
+      <div class="installment-overview">
+        <button type="button" class="installment-overview-toggle" :aria-expanded="overviewOpen" @click="overviewOpen=!overviewOpen">
+          <span><strong>Sao kê {{ monthLabel }} · Kỳ {{ periodMonthLabel }}</strong><small>Còn phải đóng {{ money(summary.remaining) }}</small></span><v-icon :icon="mdiChevronDown" :class="{'installment-rotated':overviewOpen}" />
+        </button>
+        <VExpandTransition><div v-show="overviewOpen" class="installment-overview-body">
+          <div class="installments-summary">
+            <section><span>Tổng kỳ {{ periodMonthLabel }}</span><strong>{{ money(summary.due) }}</strong></section>
+            <section><span>Đã ghi cho kỳ</span><strong>{{ money(summary.covered) }}</strong></section>
+            <section><span>Còn phải đóng</span><strong>{{ money(summary.remaining) }}</strong></section>
+            <section><span>Thực đóng tháng {{ monthLabel }}</span><strong>{{ money(summary.actual) }}</strong></section>
+          </div>
+          <small v-if="summary.undated&&BigInt(summary.undated)>0n" class="installment-undated">{{ money(summary.undated) }} đã đóng chưa có ngày, không tính vào thực đóng tháng.</small>
+        </div></VExpandTransition>
+      </div>
+      <RecordView preference="installments" class="installment-records">
+        <template #toolbar-start>
+          <div class="installments-list-heading">
+            <p :aria-label="`${filtered.length} / ${rows.length} khoản phù hợp`">{{ filtered.length }}/{{ rows.length }} khoản</p>
+            <CompactAction
               v-if="space.role !== 'viewer'"
+              :label="batchMode ? 'Kết thúc chọn nhiều' : 'Chọn nhiều kỳ'"
+              :icon="batchMode ? mdiClose : mdiCheckboxMultipleMarkedOutline"
+              :aria-pressed="batchMode"
               :disabled="busy"
+              variant="tonal"
               color="primary"
-              @click="edit()"
-              >Thêm khoản mua góp</v-btn
-            >
-          </div></UtilityToolbar
-        >
-        <UtilityHelp><p>
-          {{ space.type === "personal" ? "🔒 Riêng tư" : "🏠 Chia sẻ toàn hộ" }}
-          · Theo dõi thủ công, không đối soát ngân hàng hoặc thay số dư ví. Chỉ
-          tích khi bạn đã đóng đủ kỳ.
-        </p></UtilityHelp>
-      </section>
-      <div class="installments-summary">
-        <section>
-          <span>Theo lịch tháng {{ monthLabel }}</span
-          ><strong>{{ money(summary.due) }}</strong
-          ><small>Tổng các kỳ của tháng trong toàn sổ</small>
-        </section>
-        <section>
-          <span>Đã ghi cho các kỳ tháng này</span
-          ><strong>{{ money(summary.covered) }}</strong
-          ><small>Có thể ghi đóng sớm hoặc muộn</small>
-        </section>
-        <section>
-          <span>Còn phải đóng cho tháng này</span
-          ><strong>{{ money(summary.remaining) }}</strong
-          ><small>Chỉ những kỳ chưa được tích</small>
-        </section>
-        <section>
-          <span>Thực đóng trong tháng</span
-          ><strong>{{ money(summary.actual) }}</strong
-          ><small>Theo ngày đóng, có thể khác tháng đến hạn</small>
-        </section>
-      </div>
-      <p v-if="summary.undated && BigInt(summary.undated) > 0n" class="note">
-        Có {{ money(summary.undated) }} đã tích từ lịch sử chưa rõ ngày thực
-        đóng trong toàn sổ; chưa tính vào tổng thực đóng theo tháng.
-      </p>
-      <section class="utility-controls-panel">
-        <UtilityToolbar
-          ><div class="utility-toolbar-fields">
-            <v-text-field
-              label="Tìm khoản trả góp"
-              v-model.trim="query"
-              hide-details
-              maxlength="100"
-            /><v-select
-              label="Lọc trạng thái trả góp"
-              v-model="filter"
-              :items="[
-                { title: 'Tất cả', value: 'all' },
-                ...Object.entries(labels).map(([value, title]) => ({
-                  value,
-                  title,
-                })),
-              ]"
-              hide-details
-            /><v-btn :disabled="busy" @click="load()">Làm mới</v-btn>
-          </div></UtilityToolbar
-        >
-      </section>
-      <div class="installments-list-heading">
-        <p>{{ filtered.length }} / {{ rows.length }} khoản phù hợp</p>
-        <div class="actions" v-if="space.role !== 'viewer'">
-          <v-btn
-            :disabled="busy"
-            variant="tonal"
-            color="primary"
-            @click="toggleBatch"
-            >{{ batchMode ? "Kết thúc chọn nhiều" : "Chọn nhiều kỳ" }}</v-btn
-          >
-          <v-btn v-if="batchMode" :disabled="busy" @click="selectMonth"
-            >Chọn tất cả kỳ tháng này</v-btn
-          >
-        </div>
-      </div>
+              @click="toggleBatch"
+            />
+          </div>
+        </template>
       <div v-if="batchMode" class="installment-batch-bar">
         <div>
           <strong
@@ -671,6 +623,7 @@ load();
           <p>Chọn các kỳ đã đóng đủ rồi xác nhận ngày đóng một lần.</p>
         </div>
         <div class="installment-batch-actions">
+        <v-btn :disabled="busy" @click="selectMonth">Chọn tất cả kỳ tháng này</v-btn>
         <v-btn
           color="primary"
           :disabled="busy || !batchItems.length"
@@ -684,7 +637,6 @@ load();
         Chưa có khoản phù hợp. Thêm khoản mua góp bằng thông tin hợp đồng bạn
         muốn theo dõi.
       </p>
-      <RecordView preference="installments" class="installment-records">
         <div data-records class="installments-grid">
           <section
             class="installment-card"
@@ -741,7 +693,7 @@ load();
                   "
                   :aria-label="
                     (batchMode ? 'Chọn kỳ ' : 'Đã đóng kỳ ') +
-                    viDate(r.month_period.due_on) +
+                    viDate(dueDate(r.month_period)) +
                     ' · ' +
                     r.name
                   "
@@ -753,11 +705,11 @@ load();
                 />
                 <div>
                   <strong
-                    >Kỳ {{ r.month_period.sequence }} ·
+                    >Kỳ {{ r.month_period.sequence }} · {{ periodLabel(r.month_period) }} ·
                     {{ money(r.month_period.amount) }}</strong
                   >
                   <p>
-                    Hạn {{ viDate(r.month_period.due_on)
+                    Hạn {{ viDate(dueDate(r.month_period))
                     }}{{
                       r.month_period.payment_id
                         ? r.month_period.paid_on
@@ -769,7 +721,7 @@ load();
                 </div>
               </div>
               <p v-else-if="r.state !== 'completed'" class="installment-no-period">
-                Tháng {{ monthLabel }} không có kỳ đóng.
+                Sao kê {{ monthLabel }} không có kỳ đóng.
               </p>
               <p v-if="r.overdue && r.next_due_on" class="installment-overdue-note">
                 Quá hạn {{ viDate(r.next_due_on) }} · {{ money(r.next_amount!) }}
@@ -793,14 +745,11 @@ load();
                   @click="remove(r)"
                   >Xóa</v-btn
                 >
-              </div>
-              <details
-                v-if="space.role === 'owner'"
-                class="installment-management"
-              >
-                <summary>Thêm</summary>
                 <RecordLifecycle
                   v-if="space.role === 'owner'"
+                  inline
+                  hide-export
+                  state-color="error"
                   :root="root"
                   :id="r.id"
                   :version="r.version"
@@ -809,7 +758,7 @@ load();
                   :disabled="busy"
                   @refresh="load()"
                 />
-              </details>
+              </div>
             </div>
           </section>
         </div>
@@ -817,28 +766,23 @@ load();
     </template>
     <v-dialog
       v-model="detailOpen"
-      class="installment-dialog"
+      class="installment-dialog installment-schedule-dialog"
       attach=".v-application"
       :persistent="busy"
       aria-label="Lịch trả góp"
       ><section v-if="detail">
-        <h2>{{ detail.contract.name }}</h2>
-        <p>
-          {{ detail.contract.paid_count }} / {{ detail.contract.terms }} kỳ ·
-          Còn {{ money(detail.contract.remaining) }}
-        </p>
-        <p>
-          Đã đóng {{ money(detail.contract.paid_total) }} / {{ money(detail.contract.total) }}
-          <span v-if="detail.contract.principal !== detail.contract.total"> · Gốc {{ money(detail.contract.principal) }}</span>
-        </p>
+        <header class="installment-detail-header"><div><small>Lịch đóng kỳ</small><h2>{{ detail.contract.name }}</h2></div><v-btn :icon="mdiClose" variant="text" aria-label="Đóng lịch các kỳ" :disabled="busy" @click="detailOpen=false" /></header>
+        <div class="installment-detail-summary">
+          <div><small>Đã đóng {{ detail.contract.paid_count }}/{{ detail.contract.terms }} kỳ</small><strong>{{ money(detail.contract.paid_total) }}</strong></div>
+          <div><small>Còn lại</small><strong>{{ money(detail.contract.remaining) }}</strong></div>
+          <v-progress-linear :model-value="detail.contract.paid_count*100/detail.contract.terms" color="primary" height="4" rounded />
+          <small class="installment-detail-total">Tổng {{ money(detail.contract.total) }}<span v-if="detail.contract.principal!==detail.contract.total"> · Gốc {{ money(detail.contract.principal) }}</span></small>
+        </div>
         <p v-if="detail.contract.provider">{{ detail.contract.provider }}</p>
         <p v-if="visibleNote(detail.contract.note)">{{ visibleNote(detail.contract.note) }}</p>
-        <p>
-          Tích kỳ nào đã đóng đủ. Bỏ tích sẽ giữ dấu điều chỉnh trong lịch sử.
-        </p>
         <div v-if="canWrite(detail.contract)" class="actions">
           <v-btn :disabled="busy" @click="toggleBatch">{{
-            batchMode ? "Kết thúc chọn nhiều" : "Chọn nhiều kỳ trong lịch"
+            batchMode ? "Xong chọn kỳ" : "Chọn nhiều kỳ"
           }}</v-btn>
           <v-btn v-if="batchMode" :disabled="busy" @click="selectDetail"
             >Chọn tất cả kỳ chưa đóng</v-btn
@@ -860,11 +804,13 @@ load();
           <HistoryControls v-model:query="periodQuery" :page="periodPage" :last="periodLast" :count="matchingPeriods.length" :busy="busy" label="Tìm kỳ, ngày hạn, ghi chú" @search="periodPage = 1" @page="periodPage = $event">
             <v-select v-model="periodStatus" label="Trạng thái kỳ" density="compact" hide-details :disabled="busy" :items="[{ title: 'Tất cả kỳ', value: 'all' }, { title: 'Đã đóng', value: 'paid' }, { title: 'Chưa đóng', value: 'unpaid' }]" @update:model-value="periodPage = 1" />
           </HistoryControls>
-          <div
+          <article
             v-for="p in visiblePeriods"
             :key="p.id"
-            class="installment-period-row"
+            class="installment-schedule-item"
+            :class="{'is-paid':!!p.payment_id,'is-selected':batchHas(p.id)}"
           >
+            <div class="schedule-item-check">
             <v-checkbox-btn
               :model-value="!!p.payment_id || batchHas(p.id)"
               :disabled="
@@ -874,7 +820,7 @@ load();
               "
               :aria-label="
                 (batchMode ? 'Chọn kỳ ' : 'Đã đóng kỳ ') +
-                viDate(p.due_on) +
+                viDate(dueDate(p)) +
                 ' · ' +
                 detail.contract.name
               "
@@ -884,24 +830,26 @@ load();
                   : tick(detail.contract, p)
               "
             />
-            <div>
-              <strong>Kỳ {{ p.sequence }} · {{ viDate(p.due_on) }}</strong>
-              <p>
+            </div>
+            <div class="schedule-item-body">
+              <header class="schedule-item-heading"><strong>Kỳ {{ p.sequence }} · {{ periodLabel(p) }}</strong><strong class="schedule-item-amount">{{ money(p.amount) }}</strong></header>
+              <div class="schedule-item-dates"><span v-if="p.statement_on">Sao kê {{ viDate(p.statement_on) }}</span><span>Hạn {{ viDate(dueDate(p)) }}</span></div>
+              <p class="schedule-item-status">
                 {{
                   p.payment_id
                     ? p.paid_on
-                      ? "Đã ghi đóng " + viDate(p.paid_on)
-                      : "Đã đóng, chưa rõ ngày thực đóng"
-                    : p.due_on < now
+                      ? "Đã đóng " + viDate(p.paid_on)
+                      : "Đã đóng · Chưa có ngày"
+                    : p.overdue
                       ? "Chưa đóng · quá hạn"
                       : "Chưa đóng"
-                }}{{ p.payment_note ? " · " + p.payment_note : "" }}
+                }}<span v-if="visibleNote(p.payment_note)"> · {{ visibleNote(p.payment_note) }}</span>
               </p>
             </div>
-            <strong>{{ money(p.amount) }}</strong>
-          </div>
+          </article>
         </div>
-        <h3>Lịch sử ghi nhận</h3>
+        <button type="button" class="installment-history-toggle" :aria-expanded="historyOpen" @click="historyOpen=!historyOpen">Lịch sử ghi nhận <v-icon :icon="mdiChevronDown" :class="{'installment-rotated':historyOpen}" /></button>
+        <VExpandTransition><div v-show="historyOpen">
         <HistoryControls v-model:query="historyQuery" :page="detail.history_page" :last="detail.history_last_page" :busy="busy" label="Tìm ghi chú đóng kỳ" @search="show(detail.contract)" @page="show(detail.contract, $event)" />
         <p v-if="!detail.history.length">Chưa có lịch sử.</p>
         <article
@@ -915,23 +863,15 @@ load();
           >
           <p>
             Ngày đóng
-            {{ h.paid_on ? viDate(h.paid_on) : "chưa xác định (lịch sử nhập)"
-            }}{{ h.note ? " · " + h.note : "" }}
+            {{ h.paid_on ? viDate(h.paid_on) : "chưa xác định"
+            }}<span v-if="visibleNote(h.note)"> · {{ visibleNote(h.note) }}</span>
           </p>
           <p v-if="h.finance_linked" class="installment-finance-status">Đã ghi vào Thu chi.</p>
           <v-btn v-else-if="detail && canWrite(detail.contract) && h.paid_on && !h.voided_at" size="small" variant="tonal" :disabled="busy" @click="linkExistingPayment(h)">Bổ sung vào Thu chi</v-btn>
         </article>
-        <div class="actions">
-          <v-btn
-            :disabled="busy || detail.history_page === 1"
-            @click="show(detail.contract, detail.history_page - 1)"
-            >Trước</v-btn
-          >{{ detail.history_page }} / {{ detail.history_last_page
-          }}<v-btn
-            :disabled="busy || detail.history_page === detail.history_last_page"
-            @click="show(detail.contract, detail.history_page + 1)"
-            >Sau</v-btn
-          ><v-btn :disabled="busy" @click="detailOpen = false"
+        </div></VExpandTransition>
+        <div class="actions installment-detail-close">
+          <v-btn :disabled="busy" @click="detailOpen = false"
             >Đóng lịch các kỳ</v-btn
           >
         </div>
@@ -955,7 +895,7 @@ load();
             <div>
               <strong>{{ x.contract.name }}</strong>
               <p>
-                Kỳ {{ x.period.sequence }} · Hạn {{ viDate(x.period.due_on) }}
+                Kỳ {{ x.period.sequence }} · {{ periodLabel(x.period) }} · Hạn {{ viDate(dueDate(x.period)) }}
               </p>
             </div>
             <strong>{{ money(x.period.amount) }}</strong>
@@ -1086,11 +1026,11 @@ load();
               />
               <DateField
                 v-if="!financialLocked"
-                label="Ngày đến hạn kỳ đầu"
+                label="Ngày thuộc tháng kỳ đầu"
                 v-model="first"
               />
               <p v-else>
-                Ngày đến hạn kỳ đầu {{ viDate(first) }}. Lịch tiền giữ nguyên vì
+                Tháng kỳ đầu {{ monthText(first.slice(0,7)) }}. Lịch tiền giữ nguyên vì
                 đã có lịch sử.
               </p>
               <v-select
@@ -1142,7 +1082,7 @@ load();
               ><h3>{{ selected?.name }}</h3>
               <p>
                 Kỳ {{ pending?.sequence }} · Hạn
-                {{ pending ? viDate(pending.due_on) : "" }}
+                {{ pending ? viDate(dueDate(pending)) : "" }}
               </p>
               <strong class="installment-paid-amount">{{
                 pending ? money(pending.amount) : ""
@@ -1311,12 +1251,6 @@ load();
   gap: 14px;
   border: 0;
   min-width: 0;
-}
-.installment-dialog input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  vertical-align: middle;
-  margin-right: 8px;
 }
 .installment-pair {
   display: grid;
@@ -1502,7 +1436,21 @@ load();
   cursor: pointer;
   padding: 6px 0;
 }
-.installments-list-heading,
+.installments-list-heading {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 !important;
+}
+.installments-list-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
 .installment-batch-bar {
   display: flex;
   align-items: center;
@@ -1728,5 +1676,59 @@ load();
   .installments-module .installment-records.record-view-list .record-body {
     grid-column: 1;
   }
+}
+</style>
+
+<style>
+.installments-module .installment-topbar { display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px; }
+.installments-module .installment-topbar .v-btn { min-height:44px;font-size:13px; }
+.installments-module .installment-overview { border:1px solid var(--line);border-radius:13px;background:var(--card);margin-bottom:12px;overflow:hidden; }
+.installment-overview-toggle { display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 15px;text-align:left;color:var(--ink);min-height:60px; }
+.installment-overview-toggle>span { display:grid;gap:4px;min-width:0; }.installment-overview-toggle strong { font-size:13px; }.installment-overview-toggle small { font-size:12px;color:var(--accent);font-weight:600; }
+.installment-overview-body { padding:0 12px 12px; }
+.installments-module .installments-summary { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0; }
+.installments-module .installments-summary>section { display:grid;gap:6px;padding:12px;margin:0;border:0;background:var(--shade);border-radius:9px;box-shadow:none;min-width:0; }
+.installments-module .installments-summary span { font-size:11px;color:var(--muted); }.installments-module .installments-summary strong { font-size:16px;overflow-wrap:anywhere;margin:0; }
+.installment-undated { display:block;margin-top:9px;color:var(--muted);font-size:11px;line-height:1.5; }
+.installments-module .installment-filters .installment-filter-fields { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;min-width:0; }
+.installments-module .installment-filter-actions { grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:8px; }
+.installments-module .installment-filters .v-input { min-width:0; }.installments-module .installment-filters .utility-toolbar { margin:0; }
+.installment-overview-toggle .v-icon,.installment-topbar .v-icon,.installment-history-toggle .v-icon { transition:transform .18s ease; }.installment-rotated { transform:rotate(180deg); }
+.installment-schedule-dialog.v-dialog>.v-overlay__content>section { padding:18px; }
+.installment-detail-header { display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px; }
+.installment-detail-header>div { min-width:0; }.installment-detail-header h2 { margin:3px 0 0;font-size:18px;line-height:1.4;overflow-wrap:anywhere; }.installment-detail-header small { color:var(--muted);font-size:11px; }
+.installment-detail-summary { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;background:var(--soft);border-radius:12px;margin-bottom:12px; }
+.installment-detail-summary>div:not(.v-progress-linear) { display:grid;gap:5px;min-width:0; }.installment-detail-summary small { font-size:11px;color:var(--muted); }.installment-detail-summary strong { font-size:17px;overflow-wrap:anywhere;color:var(--accent); }.installment-detail-summary>.v-progress-linear,.installment-detail-total { grid-column:1/-1; }
+.installment-schedule-dialog .installment-timeline { display:grid;gap:7px;margin-top:10px; }
+.installment-schedule-dialog .history-controls { margin:4px 0 6px; }.installment-schedule-dialog .history-controls .utility-toolbar form { display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px; }.installment-schedule-dialog .history-controls .utility-toolbar form>.v-select { grid-column:1/-1; }.installment-schedule-dialog .history-controls .utility-toolbar form>.v-text-field:first-child { grid-column:auto; }
+.installment-schedule-dialog .history-controls-pages { font-size:11px; }.installment-schedule-dialog .history-controls-pages .v-btn { padding:0;min-width:36px; }
+.installment-history-toggle { display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font-size:13px;font-weight:600;text-align:left;min-height:48px;padding:10px 0;border-bottom:1px solid var(--line);margin-top:12px;color:var(--ink); }
+.installment-schedule-dialog .installment-detail-close { justify-content:flex-end;margin-top:12px; }
+@media(max-width:959px) {
+ .installments-module .installment-filters .installment-filter-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }.installments-module .installment-filters .installment-filter-fields>.v-text-field:not(.v-select) { grid-column:1/-1; }
+ .installments-module .installments-summary { grid-template-columns:repeat(2,minmax(0,1fr));gap:6px; }.installments-module .installments-summary>section { padding:10px; }.installments-module .installments-summary strong { font-size:15px; }
+ .installment-schedule-dialog.v-dialog>.v-overlay__content>section { padding:13px; }.installment-detail-header h2 { font-size:16px; }.installment-detail-summary strong { font-size:15px; }
+ .installment-schedule-dialog> .v-overlay__content>section>.actions .v-btn { font-size:12px;min-height:44px; }
+}
+@media(prefers-reduced-motion:reduce) { .installment-overview-toggle .v-icon,.installment-topbar .v-icon,.installment-history-toggle .v-icon { transition:none; } }
+</style>
+
+<style>
+.installment-schedule-dialog .installment-schedule-item { display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:start;min-width:0;padding:12px 10px;margin:0;border:1px solid var(--line);border-radius:11px;background:var(--card); }
+.installment-schedule-dialog .installment-schedule-item.is-paid { background:var(--soft);border-color:transparent; }
+.installment-schedule-dialog .installment-schedule-item.is-selected { border-color:var(--accent); }
+.installment-schedule-dialog .schedule-item-check { grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:center;width:40px;min-width:0;min-height:44px; }
+.installment-schedule-dialog .schedule-item-check>.v-selection-control { flex:0 0 auto;min-width:0;margin:0; }
+.installment-schedule-dialog .schedule-item-body { grid-column:2;grid-row:1;display:grid;gap:5px;min-width:0; }
+.installment-schedule-dialog .schedule-item-heading { display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;min-width:0; }
+.installment-schedule-dialog .schedule-item-heading>strong { font-size:13px;line-height:1.5;margin:0; }
+.installment-schedule-dialog .schedule-item-heading>.schedule-item-amount { margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.installment-schedule-dialog .schedule-item-dates { display:flex;flex-wrap:wrap;gap:2px 12px;min-width:0;font-size:11px;line-height:1.5;color:var(--muted); }
+.installment-schedule-dialog .schedule-item-dates>span { white-space:nowrap; }
+.installment-schedule-dialog .schedule-item-status { margin:0;font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere; }
+@media(max-width:599px) {
+ .installment-schedule-dialog .installment-schedule-item { grid-template-columns:36px minmax(0,1fr);padding:10px 8px;gap:6px; }
+ .installment-schedule-dialog .schedule-item-check { width:36px; }
+ .installment-schedule-dialog .schedule-item-heading>strong { font-size:12px; }
 }
 </style>

@@ -7,7 +7,8 @@ import {
   mdiWeatherPouring, mdiFamilyTree, mdiAccountGroupOutline, mdiBookOpenPageVariantOutline,
 } from '@mdi/js'
 
-export type DailyKey = 'fuel' | 'gold' | 'coffee' | 'outage' | 'football' | 'rain' | 'rates' | 'inspection' | 'meals'
+export const dailyKeys = ['fuel', 'gold', 'coffee', 'outage', 'football', 'rain', 'rates', 'inspection', 'meals'] as const
+export type DailyKey = typeof dailyKeys[number]
 export type Scope = 'personal' | 'household' | 'family_group'
 export type Tool = {
   key: string

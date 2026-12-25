@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { VBtn, VIcon, VDialog, VCard, VCheckbox } from 'vuetify/components'
+import { VBtn, VIcon, VDialog, VCard, VCheckbox, VTextField } from 'vuetify/components'
 import { mdiArrowUp, mdiArrowDown, mdiTuneVariant } from '@mdi/js'
 type Action = { key: string; title: string; icon: string }
 const props = defineProps<{ options: Action[]; preferenceKey: string }>()
@@ -8,6 +8,9 @@ const emit = defineEmits<{ open: [key: string] }>()
 const keys = ref<string[]>([])
 const draft = ref<string[]>([])
 const editing = ref(false)
+const query = ref('')
+const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd')
+const matching = computed(() => props.options.filter(option => normalize(option.title).includes(normalize(query.value.trim()))))
 const storageError = ref(false)
 const visible = computed(() => keys.value.map((key) => props.options.find((a) => a.key === key)).filter((a): a is Action => !!a))
 const minimum = computed(() => Math.min(4, props.options.length))
@@ -19,7 +22,7 @@ watch(() => [props.preferenceKey, props.options.map((a) => a.key).join(',')], ()
   const restored = Array.isArray(selected) ? [...new Set(selected.filter((key): key is string => typeof key === 'string' && allowed.includes(key)))].slice(0, 6) : []
   keys.value = restored.length >= minimum.value ? restored : allowed.slice(0, 6)
 }, { immediate: true })
-function configure() { draft.value = [...keys.value]; storageError.value = false; editing.value = true }
+function configure() { draft.value = [...keys.value]; query.value = ''; storageError.value = false; editing.value = true }
 function toggle(key: string, checked: boolean | null) {
   if (checked && !draft.value.includes(key) && draft.value.length < 6) draft.value.push(key)
   else if (!checked) draft.value = draft.value.filter((k) => k !== key)
@@ -47,7 +50,9 @@ function save() {
     <v-dialog v-model="editing" max-width="640" attach=".v-application" scrollable aria-label="Tùy chỉnh lối tắt Trang chủ">
       <v-card class="pa-4 shortcut-customizer">
         <h2>Lối tắt của bạn</h2><p>Chọn {{ minimum }}–6 mục. Dùng mũi tên để sắp xếp.</p>
-        <div class="shortcut-option-grid"><v-checkbox v-for="action in options" :key="action.key" :model-value="draft.includes(action.key)" :disabled="draft.length >= 6 && !draft.includes(action.key)" :label="action.title" density="compact" hide-details @update:model-value="toggle(action.key, $event)" /></div>
+        <v-text-field :model-value="query" @update:model-value="query = $event ?? ''" label="Tìm tiện ích để ghim" density="compact" variant="outlined" hide-details clearable maxlength="100" />
+        <p>{{ draft.length }}/6 đã chọn · {{ matching.length }} mục phù hợp</p>
+        <div class="shortcut-option-grid"><v-checkbox v-for="action in matching" :key="action.key" :model-value="draft.includes(action.key)" :disabled="draft.length >= 6 && !draft.includes(action.key)" :label="action.title" density="compact" hide-details @update:model-value="toggle(action.key, $event)" /></div>
         <h3>Thứ tự hiển thị · {{ draft.length }}/6</h3>
         <div v-for="(key, index) in draft" :key="key" class="shortcut-order-row"><span>{{ index + 1 }}. {{ options.find((a) => a.key === key)?.title }}</span><v-btn icon variant="text" :disabled="index === 0" :aria-label="'Đưa ' + options.find((a) => a.key === key)?.title + ' lên'" @click="move(index, -1)"><v-icon :icon="mdiArrowUp" size="20" /></v-btn><v-btn icon variant="text" :disabled="index === draft.length - 1" :aria-label="'Đưa ' + options.find((a) => a.key === key)?.title + ' xuống'" @click="move(index, 1)"><v-icon :icon="mdiArrowDown" size="20" /></v-btn></div>
         <div class="shortcut-customizer-footer"><v-btn variant="text" @click="draft = options.slice(0, 6).map((a) => a.key)">Mặc định</v-btn><v-btn variant="text" @click="editing = false">Hủy</v-btn><v-btn color="primary" :disabled="draft.length < minimum || draft.length > 6" @click="save">Lưu lối tắt</v-btn></div>

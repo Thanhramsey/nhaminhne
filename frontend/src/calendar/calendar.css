@@ -89,13 +89,13 @@ article,
   font-size: 11px;
 }
 .days .today {
-  box-shadow: inset 0 0 0 2px #167c68;
+  box-shadow: inset 0 0 0 2px var(--brand-solid, #167c68);
 }
 .days button:hover {
   background: var(--soft);
 }
 .days button[aria-pressed='true'] {
-  background: #167c68;
+  background: var(--brand-solid, #167c68);
   color: white;
 }
 .days .festival:before {

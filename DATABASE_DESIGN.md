@@ -1,5 +1,12 @@
 # Thiết kế dữ liệu
 
+## Đổi tên không gian theo quyền admin
+Không migration/bảng mới: chỉ sửa name/updated_at của households hoặc family_groups, không đổi ID/FK/membership. Owner hộ đổi tên hộ; owner/admin family đổi tên family và các hộ liên kết family_account_households còn phê duyệt bởi chủ hộ hiện hành (yêu cầu mới). Chỉ quyền sửa nhãn, không kế thừa quyền dữ liệu hộ. Ghi transaction+lock, so expected_name chống ghi đè; audit không tên. docs/FAMILY_ACCOUNTS.md.
+
+## Bổ sung22/12/2026 · Tệp bài chia sẻ và đếm ngược
+Migration000052 tạo family_post_media: id, post_id FK family_posts cascade, path unique, mime, upload_uuid nullable, created_at; index(post_id,id), unique(post_id,upload_uuid). Media scope suy ra từ đúng post, kiểm lại membership actor/tác giả và soft-delete mỗi lần đọc, không lưu URL công khai. Tệp gỡ dọn sau commit, file mới dọn khi rollback; soft-delete bài giữ tệp private nhưng chặn đọc. Down chặn khi còn media. Xem docs/FAMILY_POSTS.md.
+Đếm ngược không thêm schema hoặc bản sao tự động: hợp nhất các nguồn được cấp quyền lúc đọc, tính ngày phía server rồi lọc/sort/phân trang12. CRUD bảng countdowns giữ quyền/version. Xem docs/COUNTDOWNS.md.
+
 ## Góc chia sẻ · 000047
 
 family_posts gồm id, family_group_id FK, author_user_id FK, body, request_id UUID, version, timestamps, deleted_at. Unique family/author/request, index family/deleted/id và family/author/id.
@@ -309,6 +316,8 @@ erDiagram
   varchar address "nullable"
   varchar occupation "nullable"
   varchar bio "nullable"
+  varchar payment_qr_path "nullable, private storage, hidden"
+  int payment_qr_version "default0, optimistic concurrency"
  }
 ```
 
@@ -319,4 +328,16 @@ Không đổi FK/membership/tenant. username unique được điền chỉ vào 
 # Bổ sung000040 · 18/12/2026
 
 `events.reminder_time` CHAR(5) mặc định08:00 và `reminder_repeat_days` unsigned tinyint mặc định0; API giới hạn0/1/3/7. Không thay scope/FK, không thay unique inbox_occurrence/one_push_per_device. Nhắc lặp dùng `due_on` riêng trên inbox hiện có; xem docs/HOME_FEATURES.md. Migration down chặn khi còn cấu hình khác mặc định để không làm mất tùy chọn.
+
+# Bổ sung danh mục Hiếu hỉ · 20/12/2026
+
+Migration 000048 không thay schema. Chỉ bổ sung danh mục expense Hiếu hỉ cho finance_books chưa có Hiếu hỉ/Hiếu hỷ, không khôi phục danh mục đã ẩn hoặc đổi dữ liệu giao dịch. Khóa book khi kiểm tra/thêm. Down giữ dữ liệu để tránh xóa danh mục đã dùng. Lọc giao dịch theo category_id và ghi chú qua đúng Book trước phân trang/tổng/export. Người dùng đã hủy yêu cầu sổ hiếu hỉ độc lập; không có bảng hoặc đồng bộ hai sổ.
+
+# Màu tài khoản · 20/12/2026
+
+Migration000049 thêm users.color_theme VARCHAR16 NOT NULL default jade. API whitelist sáu giá trị jade/blue/purple/rose/orange/brown và cập nhật self-only. Không dữ liệu không gian hoặc tài chính, không tạo bảng/cấp quyền mới. Đã áp dụng migration riêng local, không seed/reset.
+
+# Ảnh Thu chi · 20/12/2026
+
+Migration000050 tạo finance_transaction_photos với FK ghép (book_id,transaction_id) → transactions(book_id,id) cascade. ID/path unique, created_at, index(book_id,transaction_id,id). Migration000051 thêm mime mặc định image/jpeg và upload_uuid nullable, unique(book_id,upload_uuid) chống gắn lại video. Tổng6ảnh/video/giao dịch. Ảnh được GD chuẩn hóa, video giữ nguyên byte/metadata, DTO không path. Thu hồi quyền theo Book/membership/enabled. Xóa metadata cùng DB transaction, dọn file sau commit; rollback dọn file mới. Không nhân bản/định kỳ tệp. Down000051 chặn khi còn video; down000050 chặn khi có dữ liệu. Xem docs/FINANCE_PHOTOS.md.
 

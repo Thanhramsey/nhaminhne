@@ -1,4 +1,12 @@
 @media (max-width: 959px) {
+  .utility-toolbar .actions:has(.compact-action) {
+    display:flex; flex-wrap:nowrap; align-items:center;
+  }
+  .utility-toolbar form:has(> .compact-action) {
+    display:flex; flex-wrap:wrap; align-items:flex-start;
+  }
+  .utility-toolbar form:has(> .compact-action) > .v-input { flex:1 1 150px; }
+  .utility-toolbar .actions:has(.compact-action) > .v-btn:not(.compact-action) { flex:1; min-width:0; }
   .utility-compact {
     min-width: 0;
   }

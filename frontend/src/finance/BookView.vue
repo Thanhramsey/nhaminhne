@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent, nextTick } from 'vue'
+import { ref, computed, defineAsyncComponent, nextTick, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { VDialog, VProgressLinear, VMenu, VList, VListItem } from 'vuetify/components'
 import {
@@ -22,20 +22,26 @@ import { viDate, today } from '../calendar/dates'
 import { useAccount } from '../account/store'
 import { useLedger, money, net, kinds, type Entry, type Rule, type Category, type WalletMeta } from './ledger'
 import BookEditor from './BookEditor.vue'
+import CompactAction from '../shared/CompactAction.vue'
+import { mdiMagnify } from '@mdi/js'
 import { useConfirmation } from '../shared/confirmation'
 
 const ask = useConfirmation()
 const ExpenseChart = defineAsyncComponent(() => import('./ExpenseChart.vue'))
+const TransactionMedia = defineAsyncComponent(() => import('../children/JournalMedia.vue'))
 const { mdAndUp } = useDisplay()
 const transactionsTop = ref<HTMLElement>()
 const chartOpen = ref(false)
-defineProps<{ space: string }>()
+const props = defineProps<{ space: string; entryRequest?: number }>()
+const emit = defineEmits<{ entryRequestHandled: [] }>()
 const {
   scope,
   owner,
   write,
   from,
   to,
+  categoryId,
+  noteQuery,
   data,
   busy,
   error,
@@ -58,6 +64,13 @@ const ratio = computed(() =>
 )
 const start = ref(from.value),
   end = ref(to.value)
+const selectedCategory = ref<number | null>(categoryId.value), searchNote = ref(noteQuery.value)
+const filterCategories = computed(() => [
+  { title: 'Tất cả danh mục', value: null },
+  ...[...(book.value?.categories ?? []), ...(book.value?.archived_categories ?? [])].map(c => ({
+    title: `${c.kind === 'income' ? 'Thu' : 'Chi'} · ${c.name}${c.deleted_at ? ' (đã ẩn)' : ''}`, value: c.id,
+  })),
+])
 const periodError = computed(() => !start.value || !end.value ? 'Chọn đủ từ ngày và đến ngày.' : start.value > end.value ? 'Ngày kết thúc phải từ ngày bắt đầu trở đi.' : '')
 const firstItem = computed(() => book.value?.count ? (page.value - 1) * 20 + 1 : 0)
 const lastItem = computed(() => Math.min(page.value * 20, book.value?.count || 0))
@@ -74,6 +87,18 @@ const mode = ref<'entry' | 'budget' | 'wallet' | 'category'>('entry'),
   open = ref(false),
   editing = ref<Entry>()
 const duplicate = ref<Entry>()
+watch([() => props.entryRequest, busy, data], () => {
+  if (!props.entryRequest || busy.value || !data.value) return
+  emit('entryRequestHandled')
+  if (!write) return
+  if (!book.value) {
+    notice.value = 'Bật Thu chi để bắt đầu ghi giao dịch.'
+  } else if (!book.value.wallets.length) {
+    notice.value = owner ? 'Thêm ví trước khi ghi giao dịch.' : 'Chủ sổ cần thêm ví trước khi ghi giao dịch.'
+  } else if (!open.value) {
+    editor('entry')
+  }
+})
 function copyEntry(item: Entry) {
   if (!write || busy.value) return
   editor('entry')
@@ -133,10 +158,14 @@ function filter(reset = false) {
   if (reset) {
     start.value = today().slice(0, 7) + '-01'
     end.value = today()
+    selectedCategory.value = null
+    searchNote.value = ''
   }
   if (periodError.value) return
   from.value = start.value
   to.value = end.value
+  categoryId.value = selectedCategory.value
+  noteQuery.value = searchNote.value.trim()
   load(1)
 }
 async function remove(e: Entry) {
@@ -276,10 +305,13 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
               </div>
               <form class="period book-transaction-filter" @submit.prevent="filter()">
                 <DateField v-model="start" label="Từ ngày" :disabled="busy" /><DateField v-model="end" label="Đến ngày" :disabled="busy" />
-                <div class="book-filter-actions"><v-btn type="submit" color="primary" variant="tonal" :disabled="busy || !!periodError">Tìm giao dịch</v-btn><v-btn variant="text" :disabled="busy" @click="filter(true)">Tháng này</v-btn></div>
+                <v-select v-model="selectedCategory" label="Danh mục thu / chi" :items="filterCategories" density="compact" variant="outlined" hide-details :disabled="busy" />
+                <v-text-field v-model="searchNote" label="Tìm trong ghi chú" maxlength="100" density="compact" variant="outlined" hide-details :disabled="busy" />
+                <div class="book-filter-actions"><CompactAction type="submit" color="primary" variant="tonal" :disabled="busy || !!periodError" label="Tìm giao dịch" :icon="mdiMagnify" /><v-btn variant="text" :disabled="busy" @click="filter(true)">Tháng này</v-btn></div>
               </form>
               <p v-if="periodError" role="alert" class="expense">{{ periodError }}</p>
               <p class="book-applied-period">{{ viDate(from) }} – {{ viDate(to) }}</p>
+              <p v-if="categoryId || noteQuery" class="book-applied-period">Đang lọc{{ categoryId ? ' · ' + filterCategories.find(c => c.value === categoryId)?.title : '' }}{{ noteQuery ? ' · Ghi chú: ' + noteQuery : '' }}. Tổng quan và tệp xuất theo bộ lọc; số dư ví và ngân sách vẫn tính toàn sổ.</p>
               <div class="book-pagination"><small>{{ firstItem }}–{{ lastItem }} / {{ book.count }} giao dịch</small><div v-if="book.last_page > 1"><v-btn :icon="mdiChevronLeft" variant="text" :disabled="busy || page <= 1" aria-label="Trang giao dịch trước" @click="goPage(page - 1)" /><span>{{ page }} / {{ book.last_page }}</span><v-btn :icon="mdiChevronRight" variant="text" :disabled="busy || page >= book.last_page" aria-label="Trang giao dịch sau" @click="goPage(page + 1)" /></div></div>
               <p v-if="!book.count">Chưa có giao dịch trong khoảng này.</p>
               <article v-for="e in book.items" :key="e.id" class="book-entry">
@@ -314,6 +346,7 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
                   · Người ghi: {{ e.created_by === user ? 'Bạn' : (e.created_by_name || 'Tài khoản trước đây') }}
                 </p>
                 <p v-if="e.note">{{ e.note }}</p>
+                <div v-if="e.photos?.length" class="book-entry-photos"><TransactionMedia :r="{ title: e.note || e.category || 'Giao dịch', photos: e.photos }" gallery-label="Ảnh và video giao dịch" media-alt="Tệp đính kèm giao dịch" /></div>
                 <div v-if="write" class="actions book-entry-actions">
                   <v-btn variant="text" :icon="mdiContentCopy" :disabled="busy"
                     :aria-label="'Nhân bản giao dịch ' + (e.category || kinds[e.kind])"
@@ -534,7 +567,12 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
   padding: 9px 0;
 }
 .ledger .book-entry .book-row { grid-column: 1 / -1; padding: 0 0 2px; }
-.ledger .book-entry > p { margin: 0; font-size: 12px; line-height: 1.45; }
+.ledger .book-entry > p { grid-column: 1; min-width: 0; max-width: 100%; margin: 0; font-size: 12px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.ledger .book-entry-photos { grid-column:1/-1; min-width:0; }
+.ledger .book-entry-photos :deep(.child-photo-grid) { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(80px,100%),100px)); gap:6px; margin:6px 0; }
+.ledger .book-entry-photos :deep(.child-media-thumb) { grid-column:auto !important; grid-row:auto !important; aspect-ratio:1 !important; }
+.ledger .book-entry-photos :deep(.child-media-thumb :is(img,video)) { width:100%; height:90px; object-fit:cover; }
+.ledger, .ledger .book-grid > div, .ledger article.book-entry, .ledger .book-entry > * { min-width: 0; }
 .ledger .book-entry .actions { grid-column: 2; grid-row: 2 / span 2; gap: 2px; margin: 0; flex-wrap: nowrap; }
 .ledger .book-entry .actions .v-btn { min-height: 32px; padding-inline: 7px; }
 .book-bar {
@@ -550,12 +588,12 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
   margin-bottom: 6px;
 }
 .wallets {
-  background: linear-gradient(120deg, #164e43, #167c68);
+  background: linear-gradient(120deg, var(--brand-deep, #164e43), var(--brand-solid, #167c68));
   color: white;
 }
 .wallets small {
   display: block;
-  color: #ccf6ed;
+  color: #ffffffde;
 }
 .wallets .book-row {
   border-top: 1px solid #ffffff36;
@@ -577,7 +615,7 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
   margin-top: 6px;
 }
 .ledger .income {
-  color: var(--accent);
+  color: var(--finance-income, #087964);
 }
 .ledger .expense {
   color: rgb(var(--v-theme-error));
@@ -642,7 +680,7 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
 .ledger .book-mobile-only { display: none !important; }
 .ledger .book-transactions { scroll-margin-top: 88px; min-width: 0; }
 .ledger .book-transaction-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; margin: 16px 0 8px; }
-.ledger .book-filter-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ledger .book-filter-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
 .ledger .book-filter-actions .v-btn { height: 44px; min-width: 0; }
 .ledger .book-applied-period { font-size: 12px; margin: 8px 0; line-height: 1.5; }
 .ledger .book-pagination { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; color: var(--muted); }
@@ -696,8 +734,8 @@ const canEdit = (e: Entry | Rule) => owner || (write && e.created_by === user)
   .ledger .period .v-field__input { font-size: 16px; }
 }
 @media (min-width: 1350px) {
-  .ledger .book-transaction-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-  .ledger .book-filter-actions { grid-column: auto; }
+  .ledger .book-transaction-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ledger .book-filter-actions { grid-column: 1 / -1; justify-self: end; }
 }
 @media (prefers-reduced-motion: reduce) { .ledger .book-secondary > summary .v-icon { transition: none; } }
 </style>

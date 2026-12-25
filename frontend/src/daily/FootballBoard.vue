@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { VDialog, VCard, VProgressLinear } from 'vuetify/components'
+import { useDisplay } from 'vuetify'
 import { mdiRefresh, mdiStar, mdiStarOutline } from '@mdi/js'
 import { usePersonalAlerts, type Club } from '../reminders/personalAlerts'
 import { api } from '../account/store'
@@ -13,6 +14,7 @@ const leagues = [
 ] as const
 type Match = {
   half?: string | null; corners?: string | null; report?: string | null
+  live?: boolean
   homeId: number | null; awayId: number | null
   date: string; round: string; home: string; away: string
   homeLogo: string | null; awayLogo: string | null
@@ -37,7 +39,14 @@ type MatchDetail = {
 const matchData = ref<MatchDetail>()
 const detailBusy = ref(false), detailFailed = ref(false), detailRefresh = ref(0)
 const detailTab = ref<'goals'|'players'>('goals')
-watch(detail, () => { detailTab.value = 'goals' })
+const { mdAndUp } = useDisplay()
+const squadSide = ref<'home' | 'away'>('home')
+const matchContent = ref<HTMLElement>()
+function selectSquad(side: 'home' | 'away') {
+  squadSide.value = side
+  if (matchContent.value) matchContent.value.scrollTop = 0
+}
+watch(detail, () => { detailTab.value = 'goals'; selectSquad('home') })
 watch([detail,detailRefresh], async ([game], _, cleanup) => {
   matchData.value = undefined
   detailFailed.value = false
@@ -55,6 +64,13 @@ watch([detail,detailRefresh], async ([game], _, cleanup) => {
 })
 const teams = ref<Team[]>([])
 const loading = ref(false), failed = ref(false), refresh = ref(0), limit = ref(10)
+let refreshTimer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  refreshTimer = setInterval(() => {
+    if (!document.hidden && view.value === 'results' && !loading.value && !detail.value) refresh.value++
+  }, 60000)
+})
+onBeforeUnmount(() => clearInterval(refreshTimer))
 const { settings, error: alertError, busy, save, load } = usePersonalAlerts()
 const favoritesOnly = ref(!!props.fixtures)
 const clubs = computed(() => settings.value?.clubs ?? [])
@@ -81,15 +97,15 @@ function toggleTeam(team: Team) {
     : [...clubs.value, { id: team.clubId, name: team.name }])
 }
 
-watch([league, view, refresh], async ([selected, tab], _, onCleanup) => {
+watch([league, view, refresh], async ([selected, tab], previous, onCleanup) => {
   const controller = new AbortController()
   onCleanup(() => controller.abort())
   loading.value = true
   failed.value = false
-  matches.value = []
+  const changedView = previous?.[0]?.id !== selected.id || previous?.[1] !== tab
+  if (changedView) matches.value = []
   detail.value = undefined
-  teams.value = []
-  limit.value = 10
+  if (changedView) { teams.value = []; limit.value = 10 }
   try {
     const { data } = await api.get<Feed<Match> | Feed<Team>>(
       '/football/' + selected.id + '/' + tab, { signal: controller.signal },
@@ -155,7 +171,8 @@ watch([league, view, refresh], async ([selected, tab], _, onCleanup) => {
         <p v-if="matches.length && !visibleMatches.length" class="message">Không có trận của đội yêu thích trong danh sách này.</p>
         <p v-else-if="!matches.length" class="message">{{ view === 'fixtures'
           ? 'Chưa có trận sắp tới được công bố giờ thi đấu.'
-          : 'Chưa có trận kết thúc trong danh sách của giải.' }}</p>
+          : 'Chưa có trận đang diễn ra hoặc đã kết thúc trong danh sách của giải.' }}</p>
+        <p v-if="view === 'results' && visibleMatches.some(game => game.live)" class="live-caption">Có trận đang diễn ra · Tự cập nhật mỗi phút, tỷ số có thể trễ theo nguồn.</p>
         <p v-else-if="view === 'fixtures'" class="timezone">Giờ Việt Nam (UTC+7)</p>
         <template v-for="(game, i) in visibleMatches.slice(0, limit)" :key="i">
           <h3 v-if="game.date !== visibleMatches[i - 1]?.date || game.round !== visibleMatches[i - 1]?.round">
@@ -167,7 +184,8 @@ watch([league, view, refresh], async ([selected, tab], _, onCleanup) => {
             </div>
             <strong v-if="'time' in game" class="kickoff">{{ game.time }}</strong>
             <strong v-else>{{ game.homeGoals }} – {{ game.awayGoals }}
-              <small v-if="game.status !== 'FT'">{{ game.status }}</small>
+              <small v-if="game.live" class="live-status">Đang diễn ra · {{ game.status }}</small>
+              <small v-else-if="game.status !== 'FT'">{{ game.status }}</small>
             </strong>
             <div class="club" :class="{ winner: 'awayGoals' in game && game.awayGoals > game.homeGoals }">
               <ClubLogo :src="game.awayLogo" />{{ game.away }}
@@ -202,10 +220,11 @@ watch([league, view, refresh], async ([selected, tab], _, onCleanup) => {
       </template>
     </template>
   </div>
-  <VDialog :model-value="!!detail" max-width="520" aria-label="Chi tiết trận đấu" @update:model-value="detail = undefined">
+  <VDialog :model-value="!!detail" :max-width="detailTab === 'players' ? 760 : 520" aria-label="Chi tiết trận đấu" @update:model-value="detail = undefined">
     <VCard v-if="detail" class="match-sheet">
       <strong>{{ league.title }} · {{ detail.date }}</strong>
       <small>{{ detail.round }} {{ 'time' in detail ? '· Giờ Việt Nam' : '· ' + detail.status }}</small>
+      <small v-if="detail.live" class="live-status">Đang diễn ra · Tỷ số chưa phải kết quả cuối</small>
       <div class="duel">
         <span><ClubLogo :src="detail.homeLogo" />{{ detail.home }}</span>
         <b>{{ 'time' in detail ? detail.time : detail.homeGoals + ' – ' + detail.awayGoals }}</b>
@@ -217,7 +236,10 @@ watch([league, view, refresh], async ([selected, tab], _, onCleanup) => {
         <v-btn :variant="detailTab==='goals'?'flat':'text'" color="primary" :aria-pressed="detailTab==='goals'" @click="detailTab='goals'">Ghi bàn</v-btn>
         <v-btn :variant="detailTab==='players'?'flat':'text'" color="primary" :aria-pressed="detailTab==='players'" @click="detailTab='players'">Cầu thủ</v-btn>
       </div>
-      <div class="match-content">
+      <div v-if="detailTab === 'players' && matchData?.players.length && !mdAndUp" class="squad-tabs" role="group" aria-label="Chọn đội xem cầu thủ">
+        <button v-for="side in (['home','away'] as const)" :key="side" type="button" :aria-pressed="squadSide === side" @click="selectSquad(side)"><ClubLogo :src="side === 'home' ? detail.homeLogo : detail.awayLogo" /><span>{{ side === 'home' ? detail.home : detail.away }}</span></button>
+      </div>
+      <div ref="matchContent" class="match-content">
         <v-progress-linear v-if="detailBusy" indeterminate color="primary" aria-label="Đang tải diễn biến" />
         <div v-else-if="detailFailed" role="alert" class="empty-detail">
           Chưa tải được diễn biến.
@@ -237,14 +259,17 @@ watch([league, view, refresh], async ([selected, tab], _, onCleanup) => {
           </template>
           <template v-else>
             <small v-if="!matchData.ratingsAvailable" class="empty-detail">Nguồn chưa cung cấp điểm cầu thủ cho trận này.</small>
-            <template v-for="side in (['home','away'] as const)" :key="side">
-              <strong class="squad-heading">{{ side==='home'?detail.home:detail.away }}</strong>
-              <div v-for="(player,i) in matchData.players.filter(p=>p.side===side)" :key="i" class="player-row">
-                <span class="shirt">{{ player.number ?? '–' }}</span>
-                <span>{{ player.name }}</span>
-                <b v-if="player.rating!==null" class="rating">{{ player.rating.toFixed(1) }}</b>
-              </div>
-            </template>
+            <div class="squads-grid">
+              <section v-for="side in (['home','away'] as const)" v-show="mdAndUp || squadSide === side" :key="side" class="squad-panel" :aria-label="'Cầu thủ ' + (side === 'home' ? detail.home : detail.away)">
+                <div class="squad-heading"><ClubLogo :src="side === 'home' ? detail.homeLogo : detail.awayLogo" /><strong>{{ side==='home'?detail.home:detail.away }}</strong><small>{{ matchData.players.filter(p=>p.side===side).length }}</small></div>
+                <div v-for="(player,i) in matchData.players.filter(p=>p.side===side)" :key="i" class="player-row">
+                  <span class="shirt">{{ player.number ?? '–' }}</span>
+                  <span class="player-name">{{ player.name }}</span>
+                  <b v-if="player.rating!==null" class="rating">{{ player.rating.toFixed(1) }}</b>
+                </div>
+                <p v-if="!matchData.players.some(p=>p.side===side)" class="empty-detail">Nguồn chưa có đội hình của đội này.</p>
+              </section>
+            </div>
             <p v-if="!matchData.players.length" class="empty-detail">Chưa có đội hình cầu thủ.</p>
           </template>
         </template>
@@ -257,6 +282,18 @@ watch([league, view, refresh], async ([selected, tab], _, onCleanup) => {
 </template>
 
 <style scoped>
+.squad-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding:4px; border-radius:12px; background:var(--shade); }
+.squad-tabs button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:48px; padding:8px; min-width:0; color:var(--muted); border-radius:9px; }
+.squad-tabs button span { overflow-wrap:anywhere; font-size:12px; font-weight:600; }
+.squad-tabs button[aria-pressed=true] { color:var(--accent); background:var(--card); box-shadow:var(--shadow); }
+.squads-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.squad-panel { min-width:0; padding:0; margin:0; border:0; box-shadow:none; }
+.squad-panel .squad-heading { display:flex; align-items:center; gap:7px; padding:10px 0; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:1; font-size:13px; }
+.squad-heading strong { min-width:0; overflow-wrap:anywhere; }.squad-heading small { margin-left:auto; }
+.player-name { min-width:0; overflow-wrap:anywhere; }.player-row .shirt { display:grid; place-items:center; min-height:28px; border-radius:6px; background:var(--shade); }
+@media(max-width:959px) { .squads-grid { grid-template-columns:minmax(0,1fr); }.squad-panel .squad-heading { display:none; } }
+.live-caption { font-size:11px; color:var(--muted); margin:8px 0; }
+.live-status { color:rgb(var(--v-theme-error)); font-size:11px; font-weight:600; }
 .game { width:100%; cursor:pointer }
 .game:hover { background:var(--soft) }
 .match-sheet { padding:20px; display:grid; gap:10px; text-align:center; overflow-y:auto }

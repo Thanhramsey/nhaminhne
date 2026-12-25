@@ -6,16 +6,20 @@ use App\Finance\Book;
 use App\Finance\Categories;
 use App\Finance\Entries;
 use App\Finance\Report;
+use App\Finance\TransactionPhotos;
+use App\Finance\TransactionVideos;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class FinanceController
 {
     public function __invoke(Request $request, string $scope, int $space)
     {
+        $createdPhotos = $removedPhotos = [];
         try {
-            $result = DB::transaction(function () use ($request, $scope, $space) {
+            $result = DB::transaction(function () use ($request, $scope, $space, &$createdPhotos, &$removedPhotos) {
                 $action = $request->route()->getName();
                 $book = Book::resolve($scope, $space, $action === 'finance.toggle');
                 if ($action === 'finance.toggle') {
@@ -24,11 +28,38 @@ class FinanceController
                     return response()->noContent();
                 }
                 if (! $book->enabled) {
-                    abort_unless($action === 'finance.show', 404);
+                    abort_unless(in_array($action, ['finance.show', 'finance.home-summary'], true), 404);
 
                     return response()->json(['enabled' => false]);
                 }
                 switch ($action) {
+                    case 'finance.media-upload':
+                        return response()->json(TransactionVideos::append($book, $request));
+                    case 'finance.photo':
+                        $entry = $book->rows('transactions')->where('id', $request->route('id'))->where('kind', '!=', 'received')->first(['id']) ?? abort(404);
+                        $photo = $book->rows('finance_transaction_photos')->where('transaction_id', $entry->id)->where('id', $request->route('photo'))->first(['path', 'mime']) ?? abort(404);
+                        abort_unless(Storage::disk('local')->exists($photo->path), 404);
+                        $extension = TransactionVideos::MIMES[$photo->mime] ?? 'jpg';
+                        $headers = ['Content-Type' => $photo->mime, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+
+                        return $request->boolean('download')
+                            ? response()->download(Storage::disk('local')->path($photo->path), 'tep-giao-dich.'.$extension, $headers)
+                            : response()->file(Storage::disk('local')->path($photo->path), $headers);
+                    case 'finance.home-summary':
+                        $clock = now('Asia/Ho_Chi_Minh');
+                        $today = $clock->toDateString();
+                        $yesterday = $clock->copy()->subDay()->toDateString();
+                        $month = substr($today, 0, 7).'-01';
+                        $query = $book->rows('transactions')->whereBetween('occurred_on', [min($month, $yesterday), $today])->whereIn('kind', ['income', 'expense']);
+                        foreach (['today' => [$today, $today], 'yesterday' => [$yesterday, $yesterday], 'month' => [$month, $today]] as $period => [$start, $end]) {
+                            foreach (['income', 'expense'] as $kind) {
+                                $query->selectRaw("COALESCE(SUM(CASE WHEN occurred_on BETWEEN ? AND ? AND kind = ? THEN amount ELSE 0 END), 0) AS {$kind}_{$period}", [$start, $end, $kind]);
+                            }
+                        }
+                        $totals = (array) $query->first();
+                        foreach ($totals as $key => $value) $totals[$key] = (string) $value;
+
+                        return response()->json(['enabled' => true, 'today' => $today, 'month_from' => $month] + $totals);
                     case 'finance.link-options':
                         $book->write();
 
@@ -123,7 +154,7 @@ class FinanceController
                         break;
                     case 'finance.create':
                     case 'finance.change':
-                        Entries::save($book, $request, $request->route('id'));
+                        Entries::save($book, $request, $request->route('id'), $createdPhotos, $removedPhotos);
                         break;
                     case 'finance.export':
                         $book->manage();
@@ -134,12 +165,15 @@ class FinanceController
 
                 return response()->noContent();
             });
+            TransactionPhotos::cleanup($removedPhotos);
             $result->headers->set('Cache-Control', 'private, no-store');
 
             return $result;
-        } catch (QueryException) {
+        } catch (\Throwable $e) {
+            TransactionPhotos::cleanup($createdPhotos);
             // Never send SQL bindings (notes or amounts) to the exception log.
-            abort(503, 'Không thể xử lý sổ thu chi.');
+            if ($e instanceof QueryException) abort(503, 'Không thể xử lý sổ thu chi.');
+            throw $e;
         }
     }
 

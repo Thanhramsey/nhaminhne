@@ -7,6 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use App\Calendar\AutomaticCountdowns;
 
 final class CountdownController
 {
@@ -19,21 +20,25 @@ final class CountdownController
                 $role = DB::table('household_members')->where('household_id', $household)->where('user_id', $user)->lockForUpdate()->value('role') ?? abort(404);
                 $query = DB::table('countdowns')->where('household_id', $household);
                 if ($r->isMethodSafe()) {
-                    $input = $r->validate(['q' => 'nullable|string|max:100', 'status' => 'nullable|in:all,upcoming,past', 'page' => 'sometimes|integer|min:1|max:100000']);
+                    $input = $r->validate(['q' => 'nullable|string|max:100', 'status' => 'nullable|in:all,upcoming,past', 'source' => 'nullable|in:all,manual,automatic,birthday,anniversary,holiday,event', 'page' => 'sometimes|integer|min:1|max:100000']);
                     $today = CarbonImmutable::today('Asia/Ho_Chi_Minh');
                     $status = $input['status'] ?? 'upcoming';
-                    if ($status !== 'all') {
-                        $query->where('target_on', $status === 'past' ? '<' : '>=', $today->toDateString());
-                    }
-                    if (! empty($input['q'])) {
-                        $query->where('name', 'like', '%'.$input['q'].'%');
-                    }
-                    $page = $query->orderBy('target_on', $status === 'past' ? 'desc' : 'asc')->orderBy('id')->paginate(24);
-                    foreach ($page as $row) {
+                    $manual = $query->orderBy('id')->get()->map(function ($row) use ($today) {
                         $row->days = (int) $today->diffInDays(CarbonImmutable::parse($row->target_on, 'Asia/Ho_Chi_Minh')->startOfDay(), false);
-                    }
-
-                    return response()->json(['items' => $page->items(), 'count' => $page->total(), 'last_page' => $page->lastPage(), 'today' => $today->toDateString()]);
+                        return (array) $row + ['automatic' => false, 'source' => 'Tự thêm'];
+                    });
+                    $keys = $manual->mapWithKeys(fn ($m) => [mb_strtolower(trim($m['name'])).'|'.$m['target_on'] => true]);
+                    $automatic = collect(AutomaticCountdowns::items($household, $today->toDateString()))
+                        ->reject(fn ($m) => $keys->has(mb_strtolower(trim($m['name'])).'|'.$m['target_on']));
+                    $source = $input['source'] ?? 'all';
+                    $rows = $manual->concat($automatic)->filter(fn ($m) =>
+                        ($status === 'all' || ($status === 'past' ? $m['days'] < 0 : $m['days'] >= 0)) &&
+                        ($source === 'all' || ($source === 'manual' ? !$m['automatic'] : ($source === 'automatic' ? $m['automatic'] : $m['automatic'] && $m['category'] === $source))) &&
+                        (empty($input['q']) || mb_stripos($m['name'].' '.$m['source'], $input['q']) !== false))
+                        ->sort(function ($a, $b) use ($status) { return ($status === 'past' ? strcmp($b['target_on'], $a['target_on']) : strcmp($a['target_on'], $b['target_on'])) ?: strcmp((string) $a['id'], (string) $b['id']); })->values();
+                    $page = $input['page'] ?? 1;
+                    return response()->json(['items' => $rows->slice(($page - 1) * 12, 12)->values(), 'count' => $rows->count(),
+                        'last_page' => max(1, (int) ceil($rows->count() / 12)), 'today' => $today->toDateString(), 'automatic_count' => $automatic->count()]);
                 }
                 Gate::authorize('participate', $role);
                 $id = $r->route('id');

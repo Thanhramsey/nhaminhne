@@ -1,5 +1,23 @@
 # REST /api/v1
 
+## Đổi tên không gian
+PATCH spaces/{household|family_group}/{id}/name, body {name,expected_name} bắt buộc string1–80; hộ cần owner, family cần owner/admin capability hiện hành. PATCH family-administration/{family}/households/{household}/name cùng body cho admin family và hộ liên kết đã phê duyệt còn chủ hộ hợp lệ.204 thành công,409 tên cũ không khớp,403/404 không quyền/ngoài phạm vi,422 lỗi tên. Auth/CSRF/no-store/throttle10phút, transaction+lock/audit metadata, không đổi membership/dữ liệu hoặc mở quyền module khác. docs/FAMILY_ACCOUNTS.md.
+
+## Truyện kể thu sẵn cho bé
+Response bổ sung today:{date,items}, date là ngày Việt Nam phía server, items tối đa3tập từ toàn catalogue kênh, xếp hạng ổn định theo ngày+ID, không theo tìm kiếm/phân trang hay dữ liệu cá nhân. Không tự phát, không ghi lịch sử hoặc tạo Push.
+GET kids-stories/{channel}, channel=unin|fairytales|vnpodcast, auth Sanctum hiện hành, throttle40/phút. Query q nullable≤120ký tự, page1–500. Response {channel:{id,title,website},items:[{id,title,url,published,duration}],total,catalog_total,page,pages,per_page:12,updated_at}. Tìm không phân biệt dấu; sắp theo ngày phát hành mới nhất. 503 khi nguồn lỗi, không trả chi tiết upstream. Response private/no-store, không cache API ở PWA. Metadata RSS công khai cache30phút phía server; ba URL cố định, XML≤3MB/NONET/chặn DOCTYPE, timeout12s/không redirect, lọc explicit và whitelist enclosure đúng feed. Không proxy/download audio hoặc đọc dữ liệu hồ sơ bé; không thay DB/quyền/Push. Xem docs/LISTEN_COLLECTIONS.md.
+
+## Trả góp chu kỳ sao kê · 22/12/2026
+GET installments/{personal|household}/{space} và GET .../{id} hỗ trợ cycle=calendar|statement21_due15. Chế độ mới: kỳM→sao kê21/(M+1)→hạn15/(M+2), tháng được chọn là tháng sao kê; response danh sách thêm period_month (tháng trước), Period thêm period_month/statement_on/payment_due_on/overdue. next_due_on/overdue phản ánh hạn thanh toán thực theo quy ước, server ngàyVN. due/covered/remaining của summary lấy kỳM, actual theo paid_on trong tháng sao kê, undated giữ riêng. Không đổi DB due_on/paid_on/số tiền/endpointghi; client bỏ cycle giữ hành vi cũ. docs/INSTALLMENTS.md.
+
+## QR nhận tiền tài khoản · 22/12/2026
+- GET me/payment-qr trả {has_image,version}; POST multipart image + version thay ảnh, DELETE JSON version gỡ ảnh. Ảnh JPG/PNG/WebP≤5MiB, mỗi cạnh64–3072px, tái mã hóa PNG giữ kích thước/quiet-zone, bỏ metadata. Version bắt buộc, sai409; khóa user, rollback dọn tệp mới, commit mới dọn tệp cũ.
+- GET me/payment-qr/image trả PNG private/no-store/nosniff. Các route chỉ auth hiện hành chưa xóa mềm, không nhận target user/scope, không có link công khai hoặc quyền admin/family. Metadata cũng no-store; không đọc/diễn giải QR hay tự chuyển khoản. Throttle metadata/ghi20phút, ảnh60phút.
+
+## Bổ sung22/12/2026
+- Góc chia sẻ: GET families/{family}/posts thêm media_limits và photos[{id,mime,url}]. POST .../media-uploads/{UUID} nhận offset,total,media cho video MP4/WebM/MOV100MiB; GET .../{post}/media/{media} (?download=1) private/no-store theo quyền bài. Tạo/sửa multipart photos[], video_uploads[index][id,total], remove_media_ids[], body nullable nhưng phải có chữ hoặc tệp sau lưu, tổng6. Sửa dùng POST _method=PUT +version. Xem docs/FAMILY_POSTS.md.
+- GET households/{household}/countdowns thêm source=all/manual/automatic/birthday/anniversary/holiday/event. Mặc định gồm các mốc tự động được quyền xem, kế tiếp366ngày; giữ q/status/page, phân trang12 sau hợp nhất, trả automatic_count và automatic/source trên từng mục. Tự động chỉ đọc, không tạo Push/record mới; IDauto là chuỗi và route ghi chỉ nhận số. Xem docs/COUNTDOWNS.md.
+
 ## Giá thị trường · 20/12/2026
 - GET market/{product}, product là gold/coffee/fuel, history=1 lấy lịch sử. Auth, throttle 40/phút, private no-store. Nguồn/DTO/phạm vi lịch sử và bản giá cũ ở docs/MARKET_DATA.md.
 
@@ -298,3 +316,20 @@ POST /api/v1/households/{household}/kitchen/prices chấp nhận thêm `record_e
 ## Trang chủ và nhắc riêng · API000040
 - POST/PUT calendar/{scope}/{space}/events: thêm reminder_time HH:mm (mặc định08:00), reminder_repeat_days 0/1/3/7(mặc định0); thiếu trường PUT giữ cũ. Đổi cấu hình nhắc reset chuỗi sau xác nhận. GET events và inbox trả reminder_time; scope/quyền/CSRF như trước.
 - GET children/memories?household=ID hoặc family_group=ID: chỉ đọc những hồ sơ được phép trong scope; personal không gửi owner. Trả today và tối đa6items gồm id,child_id,child_name,title,note,recorded_on,years_ago,cover(mime,url private) hoặc null. Không nhận ngày/năm tùy ý và không cache. Xem docs/HOME_FEATURES.md.
+# Thu chi · lọc danh mục và ghi chú · 20/12/2026
+
+GET `/api/v1/finance/{personal|household}/{space}` và GET `.../export/{csv|xlsx}` nhận thêm `category_id` nullable integer và `q` nullable string tối đa 100 ký tự. Kết hợp AND với khoảng `from`/`to`. Danh mục phải thuộc Book đã cấp quyền (kể cả đã ẩn); ngoài sổ trả 404. `q` tìm chuỗi trong ghi chú, escape ký tự wildcard. Lọc trước phân trang 20 dòng, tổng thu/chi và breakdown; export dùng cùng bộ lọc. Số dư ví và ngân sách tháng vẫn tính theo quy tắc toàn sổ. Giữ quyền export chỉ chủ sổ và private/no-store.
+
+Danh mục chi Hiếu hỉ nằm trong Categories::ITEMS hiện có. Migration 000048 chỉ thêm vào sổ còn thiếu, giữ danh mục Hiếu hỉ/Hiếu hỷ đã tồn tại hoặc đã ẩn, không phân loại lại giao dịch cũ. Không có module/API sổ hiếu hỉ độc lập.
+# Giao diện tài khoản · 20/12/2026
+
+PUT `/api/v1/me/appearance` nhận duy nhất `{color_theme: jade|blue|purple|rose|orange|brown}`, trả 204 private/no-store. Auth/CSRF, throttle20/phút; khóa user và chỉ cập nhật tài khoản đăng nhập, không nhận ID user hoặc scope. GET `/me` thêm `user.color_theme` mặc định jade. Không ghi thay người khác. Xem docs/APPEARANCE.md.
+# Trang chủ · Tổng Thu chi · 20/12/2026
+
+GET `/api/v1/finance/{personal|household}/{space}/home-summary`: auth/Book hiện hành/throttle60/private-no-store, không query ngày/owner từ client. Sổ tắt enabled:false. Khi bật trả today/month_from, sáu tổng chuỗi VND income_today, expense_today, income_yesterday, expense_yesterday, income_month, expense_month. UTC+7, tháng từ ngày1 đến hôm nay; không chuyển ví, không tự sync recurring. Không cho đại gia đình hoặc đọc sổ khác. Xem docs/HOME_FINANCE.md.
+# Ảnh giao dịch · 20/12/2026
+
+POST transactions và POST transactions/{id} (_method=PUT) trong finance/{personal|household}/{space} nhận multipart photos[], remove_photo_ids[] và video_uploads[index][id,total] cùng payload cũ, tổng tối đa6ảnh/video. Video tải trước qua POST .../media-uploads/{UUID}: multipart offset,total,media; trả offset/complete, ràng buộc auth/Book/UUID/total, MP4/WebM/MOV <=100MiB. GET report thêm media_limits.video_bytes/part_bytes để client chia đoạn. JSON/204 cũ giữ nguyên. Danh sách thêm photos:[{id,mime,url}]. GET .../transactions/{id}/photos/{photo} (?download=1) kiểm Book/transaction/photo/enabled và membership hiện tại, Content-Type theo MIME đã kiểm, private/no-store/nosniff; không trả path. Không sao chép tệp qua nhân bản/recurring hoặc export CSV/XLSX. Ghi throttle60, chunk/fileGET120. Xem docs/FINANCE_PHOTOS.md.
+# Bóng đá đang diễn ra · 20/12/2026
+
+GET football/{league}/results mở rộng nhận trận live bên cạnh FT/AET/PEN: thêm live boolean, status phút/hiệp theo nguồn, tỷ số tạm homeGoals/awayGoals. Live đứng trước kết quả đã kết thúc. Fixtures vẫn chỉ trận chưa bắt đầu, giữ kickoff cho nhắc trước trận. Cache results/live-detail30giây, còn lại180giây; UI results tự tải mỗi60giây khi đang xem và không mở detail. Cùng endpoint/quyền/no-store cũ, không nguồn mới hoặc gửi Push. docs/FOOTBALL.md thay mô tả chỉ FT trong phần lịch sử.

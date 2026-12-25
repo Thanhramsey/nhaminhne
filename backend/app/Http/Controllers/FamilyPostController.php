@@ -7,6 +7,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use App\Spaces\Space;
+use App\Profiles\{PostMedia, ChildPhoto};
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\QueryException;
 
 final class FamilyPostController
 {
@@ -25,17 +28,19 @@ final class FamilyPostController
         return ($lock ? $q->lockForUpdate() : $q)->first(['p.*', 'u.name']) ?? abort(404);
     }
 
-    private function dto(object $row): array
+    private function dto(object $row, ?array $media = null): array
     {
         return ['id' => $row->id, 'author_id' => $row->author_user_id, 'author' => $row->name,
             'body' => $row->body, 'version' => $row->version ?? null,
             'created_at' => Carbon::parse($row->created_at, 'UTC')->toIso8601String(),
-            'can_edit' => (int) $row->author_user_id === (int) auth()->id()];
+            'can_edit' => (int) $row->author_user_id === (int) auth()->id()] + ($media === null ? [] : ['photos' => $media]);
     }
 
-    public function __invoke(Request $r, int $family, ?int $post = null, ?int $reply = null)
+    public function __invoke(Request $r, int $family, int|string|null $post = null, ?int $reply = null)
     {
-        $response = DB::transaction(function () use ($r, $family, $post, $reply) {
+        $created = $removed = [];
+        try {
+        $response = DB::transaction(function () use ($r, $family, $post, $reply, &$created, &$removed) {
             $write = !$r->isMethodSafe();
             $group = DB::table('family_groups')->where('id', $family);
             if ($write) $group->lockForUpdate();
@@ -49,6 +54,8 @@ final class FamilyPostController
             abort_unless(Schema::hasTable('family_posts') && Schema::hasTable('family_post_replies'), 503, 'Mục đăng tin chưa sẵn sàng.');
 
             $action = $r->route()->getName();
+            abort_unless(Schema::hasTable('family_post_media'), 503, 'Tệp bài đăng chưa sẵn sàng.');
+            if ($action === 'posts.media-upload') return response()->json(PostMedia::append($family, $r));
             if ($action === 'posts.index') {
                 $v = $r->validate(['before' => 'nullable|integer|min:1', 'author' => 'nullable|integer|min:1', 'q' => 'nullable|string|max:80']);
                 $q = $this->visible($family, 'family_posts', 'p')->where('p.family_group_id', $family);
@@ -58,13 +65,14 @@ final class FamilyPostController
                 $rows = $q->orderByDesc('p.id')->limit(11)->get(['p.*', 'u.name']);
                 $hasMore = $rows->count() > 10;
                 $rows = $rows->take(10);
-                return response()->json(['items' => $rows->map(fn ($p) => $this->dto($p))->values(),
-                    'next' => $hasMore ? $rows->last()->id : null]);
+                $media = DB::table('family_post_media')->whereIn('post_id', $rows->pluck('id'))->orderBy('id')->get(['id', 'post_id', 'mime'])->groupBy('post_id');
+                return response()->json(['items' => $rows->map(fn ($p) => $this->dto($p, $media->get($p->id, collect())->map(fn ($m) => ['id' => $m->id, 'mime' => $m->mime,
+                    'url' => '/api/v1/families/'.$family.'/posts/'.$p->id.'/media/'.$m->id])->values()->all()))->values(),
+                    'next' => $hasMore ? $rows->last()->id : null, 'media_limits' => ChildPhoto::limits()]);
             }
             if ($action === 'posts.create') {
-                $v = $r->validate(['body' => 'required|string|max:3000', 'request_id' => 'required|uuid']);
-                $body = trim($v['body']);
-                abort_if($body === '', 422, 'Hãy nhập nội dung bài đăng.');
+                $v = $r->validate(['body' => 'nullable|string|max:3000', 'request_id' => 'required|uuid']);
+                $body = trim($v['body'] ?? '');
                 $existing = DB::table('family_posts')->where('family_group_id', $family)
                     ->where('author_user_id', auth()->id())->where('request_id', $v['request_id'])->first();
                 if ($existing) {
@@ -73,19 +81,29 @@ final class FamilyPostController
                 }
                 $id = DB::table('family_posts')->insertGetId(['family_group_id' => $family, 'author_user_id' => auth()->id(),
                     'body' => $body, 'request_id' => $v['request_id'], 'version' => 1, 'created_at' => now(), 'updated_at' => now()]);
+                PostMedia::apply($family, $id, $r, $created, $removed);
+                abort_if($body === '' && !DB::table('family_post_media')->where('post_id', $id)->exists(), 422, 'Nhập nội dung hoặc chọn ảnh/video.');
                 Space::Family->audit($family, 'posts.create', $id);
                 return response()->json(['id' => $id], 201);
             }
             $parent = $this->post($family, $post, $write);
+            if ($action === 'posts.media') {
+                $media = DB::table('family_post_media')->where('post_id', $parent->id)->where('id', $r->route('media'))->first() ?? abort(404);
+                abort_unless(Storage::disk('local')->exists($media->path), 404);
+                $headers = ['Content-Type' => $media->mime, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+                return $r->boolean('download') ? response()->download(Storage::disk('local')->path($media->path), 'tep-bai-dang.'.(PostMedia::MIMES[$media->mime] ?? 'jpg'), $headers)
+                    : response()->file(Storage::disk('local')->path($media->path), $headers);
+            }
             if ($action === 'posts.update' || $action === 'posts.delete') {
                 abort_unless((int) $parent->author_user_id === (int) auth()->id(), 403);
-                $v = $r->validate(['version' => 'required|integer|min:1', 'body' => ($action === 'posts.update' ? 'required' : 'sometimes').'|string|max:3000']);
+                $v = $r->validate(['version' => 'required|integer|min:1', 'body' => 'nullable|string|max:3000']);
                 abort_unless((int) $parent->version === (int) $v['version'], 409, 'Bài đăng đã thay đổi. Hãy tải lại.');
                 $change = ['version' => $parent->version + 1, 'updated_at' => now()];
                 if ($action === 'posts.delete') $change['deleted_at'] = now();
                 else {
-                    $change['body'] = trim($v['body']);
-                    abort_if($change['body'] === '', 422, 'Hãy nhập nội dung bài đăng.');
+                    $change['body'] = trim($v['body'] ?? '');
+                    PostMedia::apply($family, $parent->id, $r, $created, $removed);
+                    abort_if($change['body'] === '' && !DB::table('family_post_media')->where('post_id', $parent->id)->exists(), 422, 'Nhập nội dung hoặc giữ lại ảnh/video.');
                 }
                 DB::table('family_posts')->where('id', $parent->id)->update($change);
                 Space::Family->audit($family, $action, $parent->id);
@@ -124,7 +142,13 @@ final class FamilyPostController
                 return response()->noContent();
             }
             abort(404);
-        }, 3);
+        });
+        PostMedia::cleanup($removed);
         return $response->header('Cache-Control', 'private, no-store');
+        } catch (\Throwable $error) {
+            PostMedia::cleanup($created);
+            if ($error instanceof QueryException) abort(503, 'Chưa lưu được bài đăng. Hãy thử lại.');
+            throw $error;
+        }
     }
 }

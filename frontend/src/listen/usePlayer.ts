@@ -10,6 +10,51 @@ export function usePlayer(userId: number) {
   const positions: Record<string, number> = {}
   const volume = ref(70)
   const mix = ref<number[]>(sounds.map((_, i) => i === 0 ? 75 : 0))
+  const natureEnabled = ref(false), natureVolume = ref(35), natureError = ref('')
+  let nature: AudioContext | undefined, natureGain: GainNode | undefined
+  const chill = () => current.value?.kind === 'music' && current.value.collection === 'chill'
+  function releaseNature() {
+    const old = nature
+    nature = undefined
+    natureGain = undefined
+    if (old) void old.close().catch(() => {})
+  }
+  function playNature() {
+    if (!natureEnabled.value || !chill() || !mix.value.some(Boolean)) return
+    if (nature) return
+    natureError.value = ''
+    let context: AudioContext
+    try { context = new AudioContext() }
+    catch { natureError.value = 'Máy chưa hỗ trợ phối tiếng thiên nhiên cùng nhạc.'; return }
+    nature = context
+    const gain = context.createGain()
+    natureGain = gain
+    gain.gain.value = natureVolume.value / 100
+    gain.connect(context.destination)
+    // Resume during the tap; decode only our locally generated WAV, never remote music.
+    const ready = context.resume()
+    const url = soundscape(mix.value)
+    void Promise.all([ready, fetch(url).then(r => r.arrayBuffer()).then(bytes => context.decodeAudioData(bytes))])
+      .then(([, buffer]) => {
+        if (nature !== context) return
+        const source = context.createBufferSource()
+        source.buffer = buffer
+        source.loop = true
+        source.connect(gain)
+        source.start()
+      }).catch(() => {
+        if (nature !== context) return
+        natureError.value = 'Chưa phát được tiếng thiên nhiên. Nhấn Áp dụng để thử lại.'
+        releaseNature()
+      }).finally(() => URL.revokeObjectURL(url))
+  }
+  function setNature(enabled: boolean) {
+    natureEnabled.value = enabled
+    natureError.value = ''
+    releaseNature()
+    if (enabled && (playing.value || waiting.value)) playNature()
+  }
+  watch(natureVolume, value => { if (natureGain) natureGain.gain.value = value / 100 })
   const current = shallowRef<Track>()
   const playing = ref(false)
   const waiting = ref(false)
@@ -22,6 +67,8 @@ export function usePlayer(userId: number) {
   let audio: HTMLAudioElement | undefined
   const lineup = shallowRef<Track[]>([])
   let localUrl = ''
+  let narration: SpeechSynthesisUtterance | undefined
+  let speechParts: string[] = [], speechIndex = 0, speechGeneration = 0
   const supported = typeof navigator.mediaSession?.setActionHandler === 'function'
   const savedTrack = (t: Track) => t?.kind === 'radio' && typeof t.title === 'string' &&
     typeof t.id === 'string' && typeof t.info === 'string' && publicStream(t.url)
@@ -44,7 +91,51 @@ export function usePlayer(userId: number) {
       ? favorites.value.filter(f => f.id !== t.id) : [t, ...favorites.value]
     persist()
   }
-  watch(volume, v => { if (audio) audio.volume = v / 100; persist() })
+  watch(volume, v => { if (audio) audio.volume = v / 100; if (narration) narration.volume = v / 100; persist() })
+  function cancelNarration() {
+    speechGeneration++
+    clearTimeout(stall)
+    if (narration) { narration = undefined; window.speechSynthesis.cancel() }
+  }
+  function narrate(t: Track) {
+    if (!('speechSynthesis' in window)) {
+      error.value = 'Thiết bị chưa hỗ trợ đọc truyện. Bạn vẫn có thể mở nội dung để đọc cho bé.'
+      return
+    }
+    const voice = speechSynthesis.getVoices().find(v => /^vi(?:[-_]|$)/i.test(v.lang))
+    if (!voice) {
+      error.value = 'Chưa tìm thấy giọng Tiếng Việt. Thử nhấn Phát lại; nếu vẫn chưa có, kiểm tra giọng Tiếng Việt trong cài đặt giọng nói của máy.'
+      return
+    }
+    error.value = ''
+    const generation = ++speechGeneration
+    waiting.value = true
+    const next = () => {
+      if (generation !== speechGeneration || current.value?.id !== t.id) return
+      if (speechIndex >= speechParts.length) { narration = undefined; playing.value = waiting.value = false; speechIndex = 0; return }
+      const part = new SpeechSynthesisUtterance(speechParts[speechIndex])
+      narration = part
+      part.voice = voice; part.lang = 'vi-VN'; part.rate = .88; part.volume = volume.value / 100
+      part.onstart = () => { if (generation === speechGeneration) { clearTimeout(stall); playing.value = true; waiting.value = false } }
+      part.onend = () => { if (generation === speechGeneration) { speechIndex++; next() } }
+      part.onerror = () => {
+        if (generation !== speechGeneration) return
+        clearTimeout(stall)
+        narration = undefined
+        playing.value = waiting.value = false
+        error.value = 'Giọng đọc chưa phát được. Nhấn Phát để thử lại hoặc mở nội dung truyện.'
+      }
+      clearTimeout(stall)
+      stall = window.setTimeout(() => {
+        if (generation !== speechGeneration) return
+        cancelNarration()
+        playing.value = waiting.value = false
+        error.value = 'Giọng đọc chưa phản hồi. Kiểm tra giọng Tiếng Việt của máy hoặc thử lại.'
+      }, 12000)
+      speechSynthesis.speak(part)
+    }
+    next()
+  }
   function remember() {
     const t = current.value
     if (!audio || t?.kind !== 'podcast' || !audio.currentTime) return
@@ -53,6 +144,8 @@ export function usePlayer(userId: number) {
     persist()
   }
   function release() {
+    releaseNature()
+    cancelNarration()
     remember()
     clearTimeout(retry)
     clearTimeout(stall)
@@ -84,6 +177,12 @@ export function usePlayer(userId: number) {
     timeout = window.setTimeout(tick, m * 60000)
   }
   function pause() {
+    releaseNature()
+    if (current.value?.kind === 'story') {
+      cancelNarration()
+      playing.value = waiting.value = false
+      return
+    }
     clearTimeout(stall)
     clearTimeout(retry)
     playing.value = waiting.value = false
@@ -96,6 +195,8 @@ export function usePlayer(userId: number) {
   }
   function stop() {
     release()
+    natureEnabled.value = false
+    natureError.value = ''
     current.value = undefined
     lineup.value = []
     timer(0)
@@ -109,11 +210,20 @@ export function usePlayer(userId: number) {
     release()
     if (!reconnect) attempts = 0
     current.value = t
+    if (!chill()) { natureEnabled.value = false; natureError.value = '' }
     lineup.value = list.slice()
+    if (t.kind === 'story') {
+      speechParts = (t.text || '').match(/[^.!?…\n]+[.!?…]?/g)?.map(s => s.trim()).filter(Boolean) ?? []
+      speechIndex = 0
+      updateMedia(t)
+      narrate(t)
+      return
+    }
     const a = new Audio()
     audio = a
     a.volume = volume.value / 100
-    a.loop = t.kind === 'ambient'
+    a.loop = t.kind === 'ambient' || !!t.loop
+    a.preload = 'none'
     const live = t.kind === 'radio'
     let failed = false
     function fail() {
@@ -121,6 +231,7 @@ export function usePlayer(userId: number) {
       failed = true
       clearTimeout(stall)
       a.pause()
+      releaseNature()
       playing.value = false
       if (live && attempts < 2) {
         waiting.value = true
@@ -153,11 +264,12 @@ export function usePlayer(userId: number) {
     }
     a.onpause = () => {
       if (audio !== a || failed) return
+      releaseNature()
       playing.value = waiting.value = false
       clearTimeout(stall)
       remember()
     }
-    if (t.kind === 'podcast') {
+    if (!live && t.kind !== 'ambient') {
       a.onloadedmetadata = () => {
         if (audio !== a) return
         if (Number.isFinite(a.duration)) duration.value = a.duration
@@ -168,8 +280,15 @@ export function usePlayer(userId: number) {
         elapsed.value = Math.floor(a.currentTime)
         if (Math.abs(elapsed.value - (positions[t.id] || 0)) >= 10) remember()
       }
-      a.onended = () => { if (audio === a) { playing.value = false; remember() } }
+      a.onended = () => { if (audio === a) { releaseNature(); playing.value = false; remember() } }
     }
+    updateMedia(t)
+    buffer()
+    a.src = t.kind === 'ambient' ? (localUrl = soundscape(mix.value)) : t.url
+    void a.play().catch(fail)
+    playNature()
+  }
+  function updateMedia(t: Track) {
     if (supported) {
       if (typeof MediaMetadata !== 'undefined')
         navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.info })
@@ -178,15 +297,14 @@ export function usePlayer(userId: number) {
         try { navigator.mediaSession.setActionHandler(name as MediaSessionAction, handler) } catch { /* optional */ }
       }
     }
-    buffer()
-    a.src = a.loop ? (localUrl = soundscape(mix.value)) : t.url
-    void a.play().catch(fail)
   }
   function resume() {
     if (!current.value) return
+    if (current.value.kind === 'story') return narrate(current.value)
     if (current.value.kind === 'radio' || error.value || !audio) return start(current.value, lineup.value)
     const a = audio
-    void a.play().catch(() => { if (a === audio) error.value = 'Nhấn phát để thử lại.' })
+    void a.play().catch(() => { if (a === audio) { releaseNature(); error.value = 'Nhấn phát để thử lại.' } })
+    playNature()
   }
   function toggle() {
     if (playing.value || waiting.value) pause()
@@ -202,6 +320,7 @@ export function usePlayer(userId: number) {
   function playMix() {
     const title = sounds.filter((_, i) => mix.value[i]).join(' + ')
     if (!title) return
+    if (chill()) { setNature(true); return }
     start({ title, info: 'Âm thanh thư giãn', id: 'mix', kind: 'ambient', tags: '', url: '' }, [])
   }
   function seek(v: number) {
@@ -210,5 +329,6 @@ export function usePlayer(userId: number) {
   window.addEventListener('pagehide', remember)
   onScopeDispose(() => { window.removeEventListener('pagehide', remember); stop() })
   return { favorites, recent, star, temporary, volume, current, playing, waiting, error, duration, elapsed,
-    minutes, remaining, timer, toggle, start, skip, multiple, stop, seek, mix, playMix }
+    minutes, remaining, timer, toggle, start, skip, multiple, stop, seek, mix, playMix,
+    natureEnabled, natureVolume, natureError, setNature }
 }

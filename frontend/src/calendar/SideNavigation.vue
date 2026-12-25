@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { scopes } from '../account/store'
+import BrandMark from '../shared/BrandMark.vue'
 import {
   mdiCalendarMultipleCheck,
   mdiWalletOutline,
-  mdiHomeHeart,
   mdiChevronDoubleLeft,
   mdiChevronDoubleRight,
   mdiChevronDown,
@@ -33,6 +33,7 @@ const props = defineProps<{
   currentTab: string
   collapsed: boolean
   canAdd: boolean
+  canAddFinance: boolean
 }>()
 const emit = defineEmits<{ navigate: [key: string]; toggle: [] }>()
 const active = computed(() => props.space)
@@ -40,7 +41,7 @@ const activeNavigation = computed(() => props.activeNavigation)
 const nav = computed(() => [
   ['home', 'Trang chủ', mdiHomeOutline],
   ['month', 'Lịch', mdiCalendarMonthOutline],
-  ['add', 'Thêm nhanh', mdiPlusCircle],
+  ['add-finance', 'Thêm thu chi', mdiWalletOutline],
   ...(active.value.type === 'family_group'
     ? [['activities', 'Lên kèo', mdiCalendarMultipleCheck]]
     : [['finance', 'Thu chi', mdiWalletOutline]]),
@@ -173,7 +174,7 @@ watch(
 <template>
   <nav aria-label="Điều hướng chính" id="side-navigation">
     <div class="brand">
-      <v-icon :icon="mdiHomeHeart" size="32" /><strong>Nhà Mình Nè!</strong>
+      <BrandMark :size="40" decorative /><strong>Nhà Mình Nè!</strong>
     </div>
 
     <div class="nav-body">
@@ -238,10 +239,10 @@ watch(
         v-for="[key, name, icon] in nav"
         :key="key"
         :class="{ bookLink: key === 'finance' || key === 'activities' }"
-        :title="name"
+        :title="key === 'add-finance' && !canAddFinance ? 'Chọn không gian cá nhân hoặc hộ có quyền ghi Thu chi' : name"
         :aria-label="name"
         :aria-current="key === currentTab ? 'page' : undefined"
-        :disabled="key === 'add' && !canAdd"
+        :disabled="key === 'add-finance' && !canAddFinance"
         @click="emit('navigate', key)"
       >
         <v-icon :icon="icon" size="23" /><span>{{ name }}</span>

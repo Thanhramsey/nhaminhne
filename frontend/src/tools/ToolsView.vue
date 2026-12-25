@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CompactAction from '../shared/CompactAction.vue'
+import * as compactIcons from '../shared/compactIcons'
+
 import HistoryControls from "../shared/HistoryControls.vue"
 import ToolRecordDetail from "./ToolRecordDetail.vue";
 import UtilityToolbar from "../shared/UtilityToolbar.vue";
@@ -604,8 +607,7 @@ load();
           @update:model-value="switchModule"
         />
         <div class="actions">
-          <v-btn :disabled="busy" @click="load">Làm mới</v-btn
-          ><v-btn
+          <CompactAction :disabled="busy" @click="load" label="Làm mới" :icon="compactIcons.mdiRefresh" /><v-btn
             v-if="space.role !== 'viewer'"
             color="primary"
             :disabled="busy"

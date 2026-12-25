@@ -1,5 +1,12 @@
 # Quản trị tài khoản theo đại gia đình
 
+## Đổi tên đại gia đình và hộ
+Theo yêu cầu mới, chủ/admin tài khoản của đại gia đình được đổi tên đại gia đình hiện hành và tên các hộ đã liên kết qua family_account_households, phê duyệt còn do chủ hộ hiện hành nắm giữ. Chỉ mở quyền sửa nhãn name, không kế thừa quyền đọc/ghi tài chính/hồ sơ riêng hoặc tự gia nhập hộ. Chủ hộ vẫn đổi tên hộ trực tiếp qua không gian của mình. Member/viewer không có capability không được đổi tên.
+
+- PATCH /api/v1/spaces/{household|family_group}/{id}/name: {name,expected_name},1–80ký tự; hộ chỉ owner, family owner/admin hiện tại. PATCH /api/v1/family-administration/{family}/households/{household}/name: cùng body, chỉ admin family và liên kết hộ còn hiệu lực.
+- Khóa family/hộ/membership trong transaction, kiểm capability/link/role chủ phê duyệt lúc ghi;409 nếu expected_name khác tên hiện hành.204 khi lưu, throttle10/phút, auth/CSRF/no-store, không tự replay thao tác ghi. Audit chỉ action/actor/scope/ID, không tên. Không đổi ID/membership/dữ liệu, không migration hoặc tự đổi tên hộ thật.
+- Thành viên & tài khoản có Đổi tên cạnh không gian hiện tại; FamilyAccounts có Quản lý tên các hộ thu/mở và nút bút chì. VDialog480px, sau lưu tải lại directory và /me để cập nhật shell/sidebar/menu. Đổi tên hộ ảnh hưởng nhãn hộ ở mọi không gian.
+
 ## Xóa mềm và khôi phục · 18/12/2026
 
 - Menu ⋯ có **Xóa mềm tài khoản**; mục **Đã xóa mềm** có **Khôi phục tài khoản**. Cả hai cần tên đầy đủ chính xác, mật khẩu admin và revision hiện tại trong VDialog xác nhận.

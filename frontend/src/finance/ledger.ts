@@ -20,6 +20,7 @@ export type WalletMeta = {
 export type Wallet = WalletMeta & { balance: string }
 export type ArchivedWallet = WalletMeta & { balance: string }
 export type Entry = {
+  photos?: { id: number; mime: string; url: string }[]
   created_by_name?: string | null
   id: number
   created_by: number
@@ -41,6 +42,7 @@ export type Rule = Pick<
   'id' | 'wallet_id' | 'category_id' | 'created_by' | 'note' | 'amount' | 'kind'
 > & { next_on: string }
 export type Report = {
+  media_limits?: { video_bytes: number; part_bytes: number }
   enabled: true
   wallets: Wallet[]
   archived_wallets: ArchivedWallet[]
@@ -70,6 +72,7 @@ export function useLedger() {
     write = scope.role !== 'viewer'
   const to = ref(today()),
     from = ref(to.value.slice(0, 7) + '-01')
+  const categoryId = ref<number | null>(null), noteQuery = ref('')
   const page = ref(1),
     busy = ref(false),
     error = ref(''),
@@ -78,7 +81,7 @@ export function useLedger() {
   const controller = new AbortController()
   const signal = controller.signal
   onUnmounted(() => controller.abort())
-  const range = () => ({ from: from.value, to: to.value })
+  const range = () => ({ from: from.value, to: to.value, category_id: categoryId.value ?? undefined, q: noteQuery.value.trim() || undefined })
   async function execute(work: () => Promise<void>) {
     if (busy.value) return
     error.value = notice.value = ''
@@ -94,11 +97,12 @@ export function useLedger() {
         return
       }
       if (status === 403 || status === 404) data.value = undefined
+      if (status === 413) { error.value = 'Ảnh vượt dung lượng máy chủ. Thử lưu ít ảnh hơn mỗi lần.'; return }
       error.value =
         status === 409
           ? 'Tên đã có hoặc dữ liệu đã thay đổi. Hãy tải lại sổ trước khi thử lại.'
           : status === 422
-            ? 'Kiểm tra ngày, ví và số tiền nguyên hợp lệ.'
+            ? 'Kiểm tra ngày, ví, số tiền và tệp đính kèm (ảnh hoặc video MP4/WebM/MOV, tối đa 6 tệp).'
             : status === 403 || status === 404
               ? 'Sổ hoặc dữ liệu không còn khả dụng. Hãy kiểm tra quyền truy cập.'
               : 'Không thể cập nhật sổ. Kiểm tra kết nối và tải lại.'
@@ -174,6 +178,8 @@ export function useLedger() {
     write,
     to,
     from,
+    categoryId,
+    noteQuery,
     page,
     data,
     busy,

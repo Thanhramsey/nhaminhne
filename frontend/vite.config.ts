@@ -12,7 +12,7 @@ export default defineConfig({
       injectRegister: false,
       registerType: 'prompt',
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,png,woff2}', 'assets/*.mp3'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}', 'assets/*.mp3'],
         globIgnores: ['ocr/**'],
       },
       manifest: {
@@ -24,11 +24,12 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#f3f6f8',
         theme_color: '#167c68',
-        icons: [192, 512].map((size) => ({
-          src: '/icon-' + size + '.png',
+        icons: [...[192, 512].map((size) => ({
+          src: '/brand-v2-' + size + '.png',
           sizes: size + 'x' + size,
           type: 'image/png',
-        })),
+          purpose: 'any' as const,
+        })), { src: '/brand-v2-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
       },
     }),
   ],

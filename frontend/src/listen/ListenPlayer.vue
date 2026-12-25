@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { VDialog, VCard, VSlider, VProgressLinear } from 'vuetify/components'
 import {
-  mdiRadio, mdiMicrophoneOutline, mdiWaves, mdiClose, mdiChevronDown, mdiHeart, mdiHeartOutline,
+  mdiRadio, mdiMicrophoneOutline, mdiWaves, mdiClose, mdiChevronDown, mdiHeart, mdiHeartOutline, mdiBabyFaceOutline,
   mdiPlay, mdiPause, mdiSkipNext, mdiSkipPrevious, mdiShuffleVariant, mdiMagnify,
   mdiWeatherRainy, mdiWaterOutline, mdiFire, mdiWaveform, mdiVolumeHigh, mdiTimerOutline,
   mdiBird, mdiWeatherWindy, mdiLeaf, mdiWeatherLightningRainy, mdiForest, mdiFerry, mdiFish, mdiEqualizer,
@@ -10,15 +10,19 @@ import {
 import { episodes, normalize, regions, shows, stations, type Track } from './library'
 import { sounds, prepareSounds } from './ambient'
 import { usePlayer } from './usePlayer'
+import { chillTracks, kidsTracks } from './collections'
+import ListeningCollection from './ListeningCollection.vue'
 const RelaxScene = defineAsyncComponent(()=>import('./RelaxScene.vue'))
 
 const props = defineProps<{ userId: number }>()
 const open = defineModel<boolean>({ required: true })
 const { favorites, recent, star, temporary, volume, current, playing, waiting, error, duration, elapsed,
-  minutes, remaining, timer, toggle, start, skip, multiple, stop, seek, mix, playMix } = usePlayer(props.userId)
+  minutes, remaining, timer, toggle, start, skip, multiple, stop, seek, mix, playMix,
+  natureEnabled, natureVolume, natureError, setNature } = usePlayer(props.userId)
 const tabs = [
   { title: 'Radio', icon: mdiRadio }, { title: 'Podcast', icon: mdiMicrophoneOutline },
   { title: 'Thư giãn', icon: mdiWaves },
+  { title: 'Cho bé', icon: mdiBabyFaceOutline },
 ]
 const icons = [mdiWeatherRainy, mdiWaves, mdiWaterOutline, mdiFire, mdiWaveform,
   mdiBird, mdiWeatherWindy, mdiLeaf, mdiWeatherLightningRainy, mdiForest, mdiFerry, mdiFish, mdiEqualizer]
@@ -41,6 +45,7 @@ async function prepare() {
   finally { preparing.value = false }
 }
 const tab = ref(0)
+const relaxMode = ref(0)
 watch(tab, value => { if (value === 2) void prepare() })
 const region = ref('VN')
 const show = ref('today')
@@ -58,7 +63,7 @@ watch([tab, source, filter], () => { search.value = ''; limit.value = 12 })
 watch(search, () => { limit.value = 12 })
 watch([source, tab, filter, refresh, open], async (_, __, cleanup) => {
   loading.value = failed.value = false
-  if (!open.value || tab.value === 2 || (!tab.value && filter.value)) return
+  if (!open.value || tab.value >= 2 || (!tab.value && filter.value)) return
   const id = source.value
   const cached = cache.get(id)
   rows.value = cached && Date.now() - cached.at < 1800000 ? cached.data : []
@@ -103,8 +108,13 @@ function random() {
   if (choices.length) start(choices[Math.floor(Math.random() * choices.length)], tracks.value)
 }
 function reopen() {
-  tab.value = current.value?.kind === 'ambient' ? 2 : current.value?.kind === 'podcast' ? 1 : 0
+  tab.value = current.value?.collection === 'kids' ? 3 : current.value?.collection === 'chill' || current.value?.kind === 'ambient' ? 2 : current.value?.kind === 'podcast' ? 1 : 0
+  if (current.value?.collection === 'chill') relaxMode.value = 1
   open.value = true
+}
+function playCollection(track: Track, list: Track[]) {
+  if (current.value?.id === track.id) toggle()
+  else start(track, list)
 }
 </script>
 
@@ -138,7 +148,7 @@ function reopen() {
             <button v-if="multiple" aria-label="Tiếp theo" @click="skip(1)"><v-icon :icon="mdiSkipNext" /></button>
             <button aria-label="Tắt trình phát" @click="stop"><v-icon :icon="mdiClose" /></button>
           </div>
-          <div v-if="current.kind === 'podcast' && duration" class="listen-line seek">
+          <div v-if="['podcast', 'music'].includes(current.kind) && duration" class="listen-line seek">
             {{ clock(elapsed) }}<v-slider aria-label="Vị trí nghe" :model-value="elapsed" :max="duration" :step="1" hide-details @end="seek" />{{ clock(duration) }}
           </div>
           <div v-if="error" role="alert">{{ error }}</div>
@@ -160,8 +170,17 @@ function reopen() {
           <v-btn color="primary" variant="tonal" @click="setTimer(customTime)">Hẹn {{ customTime }} phút</v-btn>
         </div>
         <small v-if="temporary">Thiết bị chưa cho phép lưu tùy chọn lâu dài.</small>
-        <template v-if="tab === 2">
-          <RelaxScene v-if="open" :user-id="userId" />
+        <ListeningCollection v-if="tab === 3" :items="kidsTracks" kids :selected="current?.id" :active="active" @play="playCollection" />
+        <template v-else-if="tab === 2">
+          <div class="relax-modes" role="group" aria-label="Nội dung thư giãn"><button type="button" :aria-pressed="relaxMode === 0" @click="relaxMode = 0">Âm thanh thiên nhiên</button><button type="button" :aria-pressed="relaxMode === 1" @click="relaxMode = 1">Nhạc chill không lời</button></div>
+          <div v-if="relaxMode === 1" class="nature-layer">
+            <v-switch :model-value="natureEnabled" color="primary" label="Phát cùng tiếng thiên nhiên" hide-details density="compact" @update:model-value="value => setNature(!!value)" />
+            <div v-if="natureEnabled" class="listen-line"><span>Tiếng thiên nhiên</span><v-slider v-model="natureVolume" :step="1" aria-label="Âm lượng tiếng thiên nhiên" hide-details /><small>{{ natureVolume }}%</small></div>
+            <small v-if="natureEnabled && current?.collection !== 'chill'" class="listen-tip">Chọn một bản nhạc bên dưới để nghe cùng.</small>
+            <small v-if="natureError" role="alert">{{ natureError }}</small>
+          </div>
+          <details :open="relaxMode === 0" class="nature-controls"><summary>{{ relaxMode === 1 ? 'Chỉnh tiếng mưa, sóng biển, chim hót…' : 'Bản phối thiên nhiên' }}</summary>
+          <RelaxScene v-if="open && relaxMode === 0" :user-id="userId" />
           <div class="mix-presets">
             <v-btn v-for="p in presets" :key="p.name" variant="tonal" color="primary" size="small"
               :disabled="preparing || missing.some(i => i in p.levels)" @click="preset(p.levels)">{{ p.name }}</v-btn>
@@ -169,8 +188,8 @@ function reopen() {
           </div>
           <v-progress-linear v-if="preparing" indeterminate color="primary" />
           <small v-else-if="missing.length">Chưa tải được một số âm thanh. <v-btn variant="text" @click="prepare">Thử lại</v-btn></small>
-          <v-btn color="primary" block :disabled="!mix.some(Boolean)" :prepend-icon="mdiPlay" @click="playMix">
-            {{ current?.kind === 'ambient' ? 'Phát bản phối mới' : 'Phát âm thanh' }}
+          <v-btn color="primary" block :disabled="!mix.some(Boolean) || preparing" :prepend-icon="mdiPlay" @click="relaxMode === 1 ? setNature(true) : playMix()">
+            {{ relaxMode === 1 || current?.collection === 'chill' ? 'Áp dụng tiếng thiên nhiên cùng nhạc' : current?.kind === 'ambient' ? 'Phát bản phối mới' : 'Phát âm thanh' }}
           </v-btn>
           <p class="listen-tip">Chọn bản phối hoặc chỉnh từng tiếng rồi nhấn phát.</p>
           <div v-for="(name, i) in sounds" :key="name" class="listen-line mix-row">
@@ -178,6 +197,8 @@ function reopen() {
             <v-slider v-model="mix[i]" :disabled="(preparing && i >= 5) || missing.includes(i)" :aria-label="name" :step="1" hide-details /><small>{{ mix[i] }}%</small>
           </div>
           <small class="listen-tip">Âm tổng hợp và bản thu CC0 từ Blanket, Noisekun · Trộn trên thiết bị.</small>
+          </details>
+          <ListeningCollection v-if="relaxMode === 1" :items="chillTracks" :selected="current?.id" :active="active" @play="playCollection" />
         </template>
         <template v-else>
           <div v-if="tab === 0" class="listen-line filter-row">
@@ -224,7 +245,15 @@ button:not(.v-btn) { min-height:44px; min-width:44px; border-radius:12px; }
 .listen-tabs { background:var(--shade); padding:4px; gap:4px; border-radius:14px; }
 .listen-tabs button { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:600; font-size:14px; }
 .listen-tabs [aria-pressed=true] { color:white; background:var(--accent); }
-.listen-hero,.listen-mini { background:linear-gradient(120deg,#113945,#137865); color:white; padding:14px; border-radius:16px; }
+.relax-modes { display:flex; gap:6px; padding:4px; margin:4px 0 14px; background:var(--shade); border-radius:12px; }
+.relax-modes button { flex:1; min-width:0; padding:6px; font-size:12px; color:var(--muted); }
+.relax-modes button[aria-pressed=true] { background:var(--card); color:var(--accent); font-weight:600; box-shadow:var(--shadow); }
+.nature-layer { padding:8px 12px; background:var(--soft); border-radius:12px; margin-bottom:8px; }
+.nature-layer span,.nature-layer small { font-size:12px; }
+.nature-layer .listen-line { gap:8px; }
+.nature-controls { margin-bottom:14px; border:1px solid var(--line); border-radius:12px; padding:0 10px; }
+.nature-controls > summary { cursor:pointer; padding:12px 0; color:var(--accent); font-size:12px; min-height:44px; }
+.listen-hero,.listen-mini { background:linear-gradient(120deg,var(--brand-deep),var(--brand-solid)); color:white; padding:14px; border-radius:16px; }
 .listen-hero { margin:4px 0 14px; font-size:14px; }
 .podcast { background:linear-gradient(120deg,#302459,#6850a3); }
 .ambient { background:linear-gradient(120deg,#173753,#23667c); }
@@ -233,7 +262,7 @@ button:not(.v-btn) { min-height:44px; min-width:44px; border-radius:12px; }
 .listen-name strong,.listen-name small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .listen-name small { font-size:12px; opacity:.85; margin-top:3px; }
 .listen-mini strong,.station strong { font-size:14px; }
-.play { background:white; color:#106450; border-radius:50%!important; }
+.play { background:white; color:var(--brand-deep); border-radius:50%!important; }
 .listen-art,.station-logo { width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:#ffffff21; gap:3px; flex:none; }
 .listen-art i { background:white; height:22px; width:3px; border-radius:4px; transform:scaleY(.45); }
 .running i { animation:pulse .85s ease-in-out infinite alternate; }
@@ -275,11 +304,11 @@ button:not(.v-btn) { min-height:44px; min-width:44px; border-radius:12px; }
   .listen-hero .listen-name { flex-basis:100%; padding:0 4px 5px; }
   .listen-hero > .listen-line:first-child { flex-wrap:wrap; justify-content:center; }
   .listen-art { display:none; }
-  .listen-tabs button { font-size:12px; gap:3px; }
+  .listen-tabs button { font-size:11px; gap:3px; flex-direction:column; min-width:0; padding:6px 2px; }
   .filter-row button { padding:0 6px; font-size:12px; }
   .searches { flex-direction:column; align-items:stretch; }
   .searches > * { flex:auto; }
 }
-@media(max-width:380px){ .previous,.listen-tabs .v-icon { display:none; } }
+@media(max-width:380px){ .previous { display:none; } }
 @media(max-height:510px){ .listen-card { overflow:auto; } .listen-scroll { flex:none; overflow:visible; } }
 </style>

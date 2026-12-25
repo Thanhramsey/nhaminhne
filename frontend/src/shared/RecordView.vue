@@ -34,6 +34,8 @@ function select(value: "cards" | "list") {
 
 <template>
   <div class="record-view" :class="{ 'record-view-list': mode === 'list' }">
+    <div class="record-view-controls" :class="{ integrated: !!$slots['toolbar-start'] }">
+      <slot name="toolbar-start" />
     <div class="record-view-toolbar" role="group" aria-label="Kiểu xem bản ghi">
       <button
         type="button"
@@ -60,6 +62,7 @@ function select(value: "cards" | "list") {
         >
       </button>
     </div>
+    </div>
     <slot />
   </div>
 </template>
@@ -69,6 +72,16 @@ function select(value: "cards" | "list") {
   width: 100%;
   min-width: 0;
   container-type: inline-size;
+}
+.record-view-controls.integrated {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.record-view-controls.integrated .record-view-toolbar {
+  flex-shrink: 0;
+  margin: 0;
 }
 .record-view-toolbar {
   display: flex;
