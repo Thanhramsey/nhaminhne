@@ -18,10 +18,10 @@ import '@fontsource/be-vietnam-pro/400.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import '@fontsource/be-vietnam-pro/700.css'
 import './theme.css'
-import Home from './Home.vue'
+import AppEntry from './AppEntry.vue'
 const router = createRouter({
   history: createWebHistory(),
-  routes: [{ path: '/', component: Home }],
+  routes: [{ path: '/', component: AppEntry }],
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
     const destination = new URLSearchParams(to.hash.slice(1))

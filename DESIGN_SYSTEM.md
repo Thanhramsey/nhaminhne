@@ -1,6 +1,14 @@
 # Nhà Mình Nè! • Giao diện
 Nền sáng #F3F6F8, tiêu đề #183648, nút chính #167C68 chữ trắng, vàng #E5B65B chỉ nhấn trang trí. Be Vietnam Pro 400/600/700 qua Fontsource tự host WOFF2, swap, sans-serif dự phòng, giấy phép frontend/BeVietnamPro-LICENSE.txt. CSS chung áp dụng overlay và form. Dùng cùng bundle cho PWA, đặt textStyle.fontFamily cho ECharts khi bổ sung.
 
+Trình đọc truyện dùng toàn màn hình trên mobile, có safe area; desktop mở rộng tối đa 1440px và chiều cao gần toàn màn hình. EPUB giữ cột chữ dễ đọc; PDF hiển thị trang liên tục theo chiều dọc, vừa chiều rộng mặc định, chỉ cuộn ngang khi người đọc phóng trang.
+
+Bảng tùy chỉnh đọc nổi phía trên nội dung, cuộn riêng, giới hạn chiều cao và có nút đóng; điều khiển tối thiểu 44px. Nhóm nền, chữ, bố cục và tốc độ; chỉ hiện những tùy chọn phù hợp với định dạng sách. Khi đổi định dạng EPUB, cố giữ đoạn đang đọc; trạng thái và thiết lập lưu trên thiết bị.
+
+Tủ truyện mobile dùng thẻ hai cột cho sách chữ và bộ truyện tranh; bìa tranh hiển thị trọn, không cắt. Danh sách tập có ba cột, xuống hai cột dưới 360px; bộ lọc tập thu gọn để ưu tiên nội dung và báo khi có lựa chọn đang áp dụng. Sách chữ chưa có bìa dùng biểu tượng sách, không tạo ảnh bìa giả.
+
+Truy cập nhanh mặc định tối đa 8 mục, sắp lưới 4 cột và về 3 cột dưới 360px; hộp tùy chỉnh cho chọn và sắp thứ tự 4–8 mục theo phạm vi.
+
 Lưới 4px, khoảng cách 8/12/16/24/32. Nội dung 16px, tiêu đề 21–34px. VBtn cao ≥44px. Nút và trường nhập bo 7px, khối 8–10px. VTextField có nhãn, VAlert cho lỗi, xác nhận thao tác phá hủy. Một cột 360px, không cuộn ngang. M2 thêm điều hướng dưới trên mobile, sidebar từ 960px, panel lịch chuyển thành chi tiết riêng khi hẹp. Luôn hiện tên và phạm vi, không hiện số tiền riêng ở trang chung.
 
 M2 dùng điều hướng dưới 5 mục khi hẹp, sidebar từ 960px. Chi tiết ngày thay lịch tháng trên mobile, có nút quay lại. Số âm nhỏ đi cùng số dương lớn, ký hiệu N cho tháng nhuận, hình thoi vàng đánh dấu lễ. Ngày có sự kiện dùng icon: bánh cho sinh nhật, nến cho ngày giỗ, trái tim cho kỷ niệm/cưới và lịch cho sự kiện khác; hiện tối đa hai icon/ngày, phần còn lại gộp bằng số đếm. Ngày chọn có nền xanh; hôm nay có viền xanh. Icon đi kèm chú giải và tên sự kiện trong nhãn truy cập.
@@ -165,3 +173,6 @@ Chuẩn chiều cao trường Vuetify: density default/comfortable56px, compact4
 
 ## Khung PWA iPhone
 Viewport phủ màn hình nhưng vùng thao tác chừa safe-area bốn phía. Mobile giữ input/textarea 16px, nút ≥44px, không cấm pinch zoom. Dialog dựa VisualViewport khi bàn phím mở; điều hướng dưới tạm ẩn khi đang nhập với bàn phím hiện. Screen/module mới cuộn đầu, lịch đổi ngày giữ vị trí; Back/Forward sử dụng savedPosition của router. Cập nhật PWA xác nhận bằng VDialog trước reload.
+
+## Tủ truyện tranh trên mobile
+Tủ truyện mở đầu bằng danh sách bộ; chạm bộ mới vào danh sách tập. Tìm bộ ở thư viện, tìm/lọc tiến độ/sắp tập trong chi tiết bằng VSelect; ảnh bìa giữ trọn trang, không crop. Trình đọc tranh dùng safe-area, nút ≥44px và bảng cài đặt cuộn từ dưới lên trên màn hẹp; giữ lật trang làm mặc định, không chặn phóng to bằng pinch.

@@ -5,13 +5,25 @@ Xem [LISTEN_COLLECTIONS.md](LISTEN_COLLECTIONS.md): mặc định nghe truyện 
 
 ## Truyện
 
-Wikisource tiếng Việt có API, nhưng đã gặp HTTP 429 khi rà chương. Duy trì danh mục hiện có, tải từng chương theo nhu cầu và báo lỗi giới hạn, không quét lại liên tục.
+Từ 26/12/2026, tủ Truyện chữ chỉ hiển thị sách do chủ ứng dụng nhập, gồm EPUB và sách PDF đã chuyển thành ảnh trang riêng tư. Danh mục truyện cũ từ Wikisource, Khu đọc mở, Global African Storybook và truyện kể lại không còn hiển thị; mã nguồn và tiến độ cũ được giữ lại. Những mô tả nguồn bên dưới là thông tin lịch sử, không còn là danh mục đang hiển thị.
+
+Trước đây Wikisource tiếng Việt được tải từng chương theo nhu cầu; đã gặp HTTP 429 khi rà chương.
 
 Bổ sung nguồn độc lập [Khu đọc mở](https://khudocmo.github.io/), 21 đầu sách của Vũ Trọng Phụng, Nhất Linh và Nam Cao, lọc trùng tên/tác giả với nguồn cũ. Danh mục được đối chiếu các trang tác giả. Nguồn công bố tác phẩm thuộc phạm vi công cộng tại Việt Nam và phần số hóa theo CC0, giấy phép riêng ở LICENSE.md từng repo. Đã đọc điều khoản nguồn mẫu Số đỏ. Không suy rộng sang các bản dịch hiện đại.
 
-Nguồn có TXT/HTML/EPUB, chưa có API danh mục ổn định. Trình đọc lấy TXT trực tiếp qua raw.githubusercontent.com trong các repo khudocmo cố định, render văn bản, giữ thứ tự, chia phần dài theo đoạn để giảm DOM. Giữ tối đa ba tác phẩm trong bộ nhớ, không đưa vào SW hoặc lưu hồ sơ đọc ngoài thiết bị.
+Nguồn có TXT/HTML/EPUB, chưa có API danh mục ổn định. Trước đây trình đọc lấy TXT trực tiếp qua raw.githubusercontent.com trong các repo khudocmo cố định, render văn bản, giữ thứ tự, chia phần dài theo đoạn để giảm DOM. Giữ tối đa ba tác phẩm trong bộ nhớ, không đưa vào SW hoặc lưu hồ sơ đọc ngoài thiết bị.
 
-Đã truy cập được bản TXT của Số đỏ, Đoạn tuyệt và Sống mòn. Chưa đọc hết 21 cuốn hoặc đối chiếu toàn bộ lỗi số hóa. Bộ lọc Khu đọc mở giúp tìm các sách mới. Chưa tìm được API miễn phí có quyền tích hợp cho các truyện dịch hiện đại như Harry Potter.
+Đã truy cập được bản TXT của Số đỏ, Đoạn tuyệt và Sống mòn. Chưa đọc hết 21 cuốn hoặc đối chiếu toàn bộ lỗi số hóa. Chưa tìm được API miễn phí có quyền tích hợp cho các truyện dịch hiện đại như Harry Potter.
+
+EPUB do chủ ứng dụng cung cấp được nhập cục bộ bằng `php artisan novels:import` vào disk private của Laravel. Chỉ tài khoản đăng nhập đọc được qua API `no-store`; không phát tệp EPUB gốc hay nội dung lên thư mục public, CDN hoặc service worker. Danh mục giữ metadata EPUB, phần đọc giữ thứ tự spine; tệp nguồn vẫn ở thư mục gốc do người dùng cung cấp, gồm `backend/books/novel` và `backend/books/sach`. Tệp rỗng được bỏ qua; không gắn nhãn giấy phép hoặc khẳng định quyền tái phân phối ngoài phạm vi đã được chủ ứng dụng xác nhận. Xem [API.md](API.md).
+
+EPUB nhập mới có thể giữ hình JPEG/PNG/GIF/WebP theo vị trí cùng văn bản, truy cập qua endpoint ảnh private; cách trình bày được dàn lại, không bảo đảm giữ nguyên CSS hoặc bố cục EPUB. Sách đã nhập trước đó không tự nhập lại. Với PDF Đắc Nhân Tâm, 322 trang được render thành ảnh WebP 1500px để giữ trang có hình hoặc không trích được chữ; trang hiển thị trong Truyện chữ với điều chỉnh phóng to. Tệp PDF gốc được giữ nguyên. Việc chuyển PDF hiện là thao tác nhập riêng cho tệp này, lệnh `novels:import` chưa hỗ trợ PDF tự động.
+
+Trình đọc PDF cuộn dọc liên tục, chỉ tải metadata và ảnh gần vị trí đọc, có chọn trang, phóng 100–300%, tự cuộn và thử lại khi tải lỗi. Tiến độ theo trang và vị trí trong trang lưu trên thiết bị như trước; không lưu ảnh vào service worker. EPUB vẫn đọc theo từng phần.
+
+Bảng tùy chỉnh đọc mở nổi và cuộn được. EPUB hỗ trợ nền, phông, cỡ chữ 14–40px, độ đậm, giãn dòng/đoạn, căn chữ và lề; PDF giữ trang ảnh nên chỉ đổi nền xung quanh và phóng trang. Tốc độ tự cuộn và các tùy chọn được lưu theo tài khoản trên thiết bị, không đồng bộ giữa thiết bị; khôi phục mặc định không xóa tiến độ. Khi đổi định dạng chữ, trình đọc cố giữ vị trí nội dung đang xem.
+
+Tham khảo các tùy chọn hiển thị từ hướng dẫn [Google Play Books](https://support.google.com/googleplay/answer/9755756) và [Kobo](https://help.kobo.com/hc/en-us/articles/360017639913-Adjust-font-size-and-change-the-font-style-on-your-Kobo-eReader); không tích hợp dịch vụ bên ngoài.
 
 ## Nấu ăn
 

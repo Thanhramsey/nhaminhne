@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <v-dialog class="reader-dialog comic-dialog" :model-value="true" fullscreen attach=".v-application" aria-label="Đọc truyện tranh"
+  <v-dialog class="reader-dialog comic-dialog" :model-value="true" fullscreen z-index="900" attach=".v-application" aria-label="Đọc truyện tranh"
     @update:model-value="leave()">
     <v-card class="comic" rounded="0">
       <div v-if="!book" class="comic-state" :role="failed ? 'alert' : 'status'">
@@ -308,7 +308,9 @@ onBeforeUnmount(() => {
           <strong>{{ book.series_title }} · {{ book.title }}</strong>
           <v-btn icon variant="text" aria-label="Cài đặt đọc" :aria-expanded="settings" @click="settings = !settings"><v-icon :icon="mdiTuneVariant" /></v-btn>
         </header>
-        <div v-if="bars && settings" class="comic-settings">
+        <v-btn v-if="!bars" class="comic-settings-restore" icon variant="tonal" aria-label="Cài đặt đọc"
+          @click="bars = true; settings = true"><v-icon :icon="mdiTuneVariant" /></v-btn>
+        <div v-if="bars && settings" class="comic-settings" role="region" aria-label="Cài đặt đọc">
           <div role="group" aria-label="Kiểu đọc" class="modes">
             <v-btn :variant="mode === 'paged' ? 'flat' : 'outlined'" :color="mode === 'paged' ? 'primary' : undefined" :aria-pressed="mode === 'paged'" @click="setMode('paged')">Lật trang</v-btn>
             <v-btn :variant="mode === 'panel' ? 'flat' : 'outlined'" :color="mode === 'panel' ? 'primary' : undefined" :aria-pressed="mode === 'panel'" @click="setMode('panel')">Từng khung</v-btn>
@@ -325,6 +327,7 @@ onBeforeUnmount(() => {
           <small v-if="view === 'panel'">Vuốt sang {{ direction === 'ltr' ? 'trái' : 'phải' }} hoặc chạm mép {{ direction === 'ltr' ? 'phải' : 'trái' }} để sang khung tiếp. Chạm giữa để xem cả trang, chạm vào khung để đọc từ khung đó.</small>
           <small v-else-if="view === 'scroll' && rotated && mode === 'paged'">Đang xoay ngang nên trang được hiện vừa chiều rộng, cuộn dọc.</small>
           <small v-else-if="mode === 'paged'">Vuốt sang {{ direction === 'ltr' ? 'trái' : 'phải' }} hoặc chạm mép {{ direction === 'ltr' ? 'phải' : 'trái' }} để qua trang. Chụm hai ngón hoặc chạm đúp giữa trang để phóng to.</small>
+          <v-btn class="settings-done" variant="tonal" @click="settings = false">Xong</v-btn>
         </div>
 
         <div v-if="ended" class="comic-end" role="status">
@@ -372,6 +375,7 @@ onBeforeUnmount(() => {
 .comic-bar.bottom { bottom: 0; padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); }
 .comic-bar .v-btn { color: inherit; }
 .comic-bar strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comic-settings-restore { position: absolute; z-index: 4; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; color: inherit; background: #222d; }
 .comic-bar input { flex: 1; min-width: 0; height: 44px; accent-color: #4fd1b5; }
 .comic-bar span { font-size: 13px; font-variant-numeric: tabular-nums; }
 .comic-settings { position: absolute; z-index: 3; right: 8px; left: 8px; max-width: 420px; margin-left: auto;
@@ -380,8 +384,13 @@ onBeforeUnmount(() => {
 .comic-settings > div.modes { grid-template-columns: repeat(3, 1fr); }
 .comic-settings .v-btn { min-height: 44px; min-width: 0; padding-inline: 8px; }
 .comic-settings small { opacity: .75; }
+.comic-settings .settings-done { justify-self: end; min-width: 72px; }
 .comic-end { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(300px, calc(100% - 32px));
   display: flex; flex-direction: column; gap: 10px; padding: 20px; text-align: center; border-radius: 16px; background: #222; }
 .comic-count { position: absolute; z-index: 1; right: 8px; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); padding: 2px 8px;
   border-radius: 10px; background: #000a; font-size: 12px; pointer-events: none; }
+@media (max-width: 599px) {
+  .comic-settings { top: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); max-height: calc(100vh - 150px);
+    max-height: min(60vh, calc(100dvh - 150px)); margin-left: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
 </style>

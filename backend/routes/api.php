@@ -19,6 +19,9 @@ Route::get('v1/health', function () {
     return ['status' => 'ok'];
 });
 
+Route::post('v1/document-shares/view', [\App\Http\Controllers\DocumentExternalShareController::class, 'view'])
+    ->middleware('throttle:60,1');
+
 Route::prefix('v1')->middleware('web')->group(function () {
     Route::post('login', [AccountController::class, 'login'])->middleware('throttle:8,1');
     Route::post('invitations/accept', [InvitationController::class, 'accept'])->middleware(['throttle:12,1', AuthenticateSession::class, RequirePasswordChange::class]);
@@ -65,11 +68,15 @@ Route::prefix('v1')->middleware('web')->group(function () {
         require __DIR__.'/countdowns.php';
         Route::match(['get', 'post'], 'documents/{scope}/{space}', \App\Http\Controllers\DocumentDeadlineController::class)->whereNumber('space')->middleware('throttle:60,1');
         Route::match(['put', 'delete'], 'documents/{scope}/{space}/{id}', \App\Http\Controllers\DocumentDeadlineController::class)->whereNumber(['space', 'id'])->middleware('throttle:20,1');
+        Route::get('documents/{scope}/{space}/{id}/files/{file}', \App\Http\Controllers\DocumentFileController::class)->whereNumber(['space', 'id', 'file'])->middleware('throttle:60,1');
+        Route::match(['get', 'post'], 'documents/{scope}/{space}/{id}/files/{file}/shares', [\App\Http\Controllers\DocumentExternalShareController::class, 'manage'])->whereNumber(['space', 'id', 'file'])->middleware('throttle:30,1');
+        Route::delete('documents/{scope}/{space}/{id}/files/{file}/shares/{share}', [\App\Http\Controllers\DocumentExternalShareController::class, 'manage'])->whereNumber(['space', 'id', 'file', 'share'])->middleware('throttle:30,1');
         require __DIR__.'/savings.php';
         require __DIR__.'/debts.php';
         require __DIR__.'/children.php';
         require __DIR__.'/installments.php';
         require __DIR__.'/comics.php';
+        require __DIR__.'/epub-library.php';
         Route::post('calendar/{scope}/{space}/notifications', [InboxController::class, 'sync'])->whereNumber('space');
         Route::put('calendar/{scope}/{space}/notifications/{item}', [InboxController::class, 'read'])->whereNumber(['space', 'item']);
         Route::get('push-subscriptions', [PushController::class, 'index']);

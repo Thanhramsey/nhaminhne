@@ -678,6 +678,8 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
             {{
               tab === 'account' && active.type === 'family_group'
                 ? 'Thành viên & tài khoản'
+                : tab === 'documents' && active.type === 'family_group'
+                  ? 'Giấy tờ được chia sẻ'
                 : titles[tab]
             }}
           </h1>
@@ -836,7 +838,7 @@ onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', openPu
       />
       <ReadinessView v-else-if="tab === 'readiness'" />
       <FamilyPosts v-else-if="tab === 'posts'" />
-      <DocumentView v-else-if="tab === 'documents' && active.type !== 'family_group'" />
+      <DocumentView v-else-if="tab === 'documents'" />
       <ChildrenView
         v-else-if="tab === 'children'"
         :initial-selection="memorySelection"

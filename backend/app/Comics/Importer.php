@@ -17,6 +17,14 @@ final class Importer
         return is_dir($path) || preg_match('/\.(mobi|azw|cbz|zip)$/i', $path) === 1;
     }
 
+    public static function isImageDirectory(string $path): bool
+    {
+        return is_dir($path) && (bool) array_filter(
+            File::files($path),
+            fn ($file) => preg_match(self::IMAGES, $file->getFilename()) === 1,
+        );
+    }
+
     public static function slug(string $name): string
     {
         return trim(substr(Str::slug($name), 0, 80), '-') ?: 'truyen-'.substr(sha1($name), 0, 8);
@@ -30,7 +38,7 @@ final class Importer
     }
 
     /** @return array{pages:int,skipped:int,bytes:int} */
-    public static function import(string $source, string $series, string $seriesTitle, ?string $direction, callable $progress): array
+    public static function import(string $source, string $series, string $seriesTitle, ?string $direction, callable $progress, ?string $volumeTitle = null): array
     {
         $volume = self::slug(is_dir($source) ? basename($source) : pathinfo($source, PATHINFO_FILENAME));
         $folder = Library::root().'/'.$series;
@@ -58,7 +66,7 @@ final class Importer
                 throw new RuntimeException('Không đọc được trang ảnh nào.');
             }
             File::put($work.'/manifest.json', json_encode([
-                'title' => self::volumeTitle($source),
+                'title' => $volumeTitle ?: self::volumeTitle($source),
                 'version' => bin2hex(random_bytes(4)),
                 // Vietnamese habit by default, even when a MOBI is flagged as right-to-left manga.
                 'direction' => $direction ?? 'ltr',

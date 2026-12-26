@@ -1,10 +1,12 @@
 import { africanStories } from './africanStories'
 import { retellings } from './retellings'
 import { indexedBooks } from './indexedBooks'
-import { openBooks, openBookFor, openBookUrl, openBookSections } from './openBooks'
+import { openBooks, openBookFor, openBookSections } from './openBooks'
+import { api } from '../account/store'
 
-export type Story = { title: string; author: string; genre: string; pages: number[]; foreign?:boolean; edition?:string; indexPage?:number; source?:'khudocmo'; slug?:string }
-export const storyId = (book:Story) => book.indexPage ?? book.pages[0]
+export type StoryPage = number | string
+export type Story = { title: string; author: string; genre: string; pages: StoryPage[]; foreign?:boolean; edition?:string; indexPage?:number; source?:'khudocmo'|'epub'; slug?:string; format?:'epub'|'pdf' }
+export const storyId = (book:Story): StoryPage => book.slug ? 'epub-book:'+book.slug : book.indexPage ?? book.pages[0]
 function collection(author: string, genre: string, items: [number,string][]): Story[] {
   return items.map(([id,title]) => ({ title, author, genre, pages:[id] }))
 }
@@ -51,6 +53,33 @@ export const books: Story[] = [
   // Negative IDs separate Global ASP bookmarks from existing Wikisource page IDs.
   ...africanStories.map(([id,title,author]) => ({ title, author, genre:'Thiếu nhi', pages:[-id],foreign:true })),
 ]
+
+type EpubCatalogBook = { slug:string; title:string; author:string; chapter_count:number; format?:'epub'|'pdf' }
+type BookBlock = { type:'text'; text:string } | { type:'image'; image:string }
+
+export function bookImageUrl(slug:string, image:string):string {
+  return api.getUri({ url:`/reader/books/${slug}/images/${image}` })
+}
+
+export async function loadEpubBooks(signal:AbortSignal):Promise<Story[]> {
+  const {data} = await api.get<{books:EpubCatalogBook[]}>('/reader/books',{signal})
+  if (!Array.isArray(data.books)) throw new Error('catalog')
+  return data.books.map(entry => {
+    if (typeof entry.slug!=='string' || !/^[a-z0-9-]{1,80}$/.test(entry.slug) ||
+      typeof entry.title!=='string' || typeof entry.author!=='string' ||
+      !Number.isInteger(entry.chapter_count) || entry.chapter_count<1 || entry.chapter_count>999)
+      throw new Error('catalog')
+    return {
+      title:entry.title,
+      author:entry.author,
+      genre:entry.format === 'pdf' ? 'Sách PDF' : 'Sách EPUB',
+      source:'epub',
+      slug:entry.slug,
+      format:entry.format === 'pdf' ? 'pdf' : 'epub',
+      pages:Array.from({length:entry.chapter_count},(_,index)=>`epub:${entry.slug}:${index}`),
+    }
+  })
+}
 
 const source = 'https://vi.wikisource.org/'
 const normalizeTitle = (title:string)=>title.toLocaleLowerCase('vi').normalize('NFC')
@@ -117,7 +146,17 @@ async function readAfrican(id:number, signal:AbortSignal) {
     credits:'https://github.com/global-asp/gsn-imagebank/tree/'+images+'/'+code(id) }
 }
 
-export async function readPage(id: number, signal: AbortSignal) {
+export async function readPage(id: StoryPage, signal: AbortSignal, book?: Story, sectionIndex = 0) {
+  if (book?.source==='epub' && book.slug) {
+    const {data} = await api.get<{title:string; lines:string[]; blocks?:BookBlock[]}>(`/reader/books/${book.slug}/chapters/${sectionIndex+1}`,{signal})
+    if (typeof data.title!=='string' || !Array.isArray(data.lines) || data.lines.some(line=>typeof line!=='string') ||
+      (data.blocks !== undefined && (!Array.isArray(data.blocks) || data.blocks.some(block =>
+        !block || (block.type === 'text' ? typeof block.text !== 'string' : block.type === 'image' ? typeof block.image !== 'string' || !/^\d{6}\.(jpg|png|gif|webp)$/.test(block.image) : true)))) ||
+      (!data.lines.length && !data.blocks?.length))
+      throw new Error('chapter')
+    return {lines:data.lines,blocks:data.blocks,chapterTitle:data.title,localEpub:true}
+  }
+  if (typeof id!=='number') throw new Error('page')
   const open = openBookFor(id)
   if(open) {
     const sections=await openBookSections(open,signal)

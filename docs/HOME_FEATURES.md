@@ -18,7 +18,7 @@ Trả tên hồ sơ/tiêu đề/ghi chú của bản ghi đã được quyền x
 
 ## 3. Lối tắt yêu thích
 
-HomeShortcuts lấy whitelist quickActions theo scope hiện có. Mỗi tài khoản/loại không gian chọn4–6mục, đổi thứ tự bằng nút lên/xuống, Hủy/Lưu/Mặc định. Mặc định6mục đầu được phép; mobile và desktop dùng cùng tập/thứ tự. Không có thao tác cấp thêm quyền, API vẫn kiểm quyền từng module.
+HomeShortcuts lấy whitelist quickActions theo scope hiện có. Mỗi tài khoản/loại không gian chọn 4–8 mục, đổi thứ tự bằng nút lên/xuống, Hủy/Lưu/Mặc định. Mặc định tối đa 8 mục đầu được phép; mobile và desktop dùng cùng tập/thứ tự. Lựa chọn cũ được giữ thứ tự; nếu trước đó chọn đủ 6 mục, bổ sung mục được phép còn thiếu một lần để đạt tối đa 8. Lựa chọn ít hơn 6 mục được giữ nguyên. Thiết lập mới lưu riêng theo thiết bị, không thay đổi bản lưu cũ. Không có thao tác cấp thêm quyền, API vẫn kiểm quyền từng module.
 
 Chỉ lưu mảng key chức năng vào localStorage theo tài khoản và loại không gian. Không lưu tên người/nhà, dữ liệu tài chính, token hoặc hồ sơ. Không đồng bộ lựa chọn giữa điện thoại và máy tính. Dữ liệu lưu lỗi/không hợp lệ quay về whitelist mặc định; browser chặn storage vẫn áp dụng trong lần mở hiện tại và có thông báo.
 

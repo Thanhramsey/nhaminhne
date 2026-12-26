@@ -1,5 +1,12 @@
 # REST /api/v1
 
+## Thư viện truyện chữ EPUB
+
+- `GET /reader/books` trả metadata `{books:[{slug,title,author,language,chapter_count,format}]}`; `GET /reader/books/{slug}/chapters/{chapter}` trả `{title,lines,blocks?}` theo thứ tự spine hoặc trang PDF. Chapter bắt đầu từ 1, tối đa 999.
+- Các endpoint yêu cầu phiên Sanctum hiện hành, bị giới hạn lượt, phản hồi `private, no-store`; PWA không cache API. Không có URL công khai hoặc endpoint tải tệp EPUB.
+- Các phần nhập mới có thể thêm `blocks` theo thứ tự, gồm `{type:"text",text}` hoặc `{type:"image",image}`; `lines` vẫn giữ cho client cũ. `GET /reader/books/{slug}/images/{image}` yêu cầu đăng nhập, trả ảnh theo mã tệp được kiểm soát và `private, no-store`. Catalog có `format=epub|pdf`; PDF đã xử lý thành từng ảnh trang, không phát PDF gốc.
+- Nhập cục bộ từ `backend/books/novel` bằng `php artisan novels:import`; file rỗng được báo và bỏ qua. Dùng `--source=...` cho thư mục EPUB khác, `--force` chỉ khi chủ động thay bản đã nhập. Dữ liệu đã phân tích lưu ở `storage/app/private/novels`, ngoài public. Xem [CONTENT_SOURCES.md](CONTENT_SOURCES.md).
+
 ## Đổi tên không gian
 PATCH spaces/{household|family_group}/{id}/name, body {name,expected_name} bắt buộc string1–80; hộ cần owner, family cần owner/admin capability hiện hành. PATCH family-administration/{family}/households/{household}/name cùng body cho admin family và hộ liên kết đã phê duyệt còn chủ hộ hợp lệ.204 thành công,409 tên cũ không khớp,403/404 không quyền/ngoài phạm vi,422 lỗi tên. Auth/CSRF/no-store/throttle10phút, transaction+lock/audit metadata, không đổi membership/dữ liệu hoặc mở quyền module khác. docs/FAMILY_ACCOUNTS.md.
 
@@ -71,6 +78,10 @@ GET `/children` trả `media_limits` gồm `image_bytes`, `video_bytes` và `par
 18/12/2026: Thu chi thêm created_by_name theo created_by gốc, CSV/XLSX thêm Người ghi, vẫn qua Book, không trả liên hệ. GET child-notifications + PUT child-notifications/{id}: feed nhật ký mới của recipient còn membership/share,12/trang/30ngày/no-store; xem CHILD_NOTIFICATIONS.md. Không gửi Push trong HTTP lưu nhật ký.
 
 18/12/2026: API nhắc giấy tờ `GET/POST documents/{scope}/{space}`, `PUT/DELETE documents/{scope}/{space}/{id}` (personal/household), version và lead_days[]0–30 tối đa8mốc; xem [DOCUMENTS.md](DOCUMENTS.md). Calendar event thuộc giấy tờ không cho sửa/xóa trực tiếp. `GET children/{id}/export` from/to/images và context hiện hành, tối đa600nhật ký/200ảnh, auth/no-store/throttle6; trả nội dung/URL ảnh private cho PDF client, xem [JOURNAL_PDF.md](JOURNAL_PDF.md).
+
+26/12/2026: Giấy tờ hỗ trợ `expires_on=null` (không có lịch nhắc), tệp private PDF/JPG/PNG tối đa5×10MiB, và chia sẻ tùy chọn một nhóm family đang liên kết với hộ. `GET documents/family_group/{id}` chỉ trả hồ sơ được chia sẻ; family members chỉ đọc/tải. `GET documents/{scope}/{space}/{id}/files/{file}` kiểm tra lại tenant/share và trả `private, no-store`; `download=1` tải tệp. POST/PUT multipart nhận `files[]`, `remove_file_ids[]`, `lead_days_json`; household record nhận `shared_family_group_id`. Xem [DOCUMENTS.md](DOCUMENTS.md).
+
+26/12/2026: Link ngoài cho từng tệp giấy tờ là ngoại lệ có chủ đích của quyền đọc private: người quản lý tạo/liệt kê/thu hồi qua `documents/{scope}/{space}/{id}/files/{file}/shares`, link HTTPS 24 giờ. `POST document-shares/view` không đăng nhập, nhận token trong body, trả tệp no-store sau khi kiểm hạn và quyền người tạo. Bất kỳ ai có link đều xem/tải được; chi tiết, giới hạn và yêu cầu trusted proxy ở [DOCUMENTS.md](DOCUMENTS.md).
 
 18/12/2026: POST `/family-administration/{family}/accounts/{user}/state` nhận deleted:boolean, confirm_name, current_password và revision, trả204/no-store; auth/CSRF/throttle6, phân cấp ManagedAccount. Restore tại family đã xóa. Directory thêm deleted/can_change_state; không trả epoch/path/password. Login và API chặn tài khoản đã xóa mềm, epoch phiên chống phiên cũ sống lại sau restore. Xem FAMILY_ACCOUNTS.md. Children link_accounts thêm username và nhận target viewer cùng không gian; không nhận tài khoản đã xóa cho liên kết mới, quyền tác giả/đích không được nâng.
 

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Comics\Importer;
 use App\Comics\Library;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,15 +11,39 @@ final class ComicController
 {
     public function index()
     {
-        $progress = DB::table('comic_progress')->where('user_id', auth()->id())
+        $rows = DB::table('comic_progress')->where('user_id', auth()->id())
             ->orderByDesc('updated_at')->orderByDesc('id')->get(['series', 'volume', 'page']);
+        $progress = [];
+        foreach ($rows as $row) {
+            $mapped = Library::mapProgress($row->series, $row->volume, (int) $row->page);
+            if ($mapped) {
+                $row->volume = $mapped['volume'];
+                $row->page = $mapped['page'];
+            }
+            $progress[$row->series.'/'.$row->volume] ??= $row;
+        }
 
-        return response()->json(['series' => Library::series(), 'progress' => $progress]);
+        return response()->json(['series' => Library::series(), 'progress' => array_values($progress)]);
     }
 
     public function show(string $series, string $volume)
     {
         $data = Library::volume($series, $volume) ?? abort(404);
+        $page = DB::table('comic_progress')->where([
+            'user_id' => auth()->id(),
+            'series' => $series,
+            'volume' => $volume,
+        ])->value('page');
+        if ($page === null && isset($data['source_volume'], $data['source_page_start'], $data['source_page_end'])) {
+            $sourcePage = DB::table('comic_progress')->where([
+                'user_id' => auth()->id(),
+                'series' => $series,
+                'volume' => $data['source_volume'],
+            ])->value('page');
+            if ($sourcePage !== null && $sourcePage >= $data['source_page_start'] && $sourcePage <= $data['source_page_end']) {
+                $page = $sourcePage - $data['source_page_start'] + 1;
+            }
+        }
 
         return response()->json([
             'series_title' => $data['series_title'],
@@ -28,14 +51,14 @@ final class ComicController
             'direction' => $data['direction'],
             'version' => $data['version'],
             'pages' => $data['pages'],
-            'page' => (int) DB::table('comic_progress')->where(['user_id' => auth()->id(), 'series' => $series, 'volume' => $volume])->value('page') ?: 1,
+            'page' => (int) $page ?: 1,
         ]);
     }
 
     public function page(string $series, string $volume, int $page)
     {
-        $path = Library::root()."/$series/$volume/".Importer::file($page);
-        abort_unless($page > 0 && is_file($path), 404);
+        $path = Library::pageFile($series, $volume, $page);
+        abort_unless($path && is_file($path), 404);
 
         // The URL carries the import version, so the device may keep its own copy.
         return response()->file($path, [

@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        'novels' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/novels'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         // Kept outside app/private so re-importable comic pages stay out of backups.
         'comics' => [
             'driver' => 'local',

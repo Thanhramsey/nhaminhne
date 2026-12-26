@@ -1,5 +1,113 @@
 # Tiến độ Nhà Mình Nè!
 
+## 26/12/2026 · Tùy chỉnh đọc truyện chữ
+- Chuyển cài đặt sang bảng nổi có thể cuộn; thêm nền trắng, cỡ chữ đến 40px, độ đậm, căn trái/đều, lề và khoảng cách đoạn. Giữ tùy chọn cũ, tốc độ cuộn và tiến độ; cố giữ vị trí nội dung khi đổi bố cục. PDF là ảnh trang nên chỉ hiện tùy chọn phù hợp và lưu mức phóng trên thiết bị. Nút mặc định không xóa tiến độ.
+- Tham khảo Google Play Books và Kobo; không dùng dịch vụ ngoài hoặc đổi dữ liệu sách/API. Typecheck và build Vite/PWA đạt; không chạy test/lint. Chưa nghiệm thu điều khiển, vị trí đọc, PDF hoặc giao diện trên thiết bị thật.
+- Đã cập nhật web/PWA qua tunnel, giữ asset cũ; HTML và service worker công khai tham chiếu bundle mới, các bundle trình đọc và entry trả HTTP 200. PWA đã cài có thể cần nhận bản cập nhật.
+
+## 26/12/2026 · Nhập Đội Quân Nhí Nhố
+- Nhập 39 MOBI thành 39 mục/6.653 trang WebP, đặt nhãn tập 1–39 theo tên tệp; không bỏ ảnh lỗi. Dữ liệu đầu ra 1.364.714.544 byte (~1,27 GiB). Các tệp gốc vẫn còn, không sửa DB hay tiến độ đọc.
+- Đã đối chiếu manifest, số trang, tất cả đường dẫn ảnh và ảnh đầu/cuối, rồi công bố nguyên bộ từ vùng tạm; danh mục chính nhận đủ 39 mục. Endpoint không đăng nhập trả 401. Không chạy test/lint; chưa kiểm tra đọc trên web/PWA hoặc thiết bị thật.
+
+## 26/12/2026 · Thêm hai sách EPUB
+- Nhập Tâm Lý Học Về Tiền (4 phần, 63 lượt ảnh) và Sử ký Tư Mã Thiên (10 phần, 1 lượt ảnh) vào thư viện truyện chữ private. Tên hiển thị sách sử ký được lấy theo tên tệp vì metadata gốc sai; tác giả metadata không rõ. Giữ nguyên hai EPUB nguồn và không sửa DB.
+- Danh mục có 55 sách; đã đối chiếu metadata, số phần và các ảnh được tham chiếu. Endpoint danh mục qua tunnel trả 401 khi chưa đăng nhập. Không chạy test/lint; chưa kiểm tra trải nghiệm đọc trên thiết bị thật.
+
+## 26/12/2026 · Làm mới tủ truyện mobile
+- Truyện chữ và bộ truyện tranh dùng thẻ hai cột trên mobile; tập truyện tranh ba cột, dưới 360px hai cột. Bìa tranh giữ nguyên tỷ lệ; sách chữ không có bìa dùng biểu tượng. Giữ tìm kiếm, tiến độ, phân trang và luồng đọc; bộ lọc tập thu gọn trên mobile và báo khi có lựa chọn đang áp dụng.
+- Frontend typecheck và build Vite/PWA đạt; không chạy test/lint theo yêu cầu hiện hành, không sửa dữ liệu sách hoặc DB. Chưa nghiệm thu hiển thị và thao tác trên mobile, desktop hoặc PWA thực tế.
+- Đã cập nhật bản web/PWA qua tunnel, giữ asset cũ; HTML và service worker công khai tham chiếu bundle mới, các bundle truyện và entry trả HTTP 200. PWA đã cài có thể cần nhận bản cập nhật.
+
+## 26/12/2026 · Tám lối tắt Trang chủ
+- Truy cập nhanh mặc định tối đa 8 mục và cho chọn/sắp xếp 4–8 mục theo user/phạm vi trên thiết bị. Giữ thứ tự lựa chọn cũ; khi đã chọn đủ 6 mục, thêm tối đa 2 mục được phép một lần, còn lựa chọn ít hơn giữ nguyên. Thiết lập phiên bản mới lưu riêng, giữ bản cũ.
+- Lưới 4 cột, dưới 360px còn 3 cột; không đổi quyền hoặc API. Typecheck và build Vite/PWA đạt, 156 mục precache. Không chạy test/lint theo yêu cầu hiện hành; chưa kiểm tra tương tác hoặc giao diện trên thiết bị thật.
+- Đã cập nhật bản build qua tunnel đang có và giữ asset cũ; HTML công khai trỏ bundle mới, service worker chứa chunk lối tắt mới và chunk trả HTTP200. PWA đã cài có thể cần nhận bản cập nhật.
+
+## 26/12/2026 · Nhập Itto và Doraemon bóng chày
+- Itto - Sóng gió cầu trường: 27 MOBI/4.996 ảnh, 940.342.581 byte WebP, hiển thị tập 1–26 và phụ lục tệp 27; nhãn tập 24 dựa trên tên tệp vì trang đầu không có số. Doraemon bóng chày: 21 MOBI/3.888 ảnh, 716.495.602 byte WebP; nguồn thiếu tệp 6–7 và tệp 8 bắt đầu từ trang in số 8, đã ghi rõ trong nhãn.
+- Đã xem trang đầu từng tệp, đối chiếu số ảnh/manifest và kiểm danh mục `Library` cùng đường dẫn trang đầu/cuối. Nhập trong vùng riêng rồi đưa vào thư viện; giữ 48 tệp gốc, dọn liên kết/mẫu tạm, không ghi DB/migration hoặc sửa tiến độ, không thay bộ khác.
+- Không chạy test/lint theo yêu cầu hiện hành; chưa kiểm tra thao tác web/PWA hoặc thiết bị thật. Thư viện truyện không nằm trong `ops:backup`.
+
+## 26/12/2026 · Nhập Jindodinho
+- Theo yêu cầu người dùng, giữ cách đọc ảnh tối ưu theo trình đọc truyện tranh hiện có. Đã nhập 68 PDF tập 1–68 thành 68 tập/9.531 trang WebP trong bộ Jindodinho - Đường dẫn đến khung thành (Bộ 3); đầu ra 2.005.912.847 byte (~1,87 GiB). Nguồn 68 PDF (3.702.101.713 byte) vẫn nguyên, ảnh JPG tạm đã dọn.
+- Đối chiếu từng manifest và toàn bộ tên ảnh với số trang PDF; kiểm danh mục qua `Library` có đủ 68 tập đúng thứ tự và đường dẫn trang đầu/cuối. Nhập trong vùng riêng rồi chuyển cả bộ vào thư viện; không ghi DB/migration hoặc sửa tiến độ, không thay bộ khác.
+- Không chạy test/lint theo yêu cầu hiện hành; chưa kiểm tra hiển thị hoặc thao tác đọc trên web/PWA và thiết bị thật. Thư viện truyện không nằm trong `ops:backup`.
+
+## 26/12/2026 · Cuộn liên tục PDF và khung đọc
+- PDF trong Truyện chữ chuyển sang cuộn dọc liên tục, chỉ tải metadata và ảnh quanh vị trí xem; giới hạn ba request metadata đồng thời và tối đa 90 request/phút trong một phiên mở, có trạng thái lỗi/thử lại theo trang. Giữ chọn trang, phóng 100–300%, tự cuộn, ẩn thanh công cụ và tiến độ theo trang/vị trí trên thiết bị; EPUB vẫn đọc theo từng phần.
+- Khung đọc toàn màn hình trên mobile, desktop rộng tối đa 1440px và gần toàn chiều cao; văn bản EPUB vẫn giới hạn chiều rộng. Không đổi API, dữ liệu sách hoặc DB.
+- `npm.cmd run typecheck` và Vite build/PWA đạt; build 156 mục precache. Không chạy test/lint theo yêu cầu hiện hành; chưa kiểm tra hành vi cuộn, khôi phục tiến độ, chọn trang, phóng to hoặc giao diện trên mobile/desktop thực tế.
+- Đã cập nhật bản build qua tunnel đang có, giữ asset cũ; HTML công khai trỏ bundle mới, service worker chứa chunk trình đọc mới và bundle trả HTTP200. PWA đã cài có thể cần nhận bản cập nhật; chưa nghiệm thu thao tác cập nhật hoặc trình đọc trên thiết bị.
+
+## 26/12/2026 · Link ngoài cho tệp giấy tờ
+- Theo lựa chọn người dùng: chỉ người quản lý tạo/thu hồi link riêng từng tệp, hết hạn 24 giờ, người có link không cần đăng nhập; tối đa 10 link chưa hết hạn/tệp. Tạo link một lần, cho sao chép/chia sẻ và thu hồi; trang mở tệp hoạt động ngoài phiên đăng nhập. Tệp vẫn private/no-store, token chỉ hiện khi tạo và server lưu hash.
+- Migration000056 bổ sung bảng link và FK tới tệp/membership; kiểm lại quyền người tạo, account epoch và hạn khi mở, chặn HTTP. HTTPS sau reverse proxy cần Laravel nhận diện đúng proxy đáng tin cậy; chưa xác nhận cấu hình tunnel hiện tại.
+- PHP syntax và route:list, frontend typecheck, build Vite/PWA đạt. Theo xác nhận và cho phép của người dùng, đã áp dụng migration000055 và000056 lên DB hiện hành (lần lượt batch54/55); người dùng xác nhận đã có sao lưu, chưa tự kiểm tra khôi phục.
+- Đã công bố bản build qua tunnel đang có, giữ asset cũ; HTML công khai tham chiếu bundle mới, service worker chứa chunk trang chia sẻ và asset chính trả HTTP200. PWA đang cài có thể cần nhận bản cập nhật.
+- Đã bổ sung ca kiểm thử giả cho hết hạn, thu hồi và quyền, nhưng **chưa chạy test/lint** theo yêu cầu hiện hành. Chưa kiểm tra tạo/mở/thu hồi link, HTTPS qua proxy, Zalo/Facebook, web/PWA hoặc thiết bị thật; không tải hay gửi giấy tờ thật. Router tunnel thiết lập HTTPS theo header proxy, cần xác minh ranh giới tin cậy của cấu hình vận hành trước khi dùng giấy tờ nhạy cảm.
+
+## 26/12/2026 · Chỉnh form giấy tờ
+- Sắp xếp lại form theo thông tin, tệp, hạn/nhắc và chia sẻ; mobile một cột, desktop hai cột khi phù hợp. Nêu rõ phạm vi xem và việc thay đổi lịch nhắc. Thay điều khiển hạn chưa được import bằng VSwitch import trực tiếp; giữ logic lưu, quyền và dữ liệu hiện có.
+- Frontend typecheck và build Vite/PWA trong thư mục phiên riêng đạt; không chạy test/lint, không tải tệp hay thay đổi dữ liệu/DB. Chưa kiểm tra giao diện thực tế trên mobile/desktop và chưa cập nhật bản đang phục vụ; migration000055 vẫn cần được chủ dự án cho phép trước khi áp dụng.
+
+## 26/12/2026 · Hai sách có hình trong Truyện chữ
+- Nhập Ma quỷ dân gian ký tập 2 từ EPUB: 38 phần, 153 ảnh riêng và 485 vị trí ảnh; đọc văn bản dàn lại cùng ảnh minh họa, không hứa giữ bố cục gốc. Đắc Nhân Tâm PDF được render 322 trang WebP rộng 1500px (~56,9 MiB) để giữ cả các trang ít hoặc không có chữ; đọc từng trang trong Truyện chữ và phóng đến 300%.
+- Ảnh nằm trong disk novels private, API ảnh auth/no-store, không public hoặc cache PWA. `novels:import` nay giữ ảnh EPUB nhập mới và catalog phân biệt EPUB/PDF; PDF này được xử lý riêng, chưa hỗ trợ nhập PDF chung. Giữ nguyên nguồn và sách cũ, không sửa DB. Catalog hiện 53 sách; đã kiểm đủ 322 ảnh PDF và mọi tham chiếu ảnh EPUB, endpoint ảnh chưa đăng nhập trả401.
+- PHP syntax, frontend typecheck và build PWA đạt; không chạy test/lint theo yêu cầu hiện hành. Đã cập nhật build qua tunnel hiện có: HTML trỏ bundle mới, service worker chứa chunk trình đọc và chunk trả200. Chưa nghiệm thu hiển thị hoặc cập nhật PWA trên thiết bị thật.
+
+## 26/12/2026 · Gỡ danh mục truyện chữ cũ
+- Tủ Truyện chữ chỉ hiển thị EPUB nhập vào thư viện gia đình; bỏ các bộ lọc và nhãn nguồn cũ. Giữ nguyên tệp truyện, dữ liệu và tiến độ đã lưu; không ảnh hưởng tab Truyện tranh. Có thông báo tải lỗi và trạng thái thư viện rỗng.
+- Typecheck và build PWA đạt; không chạy test/lint theo yêu cầu hiện hành. Đã cập nhật bản build qua tunnel hiện có tại nhaminhne.click: asset chính, chunk trình đọc và service worker công khai khớp build, health API trả200. HTML công khai có nội dung khác byte nhưng tham chiếu đúng asset mới. Giữ các asset hash cũ cho phiên đang mở; không migration, không thay dữ liệu. Chưa kiểm tra cập nhật PWA trên thiết bị thật hoặc triển khai hosting riêng.
+
+## 26/12/2026 · Tệp giấy tờ hộ và chia sẻ đọc với đại gia đình
+- Bổ sung tệp PDF/JPG/PNG private (tối đa5 tệp,10MiB/tệp), upload/gỡ trong form, xem/tải qua endpoint xác thực; không lưu hoặc trả tên tệp gốc/đường dẫn. Household share mặc định tắt, chọn tối đa một family group đã liên kết; nhóm chỉ đọc, kiểm tra lại membership và phê duyệt liên kết hiện tại. Gỡ link thu hồi share, không xóa tệp hộ. Hỗ trợ giấy tờ không hạn với nhắc tắt.
+- Migration000055 thêm metadata tệp/share, FK ghép và nullable expires_on; không áp dụng lên MySQL local có dữ liệu. `DocumentFilesTest` chạy trên SQLite memory: 4/4 test,54 assertions, gồm upload giả, file private/no-store, family read-only, scope share, link revoke, household viewer và validation count/type.
+- Đã sửa tương thích multipart `lead_days_json`; frontend dùng DateField/VSelect và API family_group chỉ đọc. PHP syntax/route:list, frontend typecheck, ESLint các file đổi và build PWA đều đạt; full lint còn8 lỗi ở HolidayEffects.vue, ChildrenView.vue, BookEditor.vue, StoryPodcasts.vue, pageGestures.ts, SavingsView.vue (không nằm trong các file giấy tờ). Build precache154 mục, còn cảnh báo chunk lớn hơn500kB.
+- Chưa UAT mobile/desktop, không tải giấy tờ thật, không áp dụng migration lên DB người dùng, không deploy/commit.
+- Tệp chính: `backend/app/Http/Controllers/DocumentDeadlineController.php`, `backend/app/Documents/DocumentAccess.php`, `backend/app/Http/Controllers/DocumentFileController.php`, migration000055, `frontend/src/documents/DocumentView.vue`, `docs/DOCUMENTS.md`.
+
+## 26/12/2026 · Thần Đồng Đất Việt
+- Nguồn `backend/books/thandongdatviet` gồm 72 thư mục ảnh/6.320 JPG và 4 PDF tập 42, 51, 52, 53/372 trang; có 68 sidecar `.db` không phải ảnh. Đã nhập 76 tập, 6.692 trang WebP, 0 ảnh lỗi/bỏ qua; catalog tự nhiên từ Tập 1 đến Tập 81, thiếu 20, 23, 29, 74, 80 theo nguồn hiện có.
+- PDF được render cục bộ thành 372 JPG trong staging, nhập vào cùng series `thandongdatviet`, sau đó xóa staging. Nguồn gốc giữ nguyên 6.392 tệp/458.511.397 byte. Storage có 6.692 WebP/76 manifest, tổng 466.655.227 byte (~445 MiB), Git bỏ qua; không ghi DB/migration.
+- Mở rộng `comics:import --source=<thư_mục_ảnh> --title=<tên_bộ>` để nhận một thư mục ảnh đơn. `ImporterTest` đạt 5/5 test, 23 assertions; kiểm catalog xác nhận 76 tập/6.692 trang và đường dẫn trang đầu/cuối của từng tập. Chưa deploy hosting hoặc UAT thiết bị.
+
+## 26/12/2026 · Truyện cổ tích Việt Nam MOBI
+- MOBI có 623 ảnh trang nhưng gần như không có văn bản truyện tách rời; tích hợp như một bộ/một tập ở tab Truyện tranh để giữ nguyên cách trình bày bằng ảnh. Đã nhập 623/623 ảnh WebP, không bỏ/lỗi, khoảng 93,8 MiB; nguồn 186.955.056 byte vẫn nguyên.
+- Bổ sung `comics:import --source=<tệp> --title=<tên>` cho một MOBI/AZW/CBZ/ZIP đặt ngoài thư mục bộ; tên được dùng cho bộ và tập. Dữ liệu ở `storage/app/comics/truyen-co-tich-viet-nam`, Git bỏ qua, không ghi DB/migration. Catalog được đọc qua API truyện tranh hiện có.
+- Test với MOBI giả 1/1 đạt, 5 assertions; PHP syntax và route list đạt. Chưa deploy hosting hoặc UAT thiết bị.
+
+## 26/12/2026 · Thư viện truyện chữ EPUB
+- Đã tích hợp danh mục EPUB động vào tab Truyện chữ, tải từng phần theo spine, lưu tiến độ trên thiết bị theo tài khoản. Import chạy cục bộ từ `backend/books/novel`: 51 EPUB hợp lệ thành 51 sách/2.272 phần, tổng 49.801.537 byte trong `backend/storage/app/private/novels`; tệp EPUB rỗng được báo và bỏ qua. Giữ nguyên 52 file nguồn, không đổi DB/migration.
+- API danh mục và phần đọc yêu cầu Sanctum, throttle và `private, no-store`; lưu trữ không public, không phát EPUB gốc, không đưa nội dung vào service worker hoặc gắn nhãn giấy phép chưa xác minh. Lệnh bổ sung/cập nhật là `php artisan novels:import` (`--source`, `--force` tùy chọn). Tài liệu tại docs/API.md và docs/CONTENT_SOURCES.md.
+- PHPUnit fake EPUB/API 4/4 test, 25 assertions; typecheck và ESLint các file trình đọc đạt; build PWA đạt 154 mục precache (~5.28 MiB). Full `npm.cmd run lint` còn 8 lỗi ngoài thay đổi tại calendar/HolidayEffects.vue, children/ChildrenView.vue, finance/BookEditor.vue, listen/StoryPodcasts.vue, reader/pageGestures.ts, savings/SavingsView.vue. Build còn cảnh báo chunk JavaScript >500 kB. Chưa deploy lên hosting hoặc UAT thiết bị.
+
+## 26/12/2026 · Cập nhật Black Jack từ PDF
+- Nguồn `backend/books/BLACK JACK` có 182 PDF, đủ số 1–181; 2 tệp 50.pdf cùng SHA-256, nhập một bản. Dùng PyMuPDF local để render, 181 PDF/4.090 trang không lỗi. Importer WebP tạo đủ 181 manifest và 4.090 ảnh, 0 ảnh bỏ qua, tổng 555.067.452 byte; số trang mỗi tập 14–49.
+- Catalog `series.json` đã đổi sang Tập 1–181; gọi `Library::series/volume/pageFile` bằng PHP xác nhận đủ 181 mục và resolve trang đầu/cuối. Sau xác minh, đã xóa đúng 5 thư mục WebP nguồn MOBI cũ (715.708.436 byte), giữ nguyên toàn bộ PDF người dùng trong `backend/books/BLACK JACK`. Không ghi DB/migration: tiến độ cũ còn nguyên nhưng không ánh xạ; nguồn mới bắt đầu trang 1 theo lựa chọn của người dùng.
+- JPG staging và log nhập được dọn sau khi xác minh. Chỉ kiểm tra catalog/manifest/tệp import local, không chạy suite test/lint/E2E hoặc thao tác DB thật; chưa deploy/hosting/UAT thiết bị. `series.json` nằm trong vùng Git ignore, cần chép storage lên hosting riêng nếu triển khai.
+
+## 26/12/2026 · Danh sách truyện theo bộ
+- ComicShelf nay mở bằng danh sách bộ truyện (tên, số tập, tiến độ); chạm bộ mới xem danh sách tập. Tìm kiếm chia theo ngữ cảnh: tên bộ tại thư viện, tên/mã tập cùng lọc tiến độ và thứ tự tự nhiên trong chi tiết. Trở về danh sách bộ bằng nút điều hướng rõ ràng.
+- Đã phân đoạn catalog Black Jack theo mốc đã duyệt: 17 mục có cả số tập và khoảng trang chắc chắn, cùng các phần Chưa phân loại riêng. Catalog chỉ tham chiếu khoảng trang trong 5 manifest nguồn; không sao chép/đổi tên WebP, không sửa manifest nguồn, không xóa/ghi lại tiến độ DB. Tiến độ nguồn cũ được ánh xạ khi đọc và vẫn còn nguyên trong DB. Nguồn 4 từ trang 307 giữ Chưa phân loại dù có trang mở đầu Tập 38 vì chưa xác định được điểm kết thúc; chưa khẳng định đủ toàn bộ các tập. Phạm vi và khoảng trang được liệt kê tại docs/COMICS.md.
+- Kiểm tra catalog: `LibraryTest` 1/1 đạt, 9 assertion với manifest/ảnh giả; kiểm tra tĩnh xác nhận 25 đoạn phủ liên tục đúng 3.742 trang trên 5 nguồn, không gap/overlap. Không dùng DB local. `storage/app` bị Git ignore; muốn đưa catalog lên hosting phải chép `series.json` cập nhật cùng thư mục truyện, chưa deploy hoặc UAT thiết bị thật.
+- Typecheck đạt; Vitest 13 file / 28 test đạt; ESLint các file ComicShelf/helper/test/E2E đạt; E2E với dữ liệu giả + SQLite tạm 2/2 đạt ở mobile/desktop (danh sách bộ → chi tiết → lọc/sắp tập → trình đọc → quay lại). Build PWA đạt 154 precache (~5,16 MiB); cảnh báo chunk >500 kB vẫn còn. Full `npm run lint` vẫn có 9 lỗi ngoài phạm vi tại calendar/HolidayEffects.vue, children/ChildrenView.vue, finance/BookEditor.vue, listen/StoryPodcasts.vue, reader/library.ts, reader/pageGestures.ts và savings/SavingsView.vue. Chưa deploy hoặc UAT điện thoại thật.
+
+## 26/12/2026 · Tối ưu tủ truyện và nhập Black Jack
+- Tủ truyện tranh có tìm theo bộ/tập/mã tập, lọc Chưa đọc/Đang đọc/Đã tới trang cuối, sắp số tập tự nhiên tăng/giảm; ảnh bìa hiển thị trọn trang. Cài đặt đọc trên mobile là bảng cuộn từ dưới lên, có nút Xong; giữ nút khôi phục cài đặt khi thanh đọc bị ẩn. Tiêu chí UI được ghi tại docs/COMICS.md và DESIGN_SYSTEM.md.
+- Người dùng xác nhận quyền sử dụng nguồn cho thư viện tài khoản đăng nhập. Đã nhập 5 MOBI Black Jack không dùng --force thành 5 mục theo file nguồn (chưa xác minh mỗi mục là một tập thật), tổng 3.742 trang (957/890/914/939/42), 715.663.192 byte WebP, 0 ảnh lỗi/bỏ; manifest khớp số ảnh. Tệp gốc vẫn còn đủ 5 trong backend/books/Black Jack; không có thư mục staging sót lại, không đổi DB/migration.
+- E2E Playwright với tài khoản giả, SQLite tạm và endpoint truyện mock: 2/2 đạt ở viewport mobile và desktop (tìm, lọc, thứ tự tập, bảng cài đặt, không tràn ngang); ESLint riêng e2e/comics.spec.ts đạt. Typecheck, 27 unit test và build PWA 154 precache (~5,15 MiB) đã đạt trong lượt triển khai cùng tính năng.
+- Full npm run lint đã báo lỗi có sẵn ngoài phần truyện tại calendar/HolidayEffects.vue, children/ChildrenView.vue, finance/BookEditor.vue, listen/StoryPodcasts.vue, reader/library.ts, reader/pageGestures.ts và savings/SavingsView.vue; không sửa ngoài phạm vi. Build chỉ ở local, chưa deploy frontend hoặc storage lên hosting, chưa UAT điện thoại thật. Bước tiếp: triển khai frontend build mới và thư mục storage/app/comics lên môi trường đích rồi kiểm tra trên thiết bị.
+
+## 25/12/2026 · Nhập truyện Jindo
+- Người dùng xác nhận có quyền đưa truyện vào thư viện dùng cho các tài khoản trong app. Nguồn gồm 69 PDF (khoảng 3,01 GB); PDF chưa được importer hỗ trợ nên render tạm thành ảnh JPG theo thứ tự trang, sau đó dùng `comics:import`. Giữ nguyên 69 PDF gốc và đã dọn ảnh staging.
+- Đã nhập `Jindo` vào `backend/storage/app/comics/jindo`: 69 tập, 8.521 trang WebP, 1.725.067.488 byte; đối chiếu manifest và đủ file trang, 0 ảnh lỗi/bị bỏ. Không dùng `--force`, không sửa bộ khác, không thay đổi DB/migration.
+- Tập 46 có 240 trang, gần gấp đôi các tập còn lại; giữ nguyên một tập theo file nguồn, chưa tự tách. Bộ Jindo chiếm khoảng 1,61 GiB; cộng Doraemon khoảng 0,8 GB sẽ gần 2,5 GB nội dung truyện trước khi tính source/app/DB. Chưa chép lên hosting hoặc kiểm tra dung lượng hosting.
+
+## 25/12/2026 · PWA và nút cài đặt trong trình đọc
+- Trình đọc chữ/tranh dùng lớp phủ thấp hơn thông báo PWA, để banner cập nhật và lời mời cài ứng dụng không bị hộp đọc toàn màn hình che. Trình đọc tranh có nút Cài đặt đọc riêng khi thanh công cụ ẩn; chạm nút sẽ hiện tùy chọn đọc ngay.
+- Nguyên nhân chưa có thông báo bản truyện tranh: source mới chưa được build thành PWA nên `sw.js` đang phục vụ không đổi. Đã chạy typecheck và build production, Service Worker mới precache 154 mục (~5,15 MiB); cảnh báo chunk JavaScript lớn hơn 500 kB vẫn còn.
+- Thông báo chỉ xuất hiện khi cùng origin đang phục vụ `frontend/dist` mới và trình duyệt kiểm tra Service Worker (mở/đưa app về foreground, có mạng; tối đa khoảng 5 phút khi đang mở). Chưa xác nhận thông báo trên điện thoại hoặc hosting; không deploy production. Không chạy test/lint theo yêu cầu hiện hành.
+
 ## 25/12/2026 · Đọc truyện tranh
 - Tiện ích Đọc truyện có hai tab Truyện chữ / Truyện tranh. Người dùng chốt: mọi tài khoản đăng nhập được đọc, thêm truyện bằng lệnh `comics:import` (MOBI/CBZ/thư mục ảnh), ảnh WebP 1080px. Trình đọc ưu tiên mobile: mặc định như sách Việt (trang đầu bên trái, vuốt sang trái để qua trang, theo yêu cầu người dùng), chụm/chạm đúp phóng to, cuộn dọc, tự dùng vừa chiều rộng khi xoay ngang, đọc tiếp theo tài khoản.
 - Ảnh ở storage/app/comics (ngoài bản sao lưu private), backend/books thêm vào .gitignore. Migration000054 comic_progress đã áp dụng local, chỉ thêm bảng.

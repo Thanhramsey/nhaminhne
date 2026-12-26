@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schedule;
 
 require __DIR__.'/push-console.php';
 require __DIR__.'/comics-console.php';
+require __DIR__.'/epub-console.php';
 
 Schedule::call(fn () => \App\Profiles\ChildVideoParts::prune())->daily();
 

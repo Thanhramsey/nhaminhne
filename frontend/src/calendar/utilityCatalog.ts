@@ -44,7 +44,7 @@ export function utilityCatalog(scope: Scope) {
     { title: 'Gia đình & nhà cửa', items: [
       tool('posts', 'Góc chia sẻ', mdiAccountGroupOutline, 'mint', 'bài đăng cá nhân người thân phản hồi đại gia đình'),
       tool('children', 'Bé nhà mình', mdiBabyFaceOutline, 'rose', 'nhật ký tiêm chủng trẻ em'),
-      tool('documents', 'Giấy tờ & hạn nhắc', mdiFileClockOutline, 'blue', 'bảo hiểm đăng kiểm hộ chiếu', !family),
+      tool('documents', family ? 'Giấy tờ được chia sẻ' : 'Giấy tờ & hạn nhắc', mdiFileClockOutline, 'blue', 'bảo hiểm đăng kiểm hộ chiếu giấy khai sinh', true),
       tool('items', 'Đồ này cất đâu', mdiMagnify, 'purple', 'tìm đồ cho mượn', household),
       family ? tool('registry', 'Gia phả', mdiFamilyTree, 'mint', 'cây gia đình ngày giỗ')
         : tool('registry', 'Sổ gia đình', mdiHomeOutline, 'mint', 'xe cộ bảo hành đồ đạc khoản định kỳ'),
